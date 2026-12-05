@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased]
+
+## [0.0.1] - 2026-12-05
+
+- Compatibility: declare DeepSeek Harness 0.2.3-alpha.4 support (>=0.2.3-0 <0.3.0-0 in engines.dsh and every @deepseek-ai/dsh-* peer range) and refresh README verification stamps.
+
 ## 0.5.1 (2026-11-24)
 
 "Follow-up workflow and release evidence" patch release on the 0.5.0 tree. **One
