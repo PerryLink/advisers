@@ -95,7 +95,9 @@ function seedCustomerLedger(home) {
       store.insertCommitment({
         id: 'cm_acme', matterId: 'm_acme', debtor: 'user', creditor: 'ACME', action: 'send the quote',
         timezone: 'Asia/Shanghai', status: 'open', evidence: [], capability: 'none',
-        createdAt: '2026-01-02T00:00:00.000Z', dueAt: '2026-12-01T10:00:00+08:00',
+        // Far-future due date: the read-only facade uses the real clock (no clock
+        // injection on the host tool boundary), and this test asserts overdue=0.
+        createdAt: '2026-01-02T00:00:00.000Z', dueAt: '2099-12-01T10:00:00+08:00',
       })
       store.insertCommitment({
         id: 'cm_secret', matterId: 'm_secret', debtor: 'user', creditor: 'ACME', action: SEED.secretAction,

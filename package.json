@@ -1,7 +1,7 @@
 {
   "name": "advisers-workspace",
   "private": true,
-  "version": "0.0.1",
+  "version": "0.0.2",
   "description": "Monorepo for Advisers: a staff of AI advisers built on cordis.",
   "license": "PolyForm-Noncommercial-1.0.0",
   "type": "module",

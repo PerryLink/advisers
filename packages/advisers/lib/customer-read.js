@@ -142,8 +142,19 @@ function nextDueAt(openRows) {
   return next === null ? null : toShanghaiIso(next)
 }
 
-function overdueCount(openRows) {
-  const nowMs = Date.now()
+/** Resolve the caller's clock (function, Date, number or ISO string) to epoch ms. */
+function resolveNowMs(now) {
+  const value = typeof now === 'function' ? now() : now
+  if (value instanceof Date) return value.getTime()
+  if (typeof value === 'number') return value
+  if (typeof value === 'string') {
+    const ms = Date.parse(value)
+    if (Number.isFinite(ms)) return ms
+  }
+  return Date.now()
+}
+
+function overdueCount(openRows, nowMs) {
   let count = 0
   for (const row of openRows) {
     const ms = dueInstantOf(row.due_at)
@@ -290,7 +301,7 @@ function splitOpenRows(rows, matterById, client) {
  * One client's visible read model, inside the caller's store.read() snapshot.
  * The caller owns the snapshot: this helper performs the SELECTs directly.
  */
-function projectClient(store, client, clearance) {
+function projectClient(store, client, clearance, nowMs) {
   const matters = store.listMattersByClient(client.id)
   const visibleMatters = []
   let protectedMatters = 0
@@ -313,7 +324,7 @@ function projectClient(store, client, clearance) {
     commitments: countByMatter(store, 'commitments', ids),
     openMine: split.mine.length,
     openWaiting: split.waiting.length,
-    overdue: overdueCount(openRows),
+    overdue: overdueCount(openRows, nowMs),
   }
   return { client, visibleMatters, matterById, allowedIds, ids, groups, notes, openRows, split, counts, protectedMatters }
 }
@@ -400,14 +411,15 @@ function buildTimeline(store, client, projection, timelineLimit) {
  * and client-level notes of the returned rows.
  *
  * @param {object} store opened SqliteStore
- * @param {{clearance?:number, limit?:number, includeArchived?:boolean}} [options]
+ * @param {{clearance?:number, limit?:number, includeArchived?:boolean, now?:(()=>Date)|Date|number|string}} [options]
  * @returns {{rows:Array<object>, total:number, limit:number, clearance:number, protectedExcluded:number}}
  */
-export function listClientRows(store, { clearance = 0, limit = CUSTOMER_LIST_LIMIT, includeArchived = false } = {}) {
+export function listClientRows(store, { clearance = 0, limit = CUSTOMER_LIST_LIMIT, includeArchived = false, now = Date.now } = {}) {
   assertStore(store)
   const level = normalizeClearance(clearance)
   const pageLimit = clampLimit(limit, CUSTOMER_LIST_LIMIT, CUSTOMER_LIST_LIMIT_MAX)
   const archived = includeArchived === true
+  const nowMs = resolveNowMs(now)
   return store.read(() => {
     const where = archived ? '' : " WHERE status = 'active' AND deleted_at IS NULL"
     const total = Number(store.db.prepare('SELECT COUNT(*) AS n FROM clients' + where).get()?.n ?? 0)
@@ -419,7 +431,7 @@ export function listClientRows(store, { clearance = 0, limit = CUSTOMER_LIST_LIM
     const rows = []
     let protectedExcluded = 0
     for (const client of clients) {
-      const projection = projectClient(store, client, level)
+      const projection = projectClient(store, client, level, nowMs)
       const withheld = projection.protectedMatters + projection.notes.withheld
       protectedExcluded += withheld
       rows.push({
@@ -447,20 +459,21 @@ export function listClientRows(store, { clearance = 0, limit = CUSTOMER_LIST_LIM
  *
  * @param {object} store opened SqliteStore
  * @param {string} id client id
- * @param {{clearance?:number, timelineLimit?:number, openLimit?:number}} [options]
+ * @param {{clearance?:number, timelineLimit?:number, openLimit?:number, now?:(()=>Date)|Date|number|string}} [options]
  * @returns {object|null}
  */
-export function readClientStatus(store, id, { clearance = 0, timelineLimit = CUSTOMER_TIMELINE_LIMIT, openLimit = CUSTOMER_OPEN_LIMIT } = {}) {
+export function readClientStatus(store, id, { clearance = 0, timelineLimit = CUSTOMER_TIMELINE_LIMIT, openLimit = CUSTOMER_OPEN_LIMIT, now = Date.now } = {}) {
   assertStore(store)
   const key = typeof id === 'string' ? id.trim() : ''
   if (!key) return null
   const level = normalizeClearance(clearance)
   const timelinePage = clampLimit(timelineLimit, CUSTOMER_TIMELINE_LIMIT, CUSTOMER_TIMELINE_LIMIT_MAX)
   const openPage = clampLimit(openLimit, CUSTOMER_OPEN_LIMIT, CUSTOMER_OPEN_LIMIT_MAX)
+  const nowMs = resolveNowMs(now)
   return store.read(() => {
     const client = store.getClient(key)
     if (!client) return null
-    const projection = projectClient(store, client, level)
+    const projection = projectClient(store, client, level, nowMs)
     const timeline = buildTimeline(store, client, projection, timelinePage)
     const projects = store.listProjects({ clientId: client.id, status: 'all', includeDeleted: true, limit: 1000 }).map((project) => {
       const projectMatters = projection.visibleMatters.filter((matter) => matter.projectId === project.id)
@@ -480,7 +493,7 @@ export function readClientStatus(store, id, { clearance = 0, timelineLimit = CUS
           commitments: countByMatter(store, 'commitments', projectIds),
           openMine: projectSplit.mine.length,
           openWaiting: projectSplit.waiting.length,
-          overdue: overdueCount(projectOpen),
+          overdue: overdueCount(projectOpen, nowMs),
         },
         nextDueAt: nextDueAt(projectOpen),
       }

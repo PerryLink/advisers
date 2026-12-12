@@ -404,7 +404,7 @@ function currentVersion() {
   try {
     return JSON.parse(readFileSync(join(root, 'packages/advisers/package.json'), 'utf8')).version
   } catch {
-    return '0.0.1'
+    return '0.0.2'
   }
 }
 

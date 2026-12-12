@@ -569,7 +569,7 @@ export function readReceiptDirectory(dir) {
  * @param {string} [options.version] Server version reported by 'initialize'.
  * @param {Function} [options.audit] Audit sink: ({actor, action, allowed, reason}) => unknown.
  * @param {Function} [options.readPack] Injectable receipt-directory reader returns {files, receiptPresent, extraFileCount}; defaults to readReceiptDirectory.
- * @param {Function|Date} [options.now] Clock used by reminders (defaults to new Date()).
+ * @param {Function|Date} [options.now] Clock used by reminders and customer reads (defaults to new Date()).
  * @param {number} [options.clearance=0] Read clearance of this MCP surface
  *        (0.2.5 A-2). Every read model excludes records whose matter secrecy is
  *        above it and reports `protectedExcluded`; 0 (fail closed) is the
@@ -1156,7 +1156,7 @@ export function createMcpServer({ store, ledger, loadLedger, loadStore, loadComm
   function clientsListData(all, requestedLimit) {
     const storeApi = requireCustomerStore()
     const limit = Number.isInteger(requestedLimit) ? requestedLimit : MCP_OUTPUT_LIMITS.clients
-    const result = listClientRows(storeApi, { clearance: clearanceLevel, limit, includeArchived: all === true })
+    const result = listClientRows(storeApi, { clearance: clearanceLevel, limit, includeArchived: all === true, now: nowDate() })
     return {
       clients: result.rows,
       total: result.total,
@@ -1174,6 +1174,7 @@ export function createMcpServer({ store, ledger, loadLedger, loadStore, loadComm
       clearance: clearanceLevel,
       timelineLimit: timelineLimit === undefined ? MCP_OUTPUT_LIMITS.clientTimeline : timelineLimit,
       openLimit: MCP_OUTPUT_LIMITS.clientOpen,
+      now: nowDate(),
     })
     if (!view) throw new ToolError('unknown client id')
     return view
