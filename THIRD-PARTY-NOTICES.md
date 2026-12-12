@@ -22,7 +22,7 @@ are omitted; the installed platform binary is listed below where applicable.
 
 | License | Packages |
 | --- | ---: |
-| MIT | 178 |
+| MIT | 179 |
 | ISC | 14 |
 | Apache-2.0 | 3 |
 | BSD-3-Clause | 2 |
@@ -33,25 +33,26 @@ are omitted; the installed platform binary is listed below where applicable.
 | MIT/X11 | 1 |
 | no license declared | 1 |
 
-## MIT (178)
+## MIT (179)
 
-- @deepseek-ai/cordis@4.1.0
-- @deepseek-ai/cosmokit@1.9.0
-- @deepseek-ai/dsh-agent@0.2.2-rc.2
-- @deepseek-ai/dsh-brand@0.2.2-rc.2
-- @deepseek-ai/dsh-error@0.2.2-rc.2
-- @deepseek-ai/dsh-llm@0.2.2-rc.2
-- @deepseek-ai/dsh-scope@0.2.2-rc.2
-- @deepseek-ai/dsh-session-projection@0.2.2-rc.2
-- @deepseek-ai/dsh-session@0.2.2-rc.2
-- @deepseek-ai/dsh-system-prompt@0.2.2-rc.2
-- @deepseek-ai/dsh-timeout@0.2.2-rc.2
-- @deepseek-ai/dsh-tools@0.2.2-rc.2
-- @deepseek-ai/dsh-typert-protocol@0.2.2-rc.2
-- @deepseek-ai/dsh-user-approval@0.2.2-rc.2
-- @deepseek-ai/dsh-util-crypto@0.2.2-rc.2
-- @deepseek-ai/dsh-util-values@0.2.2-rc.2
-- @deepseek-ai/schemastery@3.19.0
+- @deepseek-ai/cordis@4.2.0-alpha.4
+- @deepseek-ai/cosmokit@1.10.0-alpha.4
+- @deepseek-ai/dsh-agent@0.3.0-alpha.1
+- @deepseek-ai/dsh-brand@0.3.0-alpha.1
+- @deepseek-ai/dsh-error@0.3.0-alpha.1
+- @deepseek-ai/dsh-llm@0.3.0-alpha.1
+- @deepseek-ai/dsh-scope@0.3.0-alpha.1
+- @deepseek-ai/dsh-session-data@0.3.0-alpha.1
+- @deepseek-ai/dsh-session-projection@0.3.0-alpha.1
+- @deepseek-ai/dsh-session@0.3.0-alpha.1
+- @deepseek-ai/dsh-system-prompt@0.3.0-alpha.1
+- @deepseek-ai/dsh-timeout@0.3.0-alpha.1
+- @deepseek-ai/dsh-tools@0.3.0-alpha.1
+- @deepseek-ai/dsh-typert-protocol@0.3.0-alpha.1
+- @deepseek-ai/dsh-user-approval@0.3.0-alpha.1
+- @deepseek-ai/dsh-util-crypto@0.3.0-alpha.1
+- @deepseek-ai/dsh-util-values@0.3.0-alpha.1
+- @deepseek-ai/schemastery@3.20.0-alpha.4
 - @fast-csv/format@4.3.5
 - @fast-csv/parse@4.3.6
 - @napi-rs/canvas-linux-x64-gnu@1.1.0

@@ -100,7 +100,7 @@ test('manifest publishes the bundle files and the Node 22.16 floor', () => {
   assert.ok(Array.isArray(manifest.files) && manifest.files.includes('index.js'), 'files must ship index.js')
   assert.ok(manifest.files.includes('lib'), 'files must ship the lib/ helper directory')
   assert.equal(manifest.engines && manifest.engines.node, '>=22.16', 'needs engines.node >=22.16 (SQLite FTS5)')
-  assert.equal(manifest.engines && manifest.engines.dsh, '>=0.2.1-rc.5 <0.3.0')
+  assert.equal(manifest.engines && manifest.engines.dsh, '>=0.2.1-rc.5 <0.3.0 || >=0.3.0-0 <0.4.0-0')
 })
 
 test('npm pack dry-run ships the entry point and depends on advisers', () => {
