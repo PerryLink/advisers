@@ -58,10 +58,10 @@
     "advisers": "0.5.1",
     "advisers-core": "0.5.1",
     "advisers-office": "0.5.1",
-    "@deepseek-ai/dsh-tools": "0.3.0-alpha.1"
+    "@deepseek-ai/dsh-tools": "0.3.0-rc.1"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "4.2.0-alpha.4"
+    "@deepseek-ai/cordis": "4.2.0"
   },
   "scripts": {
     "test": "node --test test/*.test.js"

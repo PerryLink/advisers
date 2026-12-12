@@ -1,6 +1,6 @@
 # Changelog
 
-> Workspace compatibility note (not a release): verified against DeepSeek Harness `0.3.0-alpha.1` on 2026-12-12; `devDependencies` and peer ranges are aligned to that release. The section below is the current published release.
+> Workspace compatibility note (not a release): verified against DeepSeek Harness `0.3.0-rc.1` on 2026-12-12; `devDependencies` and peer ranges are aligned to that release. The section below is the current published release.
 
 ## 0.5.1 (2026-12-06)
 
