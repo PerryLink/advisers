@@ -1,7 +1,8 @@
 # File-based E2EE snapshot sync (snapshot v2, conflict precheck)
 
-Status: **0.5.1, published 2026-11-24** (snapshot payload v2 + `sync.state.json` +
-conflict precheck introduced in 0.5.0; plan 121 §3 / 126 WF2 050-S2). This is still
+Status: **0.5.2, published 2026-12-13** (snapshot payload v2 + `sync.state.json` +
+conflict precheck introduced in 0.5.0; plan 121 §3 / 126 WF2 050-S2). 0.5.2 adds only
+the real-pull `--json` success document; the sync lib/payload/code path is unchanged. This is still
 the same P2 prototype: no sync server, no cloud account, no daemon. Advisers writes
 encrypted whole-database snapshots into a directory that your existing tool (OneDrive,
 Dropbox, Syncthing, rsync, a NAS) already replicates. 0.5.1 changes no sync code
@@ -39,10 +40,11 @@ snapshot and is required when selection is ambiguous.
 The passphrase comes from `ADVISERS_SYNC_PASSPHRASE` (>= 8 chars); it is not
 stored. The `sync` command is TOS-gated like other ledger commands.
 
-`--json` shapes the `sync push` result, both dry runs, `sync status --check` and
-the `E_SYNC_CONFLICT` payload. In the 0.5.0 tree a successful **real** `sync pull`
-still prints the human one-line summary even with `--json` (0.4.x behaviour); use
-`sync pull --dry-run --json` when a script needs a machine-readable pull plan.
+`--json` shapes the `sync push` result, both dry runs, `sync status --check`, the
+`E_SYNC_CONFLICT` payload and (since 0.5.2) a successful **real** `sync pull`
+(`{ok:true,command:"sync pull",file,status,changed,backup,warnings,...}`). The
+0.5.0/0.5.1 tree printed the human one-line summary for a real pull even with
+`--json`; `sync pull --dry-run --json` is the read-only pull plan.
 
 ## 2. Snapshot format (payload v2; v1 remains readable)
 

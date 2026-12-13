@@ -1561,7 +1561,7 @@ function learnPreference(ledger, statement, quote, { explicit = false } = {}) {
  * exception: SqliteStore has no targeted primitives for those tables yet.
  * VACUUM cannot run inside a transaction, so it runs after COMMIT.
  */
-function purgeMatter(id, confirmed) {
+async function purgeMatter(id, confirmed) {
   if (!id) { console.error('usage: advisers purge <matter-id> [--yes]'); process.exitCode = 1; return }
   if (mode === 'json') {
     const ledger = loadJson()
@@ -1573,7 +1573,7 @@ function purgeMatter(id, confirmed) {
     const commitments = ledger.openCommitments(id).length
     console.log(`matter ${id}: ${matter.title}`)
     console.log(`facts=${facts} links=${links} updates=${updates} open_commitments=${commitments}`)
-    if (!confirmed) { console.log('后果：加 --yes 后不可撤销；先运行 advisers backup 可保留可恢复副本。'); console.log('dry-run only; re-run with --yes to purge'); return }
+    if (!confirmed) { console.log('后果：加 --yes 后不可撤销；脚本会先自动创建安全备份，备份失败则中止。'); console.log('dry-run only; re-run with --yes to purge'); return }
     console.log('! 需要确认：删除事项 ' + sanitizeConsoleText(id, { max: 200 }) + ' 的本地数据（--yes，不可撤销）；已保留审计行，不会删除备份文件')
     const counts = ledger.purgeMatter(id)
     saveJson(ledger)
@@ -1597,7 +1597,7 @@ function purgeMatter(id, confirmed) {
       if (!matter) { console.error(`unknown matter: ${id}`); process.exitCode = 1; return }
       console.log(`matter ${id}: ${matter.title}`)
       console.log(`facts=${facts} links=${links} updates=${updates} open_commitments=${commitments}`)
-      console.log('后果：--yes 后不可撤销；先运行 advisers backup 可保留可恢复副本。')
+      console.log('后果：--yes 后不可撤销；脚本会先自动创建安全备份，备份失败则中止。')
       console.log('dry-run only; re-run with --yes to purge')
     } catch (error) { reportCommandFailure(error) }
     return
@@ -1607,7 +1607,16 @@ function purgeMatter(id, confirmed) {
   console.log('! 需要确认：删除事项 ' + sanitizeConsoleText(id, { max: 200 }) + ' 的本地数据（--yes，不可撤销）')
   console.log('  删除：事实/承诺/偏好/路由/链接标记（状态改为 [purged]）')
   console.log('  已保留：本地审计行（记录本次 purge）；不会删除备份文件')
-  console.log('  如需可恢复副本，请先运行：advisers backup')
+  console.log('  先自动创建 fail-closed 安全备份；备份失败则不删除任何数据')
+  const safety = await destructiveSafetyBackup({ tag: 'pre-purge' })
+  if (!safety.ok) {
+    console.error('purge: refused (' + safety.code + '); nothing was deleted')
+    for (const entry of safety.errors ?? []) console.error('  ' + entry)
+    if (safety.hint) console.error('  hint: ' + safety.hint)
+    process.exitCode = 1
+    return
+  }
+  if (safety.result?.path) console.log('  safety backup: ' + safety.result.path + (safety.result.reused ? ' (reused)' : ''))
   const audit = { actor: 'local', action: 'matter.purge', allowed: true, reason: '' }
   try {
     const { result } = mutateWithAudit((store) => {
@@ -3136,7 +3145,7 @@ function clientArchive(rest) {
   } catch (error) { reportCustomerFailure(error) }
 }
 
-function clientMerge(rest) {
+async function clientMerge(rest) {
   const usage = CUSTOMER_USAGE.merge
   try {
     const parsed = customerFlags(rest, { booleans: ['json', 'dry-run'], values: [] }, usage)
@@ -3184,6 +3193,9 @@ function clientMerge(rest) {
       customerPrint(parsed.flags.json === true, payload, lines)
       return
     }
+    const safety = await destructiveSafetyBackup({ tag: 'pre-client-merge', store: openStore() })
+    if (!safety.ok) throw customerError(safety.code, (safety.errors ?? []).join('; '), safety.hint)
+    if (parsed.flags.json !== true && safety.result?.path) console.log('safety backup: ' + safety.result.path + (safety.result.reused ? ' (reused)' : ''))
     const audit = { actor: 'local', action: 'client.merge', allowed: true, reason: fromId + '->' + intoId }
     const made = mutateWithAudit((store) => {
       const result = store.mergeClients(fromId, intoId)
@@ -3493,7 +3505,7 @@ async function clientCommand(rawArgs) {
   if (sub === 'timeline') return clientTimeline(rest)
   if (sub === 'export') return clientExport(rest)
   if (sub === 'archive') return clientArchive(rest)
-  if (sub === 'merge') return clientMerge(rest)
+  if (sub === 'merge') return await clientMerge(rest)
   if (sub === 'note') return clientNote(rest)
   customerFail('E_USAGE', 'unknown client subcommand: ' + String(sub), 'advisers client help')
 }
@@ -7136,7 +7148,13 @@ async function kbPurgeCommand(args) {
   let yes = parsed.flags.yes === true
   if (!yes && parsed.flags['dry-run'] !== true && process.stdin.isTTY) yes = await askYesNo(null, '永久删除 KB 文档 ' + id + '？[y/N] ', false)
   const kb = await loadKb()
-  const result = kb.kbPurge(familyStore({ write: yes }), id, { yes })
+  const store = familyStore({ write: yes })
+  if (yes) {
+    const safety = await destructiveSafetyBackup({ tag: 'pre-kb-purge', store })
+    if (!safety.ok) throw familyError(safety.code, (safety.errors ?? []).join('; '), safety.hint)
+    if (parsed.flags.json !== true && safety.result?.path) console.log('safety backup: ' + safety.result.path + (safety.result.reused ? ' (reused)' : ''))
+  }
+  const result = kb.kbPurge(store, id, { yes })
   if (parsed.flags.json) { console.log(JSON.stringify(result, null, 2)); return }
   if (result.dryRun) console.log('dry-run: 会物理删除 ' + id + '（chunks=' + result.counts.chunks + ', factLinks=' + result.counts.factLinks + '）；加 --yes 执行')
   else console.log('purged ' + result.document.id + '  (' + result.counts.chunks + ' chunks, ' + result.counts.factLinks + ' fact links)')
@@ -7998,7 +8016,13 @@ async function mailPurgeCommand(args) {
     if (!yes) { console.log('已取消。'); return }
   }
   const mail = await loadMail()
-  const result = mail.mailPurge(familyStore({ write: yes }), { olderThanDays, account: parsed.flags.account, dryRun: !yes })
+  const store = familyStore({ write: yes })
+  if (yes) {
+    const safety = await destructiveSafetyBackup({ tag: 'pre-mail-purge', store })
+    if (!safety.ok) throw familyError(safety.code, (safety.errors ?? []).join('; '), safety.hint)
+    if (parsed.flags.json !== true && safety.result?.path) console.log('safety backup: ' + safety.result.path + (safety.result.reused ? ' (reused)' : ''))
+  }
+  const result = mail.mailPurge(store, { olderThanDays, account: parsed.flags.account, dryRun: !yes })
   if (parsed.flags.json) { console.log(JSON.stringify(result, null, 2)); return }
   if (result.dryRun) console.log('dry-run: 将清除 ' + result.wouldPurge + ' 封正文（' + formatBytes(result.bytesWouldFree) + '），跳过 ' + result.skippedPending + ' 封有待处理候选；加 --yes 执行')
   else console.log('purged bodies=' + result.messagesPurged + ' bytesFreed=' + formatBytes(result.bytesFreed) + ' skippedPending=' + result.skippedPending)
@@ -9217,6 +9241,34 @@ async function refreshAuditAnchor(store) {
     return anchorLib.writeAuditAnchor({ home: HOME, store, generator: `advisers/${VERSION}` })
   } catch (error) {
     return { ok: false, code: error?.code ?? null, errors: [String(error?.message ?? error)] }
+  }
+}
+
+/**
+ * Fail-closed managed safety backup before a destructive ledger command
+ * (purge / kb purge / mail purge / client merge).
+ *
+ * The 0.5.0 release notes announced this guard, but until 0.5.2 only
+ * `import --replace` (and bundle import) took a recovery copy; the four
+ * destructive paths never called `ensureSafetyBackup()`. This helper is the
+ * single wiring point: on `ok:false` the caller MUST abort before any write,
+ * so a missing/busy/failed backup can never be mistaken for success.
+ *
+ * The JSON store (ADVISERS_STORE=json) has no SQLite database and keeps its
+ * documented legacy behaviour (no managed SQLite backup); SQLite is the
+ * supported path for these commands.
+ */
+async function destructiveSafetyBackup({ tag, store = null }) {
+  if (mode !== 'sqlite') return { ok: true, skipped: true, reason: 'json-store', result: null }
+  const lib = await loadBackup()
+  const result = lib.ensureSafetyBackup({ home: HOME, dbPath: DB, store: store ?? dbStore(), tag })
+  if (result?.ok) return { ok: true, result }
+  const code = result?.code ?? 'E_BACKUP_FAILED'
+  return {
+    ok: false,
+    code,
+    errors: result?.errors ?? ['the fail-closed safety backup could not be written'],
+    hint: lib.describeBackupCode(code) ?? null,
   }
 }
 
@@ -12565,7 +12617,10 @@ async function syncPullCommand({ dir, pass, flags }) {
       return
     }
     // 0.2.3 Wave 1: distinguish bootstrapped / forced / plain pull / unchanged.
-    reportSyncPullResult(result)
+    // 0.5.2: a real pull with --json prints one machine-readable document after
+    // the audit row and baseline refresh, so scripts no longer have to parse the
+    // 0.4.x human summary.
+    if (!asJson) reportSyncPullResult(result)
     if (result.changed) {
       try { dbStore()?.appendAudit({ actor: 'local', action: 'sync.pull', allowed: true, reason: result.file }) }
       catch (error) { console.error(`warning: database replaced but the sync.pull audit row failed: ${error.message}`); process.exitCode = 1 }
@@ -12576,9 +12631,10 @@ async function syncPullCommand({ dir, pass, flags }) {
         catch (error) { console.error(`warning: the database was replaced but the sync state baseline could not be refreshed: ${error?.message ?? error}`) }
       }
     }
-    if (force && result.backup) console.log(`backup: ${result.backup} (kept; --force replaced the local database)`)
+    if (force && result.backup && !asJson) console.log(`backup: ${result.backup} (kept; --force replaced the local database)`)
     for (const warning of result.warnings ?? []) console.error('warning: ' + warning)
     for (const warning of result.state?.warnings ?? []) console.error('warning: sync state: ' + warning)
+    if (asJson) console.log(JSON.stringify({ ok: true, command: 'sync pull', ...result }, null, 2))
   } catch (error) {
     // Failure cleanup: the library removes its own staged temp file, but a
     // previously crashed pull may have left stale plaintext staging files.
@@ -15372,7 +15428,7 @@ if (!command) {
 } else if (command === 'audit') {
   await auditCommand(args)
 } else if (command === 'purge') {
-  purgeMatter(args[0], args.includes('--yes'))
+  await purgeMatter(args[0], args.includes('--yes'))
 } else if (command === 'decay') {
   // 0.2.3 §3.3.7: read one table, update only the changed preferences (no audit,
   // historical behaviour). WAL grows with changed rows, not ledger size.

@@ -1,11 +1,13 @@
 # Performance
 
-> Status: `0.5.1` (published 2026-11-24) is the current npm `latest` (`next` is also
-> `0.5.1`) and the repository is at package version `0.5.1`. 0.5.1 is a follow-up patch
-> on the 0.5.0 tree with **no hot-path change** for the default read/write commands: the
-> schema v23 migration is a one-time upgrade, `mail followup` reads local rows on
-> explicit commands, and the bundle/context-pack changes are one-shot filesystem
-> operations. No 0.5.1 number on this page is a release-time measurement; the
+> Status: `0.5.2` (published 2026-12-13) is the current npm `latest` (`next` is also
+> `0.5.2`) and the repository is at package version `0.5.2`. 0.5.2 adds the fail-closed
+> pre-write safety backup on four destructive commands (one checkpoint plus one managed
+> copy, reused for 10 minutes when the database hash is unchanged) and the real-pull
+> JSON output; there is **no hot-path change** for default read/write commands. 0.5.1 was
+> a follow-up patch on the 0.5.0 tree: the schema v23 migration is a one-time upgrade,
+> `mail followup` reads local rows on explicit commands, and the bundle/context-pack
+> changes are one-shot filesystem operations. No 0.5.1 number on this page is a release-time measurement; the
 > 0.4.0 measurements and limits below still apply. `0.5.0` was a feature release
 > on the 0.4.3 tree with no hot-path change for the default read/write commands: its
 > new commands are explicit one-shot filesystem operations (bundle export/import,

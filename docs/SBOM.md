@@ -1,7 +1,7 @@
 # Software Bill of Materials (SBOM)
 
-> Status: **0.5.1** was published on 2026-11-24 as the current release (npm `latest`;
-> `next` is also `0.5.1`); it is a follow-up patch on the 0.5.0 tree whose local
+> Status: **0.5.2** was published on 2026-12-13 as the current release (npm `latest`;
+> `next` is also `0.5.2`); it is a safety-claim patch on 0.5.1 whose local
 > database schema is **v23** (one
 > `fact-claim-fields-and-handoffs` migration). The workspace version is whatever
 > `packages/advisers/package.json` records. This page documents a release-gate artifact,

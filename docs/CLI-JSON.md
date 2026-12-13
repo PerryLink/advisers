@@ -1,12 +1,14 @@
-# CLI JSON contract v1 (E6-T1 + 0.2.0 data plane; 0.4.0/0.5.0/0.5.1 additive surfaces)
+# CLI JSON contract v1 (E6-T1 + 0.2.0 data plane; 0.4.0/0.5.0/0.5.1/0.5.2 additive surfaces)
 
 Advisers is CLI-first. Scripts should be able to consume every read-only view without
 parsing human text. JSON mode never mixes human prose into stdout; diagnostics go to
 stderr and `--json` must not require a TTY. Shapes are additive: new optional keys may
 appear, existing keys keep their meaning.
 
-> Status: **0.5.1 (schema v23)**, published 2026-11-24 (npm `latest` = `0.5.1`;
-> `next` is also `0.5.1`; the repository is lockstep at package version `0.5.1`).
+> Status: **0.5.2 (schema v23)**, published 2026-12-13 (npm `latest` = `0.5.2`;
+> `next` is also `0.5.2`; the repository is lockstep at package version `0.5.2`).
+> 0.5.2 adds the real-`sync pull --json` success document; all 0.5.1 shapes stay additive
+> and unchanged.
 > Every 0.4.x, 0.5.0 and 0.5.1 change in this document is additive inside the v1 contract: new
 > commands, new optional fields and new `--scope` values. Existing commands, keys,
 > ordering and exit codes are unchanged, so a 0.3.2 consumer keeps working without
@@ -62,7 +64,7 @@ appear, existing keys keep their meaning.
 | `advisers import --bundle <dir> [--verify] [--dry-run] [--replace] --json` | bundle import/dry-run summary: `{ok,command:"import",mode:"bundle",dryRun,verify,bundleDir,bootstrap,replaced,backup,dataDigest,counts,tables,restored,pagesRebuilt,ftsRebuilt,syncStateCleared,verificationBasis,verification,warnings}` (§0.5.0) | v1 (0.5.0 additive) |
 | `advisers context-pack create ... --json` | candidate mode (`mode:"candidates"`, nothing written) or pack summary with `manifestDigest`/`disclosure` (§0.5.0; [CONTEXT-PACK.md](CONTEXT-PACK.md)) | v1 (0.5.0 additive) |
 | `advisers context-pack verify <dir> [--expect-manifest-sha256 <hex>] --json` | offline verify report (`ok`, `errors`, `manifestDigest`, `verificationBasis`, ...); exit 0/1 | v1 (0.5.0 additive) |
-| `advisers sync push --json` / `sync pull --dry-run --json` / `sync status [--check] --json` | snapshot plan/result and precheck payloads (§0.5.0; [SYNC.md](SYNC.md)); a successful real `sync pull` still prints the human summary | v1 (0.5.0 additive) |
+| `advisers sync push --json` / `sync pull [--dry-run] --json` / `sync status [--check] --json` | snapshot plan/result and precheck payloads (§0.5.0, [SYNC.md](SYNC.md)); the real-pull success document (`{ok,command:"sync pull",...}`) was added in 0.5.2 | v1 (0.5.0 additive; 0.5.2 pull success) |
 | `advisers setup [--dry-run] --json` / `advisers demo --json` | setup plan/apply and isolated demo payloads (§0.5.0) | v1 (0.5.0 additive) |
 | `advisers help <topic>` / `help --list` | plain text only (no `--json`); 10 topics with Chinese aliases (§0.5.0) | 0.5.0 additive |
 
@@ -842,8 +844,9 @@ New 0.5.0 error codes: `E_BUNDLE_IMPORT_BACKUP`, `E_BUNDLE_INVALID`,
 - `demo` is a real workflow demo (about ten child commands), not a five-second
   preview: its runtime is not a contract. Its steps run against an isolated temp
   demo home; the CLI's TOS gate still applies (accept once or pass `--accept-tos`).
-- A successful real `sync pull` still prints the 0.4.x human summary even with
-  `--json`; `sync pull --dry-run --json` is the machine-readable pull plan.
+- Since 0.5.2 a successful real `sync pull --json` prints one machine-readable
+  document after its audit row and baseline refresh; 0.5.0/0.5.1 printed the
+  0.4.x human summary. `sync pull --dry-run --json` is unchanged.
 - `setup`/`demo`/`context-pack verify`/`import --bundle --verify --dry-run` are
   TOS-exempt read/orchestration paths; real writes stay gated.
 

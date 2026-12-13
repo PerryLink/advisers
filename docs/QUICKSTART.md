@@ -1,8 +1,13 @@
 # Quickstart (Windows + PowerShell)
 
-> Current status: **`0.5.1` was published on 2026-11-24** and is the npm `latest`
-> (`next` is also `0.5.1`). The repository is lockstep at package version `0.5.1`.
-> `0.5.1` is a follow-up patch on the 0.5.0 tree: **one** database schema jump
+> Current status: **`0.5.2` was published on 2026-12-13** and is the npm `latest`
+> (`next` is also `0.5.2`). The repository is lockstep at package version `0.5.2`.
+> `0.5.2` is a safety-claim patch on 0.5.1: it wires the fail-closed managed backup
+> announced in 0.5.0 into `purge`/`kb purge`/`mail purge`/`client merge` (a backup
+> failure aborts with the existing `E_BACKUP_*` code and leaves the ledger untouched)
+> and makes a real `sync pull --json` machine-readable; no schema change (stays v23),
+> no new network path, no new runtime dependency; MCP 8/5 and DSH 6 unchanged.
+> `0.5.1` (2026-11-24) was a follow-up patch on the 0.5.0 tree: **one** database schema jump
 > (**v22 -> v23**: facts claim/evidence columns, mail thread columns, `waiting_replies`
 > and the handoff tables), read-only **mail follow-up** (`mail followup
 > add|ls|check|show|dismiss|mark-replied`, header-only, no send/network/MCP), a
@@ -15,8 +20,9 @@
 > `0.5.0` was the "portable, disclosable, verifiable" release: portable home
 > **bundle v1**, the offline-verifiable **context pack v1**, additive **MCP/DSH
 > disclosure**, **sync snapshot v2** with `sync.state.json` and conflict precheck,
-> `setup`/`demo`/`help <topic>` onboarding, fail-closed managed backups and the
-> report-v2 quality gate.
+> `setup`/`demo`/`help <topic>` onboarding, a fail-closed managed backup before
+> `import --replace` (the purge/merge wiring announced here landed only in 0.5.2) and
+> the report-v2 quality gate.
 > The 0.4.0 feature surface is unchanged: the local knowledge base (KB), TLS-only
 > read-only IMAP mail entry (`mail ...`), the interactive shell, proactive
 > urgent-first briefs, the policy/evidence 2.0 subset (separate model-egress
@@ -147,14 +153,14 @@ node $A memory candidates
 node $A chat "做一份 Q4 汇报 PPT，放到 out\q4.pptx"
 ```
 
-## B. Installed CLI (stable channel = 0.5.1, published 2026-11-24)
+## B. Installed CLI (stable channel = 0.5.2, published 2026-12-13)
 
 ```powershell
-# Stable channel: npm @latest resolves to 0.5.1 (published 2026-11-24).
+# Stable channel: npm @latest resolves to 0.5.2 (published 2026-12-13).
 npm i -g --registry=https://registry.npmjs.org advisers@latest advisers-office@latest
-# Pre-release channel: `next` also resolves to 0.5.1.
+# Pre-release channel: `next` also resolves to 0.5.2.
 # npm i -g --registry=https://registry.npmjs.org advisers@next advisers-office@next
-advisers --version    # expect 0.5.1
+advisers --version    # expect 0.5.2
 advisers status
 advisers soul init
 advisers template weekly weekly.json out\weekly.docx

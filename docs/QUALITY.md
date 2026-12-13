@@ -1,8 +1,9 @@
 # Quality and release evidence
 
-> Status: 0.5.1, published 2026-11-24. The quality gates described here exist in the
+> Status: 0.5.2, published 2026-12-13. The quality gates described here exist in the
 > 0.5.0 tag; the release-evidence workflow (`eval/evidence.mjs`,
-> `check-release --eval-evidence`) and this page are 0.5.1 additions. Nothing on
+> `check-release --eval-evidence`) and this page are 0.5.1 additions. 0.5.2 reuses the
+> same five-gate workflow and changes no metric definition. Nothing on
 > this page is an accuracy, benchmark or compliance claim.
 
 This page is the public, versioned record of what the Advisers quality gates

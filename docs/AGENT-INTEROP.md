@@ -1,6 +1,6 @@
 # Agent interop — calling Advisers from another agent host
 
-Status: **0.5.1, published 2026-11-24.** Distribution stance (plan 125 §C8):
+Status: **0.5.2, published 2026-12-13.** Distribution stance (plan 125 §C8):
 Advisers is **called by hosts** — it is a local ledger/verification backend, not an
 agent, not a connector platform and not a plugin marketplace. This page lists the
 supported channels, one config per host, and the read-only boundary every host gets.

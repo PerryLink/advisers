@@ -90,10 +90,30 @@ section carries the narrowed error-hint sentence and links here; [QUALITY.md]
 at <https://github.com/PerryLink/advisers/issues> with the release-note quote
 and the tag-tree evidence (`git ls-tree`/`git show`).
 
+## 6. "Fail-closed backup before destructive commands" was announced before it was wired
+
+**Claimed in CHANGELOG 0.5.0 ("Data safety"), QUICKSTART, SECURITY and
+RELEASING:** `purge`, `kb purge`, `mail purge` and `client merge` take a
+fail-closed managed backup before deleting anything.
+
+**Actual in the `v0.5.0` and `v0.5.1` trees:** `lib/backup.js` exported
+`ensureSafetyBackup()`, but it had **zero non-test call sites**; the four CLI
+paths never called it. Only `import --replace` (a plaintext
+`import-backup-<ts>.db` copy) and bundle import (a `pre-import` managed
+backup) took a recovery copy. Those four destructive commands could therefore
+delete ledger/KB/mail rows with no automatic recovery copy.
+
+**Correction:** 0.5.2 wires `ensureSafetyBackup()` into all four CLI paths
+(tags `pre-purge`/`pre-kb-purge`/`pre-mail-purge`/`pre-client-merge`),
+aborts with the existing `E_BACKUP_*` code when the backup cannot be written,
+and adds `packages/advisers/test/bin-safety-backup-wiring.test.js`. The
+`v0.5.0`/`v0.5.1` tags and tarballs are unchanged: do not cite either tree
+as already having this guard.
+
 ## Related
 
 - [CHANGELOG.md](../CHANGELOG.md) — the 0.5.0 section (narrowed error-hint
-  sentence) and the 0.5.1 section.
+  sentence), the 0.5.1 section and the 0.5.2 repair.
 - [QUALITY.md](QUALITY.md) — what the quality gates actually cover and what
   remains unknown.
 - [REACH.md](REACH.md) — the 0.5.1 backfill for the missing reachability page.

@@ -179,13 +179,13 @@ importers:
         specifier: ^1.1.1
         version: 1.1.1
       advisers-core:
-        specifier: 0.5.1
+        specifier: 0.5.2
         version: link:../core
       advisers-office:
-        specifier: 0.5.1
+        specifier: 0.5.2
         version: link:../office
       advisers-policy-strict:
-        specifier: 0.5.1
+        specifier: 0.5.2
         version: link:../policy-strict
       jszip:
         specifier: ^3.10.2
@@ -200,7 +200,7 @@ importers:
   packages/bridge-hermes:
     dependencies:
       advisers-core:
-        specifier: 0.5.1
+        specifier: 0.5.2
         version: link:../core
 
   packages/core: {}
@@ -211,13 +211,13 @@ importers:
         specifier: 0.3.0-rc.1
         version: 0.3.0-rc.1(b225dbe2830b5556a4b78b27829ed859)
       advisers:
-        specifier: 0.5.1
+        specifier: 0.5.2
         version: link:../advisers
       advisers-core:
-        specifier: 0.5.1
+        specifier: 0.5.2
         version: link:../core
       advisers-office:
-        specifier: 0.5.1
+        specifier: 0.5.2
         version: link:../office
     devDependencies:
       '@deepseek-ai/cordis':
@@ -257,7 +257,7 @@ importers:
   packages/policy-strict:
     dependencies:
       advisers-core:
-        specifier: 0.5.1
+        specifier: 0.5.2
         version: link:../core
 
 packages:

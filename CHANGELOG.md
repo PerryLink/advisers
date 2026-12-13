@@ -2,7 +2,45 @@
 
 > Workspace compatibility note (not a release): verified against DeepSeek Harness `0.3.0-rc.1` on 2026-12-12; `devDependencies` and peer ranges are aligned to that release. The section below is the current published release.
 
-## 0.5.1 (2026-12-06)
+## 0.5.2 (2026-12-13)
+
+"Safety-claim patch": the fail-closed managed backup announced in 0.5.0 is now
+actually wired, and the 0.5.1 leftover `sync pull --json` success path is
+implemented. No schema change (stays v23), no new network path, no new runtime
+dependency; MCP stays 8 tools / 5 resources and DSH stays 6 tools; legal texts
+stay **v2026.11.4**.
+
+### Fixes
+
+- **Fail-closed safety backup before destructive commands**: `purge`,
+  `kb purge`, `mail purge` and `client merge` now call
+  `ensureSafetyBackup()` before their first write, with tags `pre-purge`,
+  `pre-kb-purge`, `pre-mail-purge` and `pre-client-merge`. A checkpoint,
+  WAL, backup-directory, disk or verification failure aborts the command with
+  the existing `E_BACKUP_*` code and leaves the ledger untouched; a managed
+  backup with the same tag and database hash taken in the last 10 minutes is
+  reused. This closes the 0.5.0/0.5.1 gap where the release notes announced the
+  guard but only `import --replace`/bundle import took a recovery copy — see
+  [docs/ERRATA-0.5.0.md](docs/ERRATA-0.5.0.md) §6. Covered by the new
+  `bin-safety-backup-wiring.test.js` (each command refuses and preserves data
+  when the backup directory is unusable, then succeeds once it is fixed).
+- **`sync pull --json` success path**: a real (non-dry-run) pull now prints one
+  machine-readable document `{ok:true, command:"sync pull", ...result}` after
+  its audit row and baseline refresh, instead of the 0.4.x human summary (the
+  0.5.0/0.5.1 behaviour); `sync pull --dry-run --json` is unchanged.
+- **Docs**: [docs/CLI-JSON.md](docs/CLI-JSON.md) and
+  [docs/SYNC.md](docs/SYNC.md) record the new pull shape;
+  [docs/ERRATA-0.5.0.md](docs/ERRATA-0.5.0.md) §6 records the
+  announced-but-unwired backup claim for the immutable 0.5.0/0.5.1 tags.
+
+### Compatibility (not npm releases)
+
+- Declares DeepSeek Harness `0.2.3-alpha.4`, `0.3.0-alpha.1` and
+  `0.3.0-rc.1` support in `engines.dsh`, peer ranges and `devDependencies`;
+  the workspace stays on the 0.5.x version line (the separate `v0.0.1`/
+  `v0.0.2` tags only mark compatibility checkpoints).
+
+## Workspace compatibility record (2026-12-06, not a release)
 
 - Compatibility: declare DeepSeek Harness 0.2.3-alpha.4 support (>=0.2.3-0 <0.3.0-0 in engines.dsh and every @deepseek-ai/dsh-* peer range) and refresh README verification stamps.
 

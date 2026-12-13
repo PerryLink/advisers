@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { basename, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import test from 'node:test'
 import { tosEnv } from './tos-fixture.js'
@@ -124,6 +124,29 @@ test('sync pull failure cleans stale plaintext staging files and never installs 
     assert.equal(existsSync(stale), false, 'a failed pull must sweep stale plaintext staging files')
     assert.deepEqual(pullTemps(homeD), [], 'no staging file may survive a failed pull')
     assert.equal(existsSync(join(homeD, 'state.db')), false, 'a failed pull must not install a database')
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})
+
+test('sync pull --json prints one machine-readable document for a real pull', () => {
+  const root = mkdtempSync(join(tmpdir(), 'advisers-sync-json-'))
+  try {
+    const homeA = makeHome(root, 'home-a')
+    const homeB = makeHome(root, 'home-b')
+    const dir = join(root, 'sync')
+    runOk(homeA, ['commit', 'add', '快照承诺', '--quote', 'q'])
+    const pushed = pushSnapshot({ dir, dbPath: join(homeA, 'state.db'), passphrase: PASSPHRASE, device: 'device-a', createdAt: SNAPSHOT_AT })
+
+    const pulled = runOk(homeB, ['sync', 'pull', '--dir', dir, '--json'])
+    const payload = JSON.parse(pulled.stdout)
+    assert.equal(payload.ok, true)
+    assert.equal(payload.command, 'sync pull')
+    assert.equal(payload.changed, true)
+    assert.equal(payload.status, 'bootstrapped')
+    assert.equal(payload.file, basename(pushed.file))
+    assert.equal(payload.device, 'device-a')
+    assert.equal(payload.dryRun, undefined)
   } finally {
     rmSync(root, { recursive: true, force: true })
   }

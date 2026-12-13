@@ -128,7 +128,7 @@ test('check-release --eval-evidence consumes a frozen evidence directory', () =>
     assert.match(result.stdout, new RegExp('PASS eval evidence has exactly one ' + slot.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ' report'))
   }
   assert.ok(result.stdout.includes('PASS eval evidence commit ' + COMMIT + ' matches expected ' + COMMIT.slice(0, 12)), result.stdout)
-  assert.match(result.stdout, /PASS release consistency \(0\.5\.1\)/)
+  assert.match(result.stdout, new RegExp('PASS release consistency \\(' + ADVISERS_VERSION.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\)'))
 })
 
 test('check-release --eval-evidence fails closed on missing held-out, dirty and commit drift', () => {

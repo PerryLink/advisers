@@ -10,19 +10,25 @@ versions, how a release is built and published, what provenance exists today,
 and how to verify what you install. It describes the current state; "not yet
 implemented" is written as such.
 
-Status: 2026-11-24, covering the **0.5.1 line** (the repository is lockstep at package
-version `0.5.1`). **0.5.1 was published on 2026-11-24**: npm `latest` = `0.5.1` and
-`next` is also `0.5.1`. 0.5.1 is a follow-up patch on the 0.5.0 tree: **one** database
+Status: 2026-12-13, covering the **0.5.2 line** (the repository is lockstep at package
+version `0.5.2`). **0.5.2 was published on 2026-12-13**: npm `latest` = `0.5.2` and
+`next` is also `0.5.2`. 0.5.2 is a safety-claim patch on 0.5.1: it wires the fail-closed
+managed safety backup announced in 0.5.0 into `purge`, `kb purge`, `mail purge` and
+`client merge` (a checkpoint/WAL check and a tagged managed backup before the first
+write; any backup failure exits non-zero and leaves the ledger untouched) and makes a
+successful real `sync pull --json` machine-readable. **No schema change (stays v23), no
+new network path and no new runtime dependency**; MCP stays 8 tools / 5 resources and
+DSH 6 tools. 0.5.1 (2026-11-24) was a follow-up patch on the 0.5.0 tree: **one** database
 schema jump (v22 -> v23: facts claim/evidence columns, mail thread columns,
 `waiting_replies`, handoff tables), read-only `mail followup` (local header evidence;
 no send, no network, no MCP/DSH/receipt surface), bundle drill/`--expect-dataDigest`/
 in-bundle `FORMAT.md`, `context_pack.create` audit + host-side `advisers_pack_verify`
-dispatch, and release-level quality evidence. **No new network path and no new runtime
-dependency**; MCP stays 8 tools / 5 resources and DSH 6 tools. 0.5.0 was the
+dispatch, and release-level quality evidence. 0.5.0 was the
 "portable, disclosable, verifiable" release (portable home bundle v1, context pack v1 +
 offline verify, additive MCP/DSH read disclosure, sync snapshot v2 with
-`sync.state.json`/conflict precheck, setup/demo/help onboarding, fail-closed managed
-backups and the report-v2 quality gate) with no schema change, no new network path and no
+`sync.state.json`/conflict precheck, setup/demo/help onboarding, a managed backup before
+`import --replace` (the announced purge/merge wiring landed only in 0.5.2) and the
+report-v2 quality gate) with no schema change, no new network path and no
 new runtime dependency; 0.4.3 was a patch on the 0.4.2
 tree (Chinese relative `--due`, local-rule capture plus the read-only inbox,
 explicit-null `doctor --report` / `privacy --prove --brief` / `profile`, the enhanced
@@ -587,3 +593,14 @@ and check-js gates are blocking.
   `refs/tags/v0.5.0` with tag-ref SLSA provenance. No schema migration, no new network
   path, no new runtime dependency and no frozen-shape change (eighteen additive error
   codes; additive MCP `disclosure`/`view` fields); the legal texts stay v2026.11.4.
+
+- 2026-12-13 (0.5.2 published): safety-claim patch on 0.5.1. **It wires the
+  fail-closed managed safety backup that 0.5.0/0.5.1 announced but did not call**
+  into `purge`, `kb purge`, `mail purge` and `client merge` (checkpoint + WAL
+  check + tagged managed backup before the first write; any backup failure exits
+  non-zero and leaves the ledger untouched). It also makes a successful real
+  `sync pull --json` emit one machine-readable document. No schema migration
+  (stays v23), no new network path, no new runtime dependency, MCP 8 tools /
+  5 resources and DSH 6 tools unchanged; legal texts stay v2026.11.4. The
+  announced-but-unwired 0.5.0/0.5.1 claim is recorded in
+  [ERRATA-0.5.0.md](ERRATA-0.5.0.md) §6.

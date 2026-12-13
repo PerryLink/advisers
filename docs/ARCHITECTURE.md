@@ -1,16 +1,19 @@
 # Advisers architecture
 
-> Status: **0.5.1 release tree (schema v23)**. The repository package version is
-> `0.5.1`; `0.5.0` is the previous release, `0.4.3` the patch before it, and
-> `0.4.2`/`0.4.1`/`0.4.0`/`0.3.2` the earlier line. 0.5.1 is a follow-up patch on the
-> 0.5.0 tree: **one** schema jump (v22 -> v23: facts claim/evidence columns, mail
+> Status: **0.5.2 release tree (schema v23)**. The repository package version is
+> `0.5.2`; `0.5.1` is the previous release, `0.5.0` the one before it, and
+> `0.4.3` the patch before that, and
+> `0.4.2`/`0.4.1`/`0.4.0`/`0.3.2` the earlier line. 0.5.2 is a safety-claim patch on
+> 0.5.1 (fail-closed pre-write backups on `purge`/`kb purge`/`mail purge`/`client merge`
+> and a real-pull `sync pull --json`; no schema or network change). 0.5.1 is a follow-up
+> patch on the 0.5.0 tree: **one** schema jump (v22 -> v23: facts claim/evidence columns, mail
 > thread columns, `waiting_replies` and the handoff tables; migration
 > `fact-claim-fields-and-handoffs`), read-only mail follow-up, bundle exit drill +
 > `--expect-dataDigest` + in-bundle `FORMAT.md`, `context_pack.create` audit + host-side
 > MCP `advisers_pack_verify` dispatch, and release-level quality evidence. No new
 > network path, no new runtime dependency, MCP 8 tools / 5 resources and DSH 6 tools
 > unchanged, legal texts still v2026.11.4.
-> The 0.5.0 release it follows is the "portable, disclosable, verifiable" release (portable home bundle v1,
+> The 0.5.0 release is the "portable, disclosable, verifiable" release (portable home bundle v1,
 > context pack v1 + offline verify, additive MCP/DSH read disclosure, sync snapshot v2
 > with `sync.state.json`/conflict precheck, setup/demo/help onboarding, fail-closed
 > managed backups and the report-v2 quality gate) with **no schema change, no new
