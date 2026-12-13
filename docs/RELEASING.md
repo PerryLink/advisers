@@ -378,6 +378,51 @@ body or a log. CI publishing uses GitHub OIDC only.
 A short factual record per release; keep it terse and do not turn it into a
 changelog copy.
 
+### 0.5.2 (2026-12-13)
+
+- **Published:** npm `latest` = 0.5.2 for the six published packages; tag `v0.5.2`,
+  annotated object `46dc057d6ca576521a4d572970ff26a3f01731f8` -> commit
+  `cac1cb1d34b1c85545c040e276a8eeb4a29c2bde`, published from `refs/tags/v0.5.2`
+  (release-gate run 49072233804). `next` still points at 0.5.1 and 0.5.1 is not
+  deprecated: the npm token in the local credential file is rejected by the registry
+  (401), so those two dist-tag steps remain credential/owner actions.
+- **Release shape:** safety-claim patch — wires `ensureSafetyBackup()` into
+  `purge`/`kb purge`/`mail purge`/`client merge` (checkpoint + WAL check + tagged
+  managed backup before the first write; any failure aborts and leaves the data
+  untouched), adds the real-pull `sync pull --json` document, and records the
+  0.5.0/0.5.1 announced-but-unwired claim in [ERRATA-0.5.0.md](ERRATA-0.5.0.md) §6.
+  No schema change (v23), no migration, no new network path, no new runtime
+  dependency; MCP 8 tools / 5 resources, DSH 6 tools, legal texts v2026.11.4.
+- **Contracts:** no new tool/command/error code; the real-pull `sync pull --json`
+  success document is additive. `check-contracts` PASS (90 checks) on this tree.
+- **Tests/evidence:** full `pnpm -r test` 1,837 tests / 0 fail; new
+  `bin-safety-backup-wiring.test.js` (all four commands refuse on a broken backup
+  directory and preserve data) plus a `sync pull --json` case. Frozen evidence on
+  clean `cac1cb1`: det 49/49 (367 checks, 0 network); KB P@5 .9773, MRR@10 .9682,
+  2-char hit@5 .9167, no-hit FPR 0; mail dev 90 P/R/F1 .9863, due .9701, negFP
+  .0455; held-out 30 P/R/F1/due 1.0, negFP 0 (small n); model-contract 12/12,
+  0 sockets, autoConfirmed 0. `check-eval-report --release` 5/5;
+  `check-release --eval-evidence --eval-commit cac1cb1` PASS.
+- **Artifacts:** SBOM `sbom-0.5.2.cdx.json`
+  (`d364be6555480a5955f0f8be8ccce4146b1ecb002485bfe0575242f220fd127f`, 250,188 B);
+  six-tarball `SHA256SUMS-0.5.2.txt`
+  (`42e9a46e7c6a758ce503319093ca4a9c4299c9a06cc7487e0ab5f5f28e8a795e`, 554 B);
+  Windows portable `advisers-0.5.2-win-x64.zip`
+  (`8f7fcc4a3c01a0d8910f86b53f1f24a88ce5f842f4b287781699426930160ec1`, 51,851,755 B);
+  `SHA256SUMS-0.5.2-portable.txt`
+  (`8bd617dfa52a5bfdd57a601c4f8b70dd2563324e8cc1d2ec0e0ba8e58ae1fb48`, 93 B);
+  release-quality `quality-evidence-0.5.2.tar.gz`
+  (`e4813dc4ad56d64bb6ef46ba0ec55994e193189060a5aeb43fb4b20fc6faf52c`, 25,262 B).
+- **Verification:** `verify-release --version 0.5.2 --tag latest --sbom
+  artifacts/sbom.cdx.json --require-sbom` -> **228 checks PASS**; CI 49071739447
+  success (Linux Node 22.16/24, `windows-smoke`, blocking `windows-full` 22.16/24).
+  Local drills: fault-injection 9 PASS, pack-smoke PASS, bundle-drill 12 steps PASS,
+  restore-drill PASS, host-smoke `ok`.
+- **Release notes/assets:** <https://github.com/PerryLink/advisers/releases/tag/v0.5.2>
+  (id 480134328, published 2026-12-13T05:57:16Z) with the five assets above.
+  0.5.1 is **not** deprecated yet and `next` = 0.5.1 for the credential reason
+  recorded above; `latest` is 0.5.2.
+
 ### 0.5.1 (2026-11-24)
 
 - **Published:** npm `latest` = 0.5.1, `next` = 0.5.1; all eight workspace packages
