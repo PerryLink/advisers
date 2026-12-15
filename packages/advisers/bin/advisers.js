@@ -13284,7 +13284,7 @@ async function csvCommand(args) {
       console.error('csv import failed' + (dryRun ? ' (dry-run)' : ''))
       for (const error of result.errors ?? []) {
         const where = (error.file ? error.file : '') + (error.row ? ':' + error.row : '')
-        console.error('  ' + (error.code ?? 'E_CSV') + (where ? ' [' + where + ']' : '') + ': ' + sanitizeConsoleText(String(error.message ?? ''), { max: 500 }))
+        console.error('  ' + (error.code ?? 'E_CSV_ROW') + (where ? ' [' + where + ']' : '') + ': ' + sanitizeConsoleText(String(error.message ?? ''), { max: 500 }))
       }
     }
     process.exitCode = result.ok ? 0 : 1
