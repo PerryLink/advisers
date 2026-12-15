@@ -16,6 +16,18 @@
  *                   SHA256SUMS but OPTIONAL so 0.5.0 bundles stay readable)
  *   SHA256SUMS      coreutils-style sha256 of every other file in the directory
  *
+ * Opt-in encrypted bundle (passphrase supplied by the caller, never stored):
+ *   manifest.json   adds manifest.encryption {alg,kdf,n,r,p,file,keyCheck?}
+ *   payload.enc.json  single vault.js AES-256-GCM/scrypt envelope (v1) whose
+ *                   plaintext JSON carries the inner bundle data files
+ *                   (ledger.json, facts.md, FORMAT.md, kb/*.md, pages/*.md)
+ *                   with per-file size/sha256; no plaintext data file is
+ *                   written to the encrypted directory
+ *   FORMAT.md / IMPORT.md / SHA256SUMS  encrypted-bundle contract + outer sums
+ *   Missing passphrase / wrong passphrase -> E_BUNDLE_PASSPHRASE; tampered
+ *   outer files / inner files / dataDigest -> E_BUNDLE_TAMPERED; both fail
+ *   closed with zero writes. Plaintext bundle v1 bytes and behavior unchanged.
+ *
  * dataDigest v1 (the portability acceptance metric):
  *   domain  = DATA_TABLES minus audit minus kb_pages (BUNDLE_DATA_TABLES, sorted)
  *   digest  = sha256(JSON.stringify(canonicalize({
@@ -41,7 +53,7 @@
  * no network call. Temporary HOME fixtures in tests; the real home is never
  * touched unless the caller passes it explicitly.
  */
-import { createHash } from 'node:crypto'
+import { createHash, scryptSync } from 'node:crypto'
 import {
   chmodSync,
   closeSync,
@@ -66,6 +78,7 @@ import { mkdirWithRetrySync, renameWithRetrySync, rmWithRetrySync } from './fs-s
 import { kbPageRebuild } from './kb-pages.js'
 import { DATA_TABLES, SCHEMA_VERSION, SqliteStore, entityError, openReadStore } from './sqlite.js'
 import { inspectLocalLedger } from './sync.js'
+import { ENVELOPE_VERSION, decryptJson, encryptJson, isVaultEnvelope } from './vault.js'
 
 const LF = String.fromCharCode(10)
 const BS = String.fromCharCode(92)
@@ -84,6 +97,9 @@ export const BUNDLE_SHA256SUMS_FILE = 'SHA256SUMS'
 export const BUNDLE_FACTS_FILE = 'facts.md'
 export const BUNDLE_KB_DIR = 'kb'
 export const BUNDLE_PAGES_DIR = 'pages'
+export const BUNDLE_PAYLOAD_FILE = 'payload.enc.json'
+export const BUNDLE_PAYLOAD_KIND = 'advisers-bundle-payload'
+export const BUNDLE_ENCRYPTION = Object.freeze({ alg: 'aes-256-gcm', kdf: 'scrypt', n: 16384, r: 8, p: 1 })
 
 /**
  * Files every bundle v1 must contain (SHA256SUMS is implied by the layout).
@@ -92,6 +108,11 @@ export const BUNDLE_PAGES_DIR = 'pages'
  */
 export const BUNDLE_REQUIRED_FILES = Object.freeze([
   BUNDLE_MANIFEST_FILE, BUNDLE_LEDGER_FILE, BUNDLE_IMPORT_FILE, BUNDLE_FACTS_FILE,
+])
+
+/** Files every encrypted bundle v1 (opt-in payload.enc.json layout) must contain. */
+export const BUNDLE_ENCRYPTED_REQUIRED_FILES = Object.freeze([
+  BUNDLE_PAYLOAD_FILE, BUNDLE_IMPORT_FILE,
 ])
 
 export const BUNDLE_FILE_MODE = 0o600
@@ -115,7 +136,7 @@ export const BUNDLE_ERROR_HINTS = Object.freeze({
   E_BUNDLE_INVALID: 'the directory is not a well-formed Advisers bundle v1; nothing was imported',
   E_BUNDLE_TAMPERED: 'the bundle does not match its own SHA256SUMS/dataDigest, or it is not the bundle you expected (expectDataDigest mismatch); re-export it from the source home and compare digests instead of editing it',
   E_BUNDLE_LIMIT: 'the bundle exceeds a v1 resource limit; refusing to read a directory that could exhaust memory or time',
-  E_BUNDLE_PASSPHRASE: 'bundle v1 is plaintext-only in 0.5.0; encrypted bundles (B3) are a later-version opt-in',
+  E_BUNDLE_PASSPHRASE: 'an encrypted bundle requires a passphrase of at least 8 characters (options.passphrase; CLI: ADVISERS_BUNDLE_PASSPHRASE); a missing or wrong passphrase fails closed and nothing is imported',
   E_BUNDLE_TARGET: 'the target directory or local database is not safe for this operation; nothing was changed',
   E_BUNDLE_SQLITE_REQUIRED: 'bundle export/import needs the SQLite store (sqlite mode); the JSON store has no SQLite-only tables to carry',
   E_BUNDLE_IMPORT_BACKUP: 'the pre-import managed backup could not be created; the local database was left untouched (fail closed)',
@@ -217,8 +238,11 @@ const WINDOWS_RESERVED_NAMES = new Set([
 ])
 
 const BUNDLE_LAYOUT_TOP_LEVEL = new Set([
-  BUNDLE_MANIFEST_FILE, BUNDLE_LEDGER_FILE, BUNDLE_IMPORT_FILE, BUNDLE_FORMAT_FILE, BUNDLE_SHA256SUMS_FILE, BUNDLE_FACTS_FILE,
+  BUNDLE_MANIFEST_FILE, BUNDLE_LEDGER_FILE, BUNDLE_IMPORT_FILE, BUNDLE_FORMAT_FILE, BUNDLE_SHA256SUMS_FILE, BUNDLE_FACTS_FILE, BUNDLE_PAYLOAD_FILE,
 ])
+
+/** The closed set of outer files an encrypted bundle may carry (besides manifest/SHA256SUMS). */
+const BUNDLE_ENCRYPTED_OUTER_FILES = new Set([BUNDLE_PAYLOAD_FILE, BUNDLE_IMPORT_FILE, BUNDLE_FORMAT_FILE])
 
 const MAX_BUNDLE_PATH_CHARS = 120
 
@@ -245,6 +269,72 @@ function isHexLower(value) {
     return false
   }
   return true
+}
+
+function isEncryptedOuterLayoutPath(name) {
+  return typeof name === 'string' && BUNDLE_ENCRYPTED_OUTER_FILES.has(name)
+}
+
+/** Inner (encrypted) file paths: the plaintext data files carried inside the payload. */
+function isEncryptedPayloadFilePath(name) {
+  if (typeof name !== 'string' || !name) return false
+  if (name === BUNDLE_MANIFEST_FILE || name === BUNDLE_SHA256SUMS_FILE || name === BUNDLE_IMPORT_FILE || name === BUNDLE_PAYLOAD_FILE) return false
+  return isBundleLayoutPath(name)
+}
+
+function encryptionDescriptor() {
+  return {
+    alg: BUNDLE_ENCRYPTION.alg,
+    kdf: BUNDLE_ENCRYPTION.kdf,
+    n: BUNDLE_ENCRYPTION.n,
+    r: BUNDLE_ENCRYPTION.r,
+    p: BUNDLE_ENCRYPTION.p,
+    file: BUNDLE_PAYLOAD_FILE,
+  }
+}
+
+function validateEncryptionDescriptor(value) {
+  const errors = []
+  if (!isPlainObject(value)) return ['manifest.encryption must be an object']
+  if (value.alg !== BUNDLE_ENCRYPTION.alg) errors.push('manifest.encryption.alg must be "' + BUNDLE_ENCRYPTION.alg + '"')
+  if (value.kdf !== BUNDLE_ENCRYPTION.kdf) errors.push('manifest.encryption.kdf must be "' + BUNDLE_ENCRYPTION.kdf + '"')
+  for (const key of ['n', 'r', 'p']) {
+    if (value[key] !== BUNDLE_ENCRYPTION[key]) errors.push('manifest.encryption.' + key + ' must be ' + BUNDLE_ENCRYPTION[key])
+  }
+  if (value.file !== BUNDLE_PAYLOAD_FILE) errors.push('manifest.encryption.file must be "' + BUNDLE_PAYLOAD_FILE + '"')
+  if (value.keyCheck !== undefined && !isHexLower(value.keyCheck)) errors.push('manifest.encryption.keyCheck must be 64 lowercase hex when present')
+  return errors
+}
+
+/**
+ * Password verifier stored in manifest.encryption.keyCheck. It lets a reader
+ * tell a wrong passphrase (verifier mismatch -> E_BUNDLE_PASSPHRASE) apart from
+ * ciphertext modified with recomputed outer checksums (verifier match + AEAD
+ * failure -> E_BUNDLE_TAMPERED). It is a hash of the scrypt-derived key, not
+ * the passphrase, and adds no shortcut beyond trying the AEAD itself.
+ */
+function keyCheckForPassphrase(passphrase, saltBase64) {
+  const salt = Buffer.from(saltBase64, 'base64')
+  const key = scryptSync(passphrase, salt, 32, {
+    N: BUNDLE_ENCRYPTION.n, r: BUNDLE_ENCRYPTION.r, p: BUNDLE_ENCRYPTION.p, maxmem: 64 * 1024 * 1024,
+  })
+  return sha256Hex(key)
+}
+
+function envelopeMatchesManifest(envelope, manifest) {
+  const descriptor = manifest?.encryption
+  if (!isPlainObject(descriptor)) return false
+  return envelope?.v === ENVELOPE_VERSION &&
+    envelope.alg === descriptor.alg && envelope.kdf === descriptor.kdf &&
+    envelope.n === descriptor.n && envelope.r === descriptor.r && envelope.p === descriptor.p
+}
+
+function passphraseProblem(passphrase) {
+  if (typeof passphrase !== 'string' || passphrase.length === 0) {
+    return 'an encrypted bundle requires a passphrase of at least 8 characters (options.passphrase; CLI: ADVISERS_BUNDLE_PASSPHRASE)'
+  }
+  if (passphrase.length < 8) return 'passphrase must be at least 8 characters'
+  return null
 }
 
 function isNonNegativeInteger(value) {
@@ -280,6 +370,10 @@ function canonicalize(value) {
     return out
   }
   return value
+}
+
+function sameJsonValue(left, right) {
+  return JSON.stringify(canonicalize(left)) === JSON.stringify(canonicalize(right))
 }
 
 function normalizeLimits(input) {
@@ -342,7 +436,7 @@ export function isUnsafeBundlePath(name) {
   return false
 }
 
-/** v1 layout allowlist: five top-level names plus kb/ and pages/ children. */
+/** v1 layout allowlist: top-level names (incl. payload.enc.json) plus kb/ and pages/ children. */
 export function isBundleLayoutPath(name) {
   if (typeof name !== 'string' || !name) return false
   if (BUNDLE_LAYOUT_TOP_LEVEL.has(name)) return true
@@ -880,6 +974,208 @@ function renderFormatMarkdown({ version, schemaVersion, dataDigest, tables, coun
 }
 
 /* -------------------------------------------------------------------------- */
+/* encrypted opt-in: outer IMPORT.md / FORMAT.md                               */
+/* -------------------------------------------------------------------------- */
+
+function renderEncryptedImportMarkdown({ version, generatedAt, schemaVersion, counts, dataDigest, fileCount, checksumCount, sourceAudit, innerFileCount }) {
+  const countLines = Object.keys(isPlainObject(counts) ? counts : {}).sort().map((key) => '  ' + key + ': ' + String(counts[key]))
+  return [
+    'Advisers portable home bundle v' + BUNDLE_MANIFEST_VERSION + ' (encrypted)',
+    '============================================================',
+    '',
+    'This directory is an opt-in PASSWORD-ENCRYPTED export of one local Advisers home.',
+    'The sensitive payload is encrypted with AES-256-GCM using a scrypt-derived key and',
+    'stored in a single file, payload.enc.json. No plaintext ledger, facts, KB or page',
+    'projections are stored in this directory. The passphrase is NOT stored here and',
+    'cannot be recovered if lost.',
+    '',
+    'Format:        ' + BUNDLE_MANIFEST_FORMAT + ' v' + BUNDLE_MANIFEST_VERSION + ' (encrypted)',
+    'Scope:         ' + BUNDLE_SCOPE + ' (one whole home; no per-subject selection)',
+    'Generated at:  ' + String(generatedAt),
+    'Generator:     advisers ' + String(version ?? 'unknown'),
+    'Schema:        v' + String(schemaVersion),
+    'Verification:  ' + BUNDLE_VERIFICATION_BASIS,
+    'Encryption:    AES-256-GCM, scrypt (N=16384, r=8, p=1), single payload.enc.json',
+    'Files:         ' + String(fileCount) + ' data file(s) + manifest.json; ' + String(checksumCount) + ' checksum(s); ' + String(innerFileCount) + ' encrypted inner file(s)',
+    'dataDigest:    ' + String(dataDigest),
+    'sourceAudit:   count=' + String(sourceAudit?.count ?? 'unavailable') + ' head=' + String(sourceAudit?.headHash ?? 'unavailable'),
+    '',
+    'Contents',
+    '--------',
+    'manifest.json   format/version/schemaVersion/encryption/counts/dataDigest/files (plaintext metadata)',
+    'payload.enc.json  single vault envelope holding ledger.json, facts.md, FORMAT.md, kb/*.md and pages/*.md in ciphertext',
+    'FORMAT.md       format contract: outer layout, envelope schema, decryption, inner bundle contract',
+    'IMPORT.md       this file',
+    'SHA256SUMS      sha256 of every other file in this directory',
+    '',
+    'Rows per table (authoritative: manifest.json counts; the values are plaintext metadata)',
+    '-------------------------------------------------------------------------------',
+    ...(countLines.length ? countLines : ['  (no data tables)']),
+    '',
+    'How to import (clean machine; use a fresh ADVISERS_HOME)',
+    '------------------------------------------------------',
+    '1. Install an Advisers version that supports encrypted bundles.',
+    '2. Verify first (reads only, writes nothing; supply the passphrase in the',
+    '   environment variable documented by your CLI, e.g. ADVISERS_BUNDLE_PASSPHRASE):',
+    '   advisers import --bundle <this directory> --verify --dry-run --json',
+    '3. Import (a pre-import managed backup is created automatically when a',
+    '   local database already exists; a new empty home is bootstrapped):',
+    '   ADVISERS_ACCEPT_TOS=1 advisers import --bundle <this directory> --verify --json',
+    '4. Run `advisers doctor --check-db --json`.',
+    '5. Run `advisers export --bundle <new directory> --json` and compare that',
+    '   dataDigest/counts with this manifest: they must be equal.',
+    '',
+    'Verify without Advisers',
+    '----------------------',
+    'The local database is not opened and no network is used. `sha256sum -c SHA256SUMS`',
+    '(or PowerShell Get-FileHash -Algorithm SHA256) proves only that the outer files',
+    'were not edited after generation; it does NOT decrypt or authenticate the inner',
+    'data. To read the contents you must decrypt payload.enc.json with the passphrase',
+    'as described in FORMAT.md, then verify each inner file against its recorded size,',
+    'sha256 and dataDigest.',
+    '',
+    'Import rules',
+    '------------',
+    '- Only the decrypted ledger.json is imported. The Markdown files are human',
+    '  projections and are never read back; a hand-edited projection only breaks verification.',
+    '- kb_pages and the FTS search indexes are NOT in the bundle: they are',
+    '  deterministic projections rebuilt from kb_documents/kb_chunks on import.',
+    '- The local audit hash chain is NOT replaced (it is HMAC-keyed by the target',
+    '  home). Only sourceAudit{count,headHash} of the source home is recorded.',
+    '- credentials, audit.key, audit-anchor.json, scheduler work, logs, briefs,',
+    '  soul, workspace, sync.state.json, undo, exports and receipts never leave',
+    '  the source home and are never part of a bundle.',
+    '',
+    'Boundary of the checksums and encryption',
+    '----------------------------------------',
+    'SHA-256 here proves that the outer directory is internally consistent and was not',
+    'edited after generation. It is NOT a signature, NOT a trusted timestamp and NOT',
+    'notarization: anyone able to rewrite the whole directory can recompute all checksums.',
+    'AES-256-GCM with a scrypt-derived key protects payload confidentiality against',
+    'someone who does not know the passphrase. It does not prove who generated the bundle.',
+    'manifest.json remains plaintext metadata (format, schema version, row counts, table',
+    'names, dataDigest, timestamps) and cannot be hidden by this format.',
+    '',
+    'If Advisers is discontinued',
+    '---------------------------',
+    'FORMAT.md in this directory documents the outer layout, the vault envelope schema,',
+    'the scrypt/AES-256-GCM decryption steps and the inner plaintext bundle format so a',
+    'future reader needs only a JSON parser, SHA-256, scrypt and AES-256-GCM.',
+  ].join(LF) + LF
+}
+
+function renderEncryptedFormatMarkdown({ version, schemaVersion, dataDigest, excluded }) {
+  const lines = [
+    '# Advisers portable home bundle - FORMAT v1 (encrypted)',
+    '',
+    '> This file is the self-describing format contract of this encrypted bundle.',
+    '> It is covered by SHA256SUMS like every other file: editing it breaks verification.',
+    '> It contains no customer data. The authoritative data is encrypted in payload.enc.json.',
+    '',
+    'Generator:     advisers ' + String(version ?? 'unknown'),
+    'Schema:        v' + String(schemaVersion),
+    'dataDigest:    ' + String(dataDigest),
+    'Verification:  ' + BUNDLE_VERIFICATION_BASIS,
+    '',
+    '## 1. Outer layout (bundle v1, encrypted opt-in)',
+    '',
+    '| path | contents | imported? |',
+    '| --- | --- | --- |',
+    '| manifest.json | metadata + encryption descriptor + counts/tables/dataDigest | metadata |',
+    '| payload.enc.json | single vault envelope (AES-256-GCM + scrypt) holding the inner bundle files | yes (after decrypt) |',
+    '| FORMAT.md | this format contract | no |',
+    '| IMPORT.md | fixed human import/verify instructions | no |',
+    '| SHA256SUMS | sha256 of every other file (coreutils format) | verification only |',
+    '',
+    'The outer layout is closed: no ledger.json, facts.md, kb/ or pages/ file exists',
+    'in plaintext in this directory. Any other file or subdirectory is refused.',
+    'FORMAT.md is OPTIONAL; payload.enc.json and IMPORT.md are required.',
+    '',
+    '## 2. manifest.json (bundle v1)',
+    '',
+    '- format: "advisers-bundle"',
+    '- version: 1',
+    '- scope: "local-all" (one whole home; no per-subject selection)',
+    '- subject: null',
+    '- verificationBasis: "local-checksums-only"',
+    '- generatedAt: ISO-8601 time field (NOT part of dataDigest)',
+    '- generator: {advisersVersion, nodeVersion, command}',
+    '- schemaVersion: source ledger schema number',
+    '- counts: {table: rowCount} for exactly the tables listed in tables',
+    '- tables: sorted dataDigest-domain table names',
+    '- dataDigest: 64 lowercase hex',
+    '- encryption: { alg: "aes-256-gcm", kdf: "scrypt", n: 16384, r: 8, p: 1, file: "payload.enc.json", keyCheck?: <64 hex> }',
+    '  keyCheck is sha256(scrypt(passphrase, envelope.salt, 32)); it separates a wrong',
+    '  passphrase from tampered ciphertext and is a verifier, never the passphrase.',
+    '- files: [{path, size, sha256}] every outer file except manifest.json and SHA256SUMS',
+    '- fileCount: files.length; checksumCount: files.length + 1',
+    '- excluded: tables/state that never travel with a bundle',
+    '- disclaimer: true',
+    '',
+    '## 3. payload.enc.json (vault envelope)',
+    '',
+    '    { "v": 1, "alg": "aes-256-gcm", "kdf": "scrypt", "n": 16384, "r": 8, "p": 1,',
+    '      "salt": "<base64>", "iv": "<base64>", "tag": "<base64>", "data": "<base64>" }',
+    '',
+    'salt is 16 random bytes, iv 12 random bytes, tag 16 bytes; data is the ciphertext.',
+    'key = scrypt(passphrase, salt, 32, { N: n, r, p, maxmem: 64 MiB })',
+    'The passphrase is never stored in the bundle; losing it makes the payload unrecoverable.',
+    'Decrypted plaintext is UTF-8 JSON:',
+    '',
+    '    { "format": "advisers-bundle", "kind": "advisers-bundle-payload", "version": 1,',
+    '      "generatedAt": <ISO-8601>, "schemaVersion": <number>,',
+    '      "counts": { ... }, "tables": [ ... ], "dataDigest": <64 hex>,',
+    '      "sourceAudit": { "count": <number|null>, "headHash": <64 hex|null> },',
+    '      "files": [ { "path": "<safe inner path>", "size": <bytes>, "sha256": "<64 hex>", "dataBase64": "<base64>" } ] }',
+    '',
+    '## 4. Inner files and dataDigest v1',
+    '',
+    'The files map contains the plaintext bundle data files: ledger.json (authoritative),',
+    'facts.md, FORMAT.md (the plaintext FORMAT v1 contract), kb/*.md and pages/*.md.',
+    'Each inner file must match its recorded size and sha256. dataDigest is recomputed',
+    'from the decrypted ledger.json data exactly as in FORMAT v1:',
+    '',
+    '    payload = { "version": 1, "tables": [ { "name": <table>, "rows": <rowCount>, "data": [<row>, ...] } ... sorted ] }',
+    '    dataDigest = sha256(JSON.stringify(canonicalize(payload)))',
+    '',
+    'manifest.counts/tables/schemaVersion/dataDigest must match the decrypted ledger/domain.',
+    '',
+    '## 5. Minimal reader pseudocode (not executable code)',
+    '',
+    '    manifest = parse_json(read("manifest.json"))',
+    '    assert manifest.format == "advisers-bundle" and manifest.version == 1',
+    '    assert manifest.encryption.alg == "aes-256-gcm" and manifest.encryption.kdf == "scrypt"',
+    '    verify SHA256SUMS over every file except itself (including manifest.json)',
+    '    envelope = parse_json(read("payload.enc.json"))',
+    '    assert envelope.v == 1 and envelope.alg == "aes-256-gcm" and envelope.kdf == "scrypt"',
+    '    payload = parse_json(aead_decrypt(envelope, passphrase))',
+    '    assert payload.format == "advisers-bundle" and payload.kind == "advisers-bundle-payload"',
+    '    for file in payload.files:',
+    '        path = file.path; bytes = base64_decode(file.dataBase64)',
+    '        assert path is safe and path in {ledger.json, facts.md, FORMAT.md, kb/*, pages/*}',
+    '        assert len(bytes) == file.size and sha256(bytes) == file.sha256',
+    '    ledger = parse_json(payload.files["ledger.json"])',
+    '    assert ledger.schemaVersion <= reader.supportedSchemaVersion',
+    '    assert payload.dataDigest == manifest.dataDigest and counts agree',
+    '    recompute dataDigest from ledger.data and assert it equals manifest.dataDigest',
+    '    import ledger.ledger and ledger.data',
+    '',
+    '## 6. Boundary',
+    '',
+    '- manifest.json (counts, tables, dataDigest, timestamps, encryption parameters) is plaintext',
+    '  metadata. The sensitive payload is encrypted; do not publish the directory anyway.',
+    '- SHA-256 proves outer internal consistency and was not edited after generation. It is',
+    '  NOT a signature, NOT a trusted timestamp and NOT notarization.',
+    '- AES-256-GCM authenticates the ciphertext and scrypt slows offline guessing, but a weak',
+    '  passphrase can still be guessed offline. Use a long unique passphrase.',
+    '- Verification is local-checksums-only. Nothing in this directory is executable.',
+    '',
+    'Never-travel list (excluded from every bundle): ' + excluded.join(', ') + '.',
+  ]
+  return lines.join(LF) + LF
+}
+
+/* -------------------------------------------------------------------------- */
 /* build                                                                      */
 /* -------------------------------------------------------------------------- */
 
@@ -958,11 +1254,14 @@ function buildSums(fileContents) {
  * @param {boolean} [options.includeFormat=true] write FORMAT.md (the in-bundle
  *        format contract). Readers treat it as optional so legacy 0.5.0 bundles
  *        stay verifiable; tests may pass false to model that legacy layout.
+ * @param {boolean} [options.encrypted=false] opt into the encrypted layout
+ *        (applied by the exported buildBundle wrapper; this function builds
+ *        the plaintext inner file map).
  * @returns {{ok:boolean, code:string|null, files:Map<string,Buffer>|null,
  *   manifest:object|null, manifestText?:string, manifestDigest?:string,
  *   summary?:object, errors:string[], warnings:string[]}}
  */
-export function buildBundle(options = {}) {
+function buildPlainBundle(options = {}) {
   const warnings = []
   let store = options.store ?? null
   let ownedStore = null
@@ -1059,6 +1358,8 @@ export function buildBundle(options = {}) {
       manifest,
       manifestText,
       manifestDigest: sha256Hex(manifestText),
+      encrypted: false,
+      encryption: null,
       summary: {
         format: BUNDLE_MANIFEST_FORMAT,
         version: BUNDLE_MANIFEST_VERSION,
@@ -1077,6 +1378,8 @@ export function buildBundle(options = {}) {
         bytes: totalBytes,
         files: dataFiles.map((record) => ({ path: record.path, size: record.size, sha256: record.sha256 })),
         excluded: [...BUNDLE_EXCLUDED],
+        encrypted: false,
+        encryption: null,
       },
       errors: [],
       warnings,
@@ -1086,6 +1389,136 @@ export function buildBundle(options = {}) {
   } finally {
     if (ownedStore) { try { ownedStore.close() } catch {} }
   }
+}
+
+/**
+ * Wrap built plaintext bundle files in the opt-in encrypted layout.
+ *
+ * Outer layout: manifest.json (with encryption descriptor), payload.enc.json
+ * (a vault.js AES-256-GCM/scrypt envelope), FORMAT.md (optional), IMPORT.md,
+ * SHA256SUMS. The inner plaintext files (ledger.json, facts.md, FORMAT.md,
+ * kb/*.md, pages/*.md) exist only inside the encrypted payload and are never
+ * written to disk.
+ */
+function wrapEncryptedBundle(inner, options) {
+  const warnings = [...(inner.warnings ?? [])]
+  const passphrase = options?.passphrase
+  const problem = passphraseProblem(passphrase)
+  if (problem) return { ok: false, code: BUNDLE_ERROR_CODES.PASSPHRASE, errors: [problem], warnings, files: null, manifest: null, encrypted: true, encryption: null }
+  try {
+    const summary = inner.summary
+    const limits = normalizeLimits(options.limits)
+    const includeFormat = options.includeFormat !== false
+    const payloadFiles = new Map()
+    for (const [name, content] of inner.files) {
+      if (name === BUNDLE_MANIFEST_FILE || name === BUNDLE_SHA256SUMS_FILE || name === BUNDLE_IMPORT_FILE) continue
+      payloadFiles.set(name, toBuffer(content))
+    }
+    const payloadRecords = [...payloadFiles.keys()].sort().map((name) => {
+      const bytes = payloadFiles.get(name)
+      return { path: name, size: bytes.length, sha256: sha256Hex(bytes), dataBase64: bytes.toString('base64') }
+    })
+    const payload = {
+      format: BUNDLE_MANIFEST_FORMAT,
+      kind: BUNDLE_PAYLOAD_KIND,
+      version: BUNDLE_MANIFEST_VERSION,
+      generatedAt: summary.generatedAt,
+      schemaVersion: summary.schemaVersion,
+      counts: summary.counts,
+      tables: summary.tables,
+      dataDigest: summary.dataDigest,
+      sourceAudit: summary.sourceAudit,
+      files: payloadRecords,
+    }
+    const envelope = encryptJson(payload, passphrase)
+    const encryption = { ...encryptionDescriptor(), keyCheck: keyCheckForPassphrase(passphrase, envelope.salt) }
+    const fileContents = new Map()
+    fileContents.set(BUNDLE_PAYLOAD_FILE, Buffer.from(JSON.stringify(envelope, null, 2) + LF, 'utf8'))
+    // Data files in the outer directory: payload.enc.json + IMPORT.md (+ FORMAT.md).
+    const fileCount = 2 + (includeFormat ? 1 : 0)
+    const checksumCount = fileCount + 1
+    if (includeFormat) {
+      fileContents.set(BUNDLE_FORMAT_FILE, Buffer.from(renderEncryptedFormatMarkdown({
+        version: summary.generator?.advisersVersion,
+        schemaVersion: summary.schemaVersion,
+        dataDigest: summary.dataDigest,
+        excluded: summary.excluded,
+      }), 'utf8'))
+    }
+    fileContents.set(BUNDLE_IMPORT_FILE, Buffer.from(renderEncryptedImportMarkdown({
+      version: summary.generator?.advisersVersion,
+      generatedAt: summary.generatedAt,
+      schemaVersion: summary.schemaVersion,
+      counts: summary.counts,
+      dataDigest: summary.dataDigest,
+      fileCount,
+      checksumCount,
+      sourceAudit: summary.sourceAudit,
+      innerFileCount: payloadRecords.length,
+    }), 'utf8'))
+    enforceBuildLimits(fileContents, limits)
+    const dataFiles = fileRecords(fileContents)
+    const manifest = {
+      format: BUNDLE_MANIFEST_FORMAT,
+      version: BUNDLE_MANIFEST_VERSION,
+      verificationBasis: BUNDLE_VERIFICATION_BASIS,
+      scope: BUNDLE_SCOPE,
+      subject: null,
+      generatedAt: summary.generatedAt,
+      generator: { ...summary.generator, command: 'export --bundle --encrypted' },
+      schemaVersion: summary.schemaVersion,
+      counts: summary.counts,
+      tables: summary.tables,
+      dataDigest: summary.dataDigest,
+      encryption,
+      files: dataFiles,
+      fileCount: dataFiles.length,
+      checksumCount: dataFiles.length + 1,
+      excluded: summary.excluded,
+      disclaimer: true,
+    }
+    const manifestText = stableStringify(manifest)
+    fileContents.set(BUNDLE_MANIFEST_FILE, Buffer.from(manifestText, 'utf8'))
+    fileContents.set(BUNDLE_SHA256SUMS_FILE, Buffer.from(buildSums(fileContents), 'utf8'))
+    const totalBytes = enforceBuildLimits(fileContents, limits)
+    return {
+      ok: true,
+      code: null,
+      files: fileContents,
+      manifest,
+      manifestText,
+      manifestDigest: sha256Hex(manifestText),
+      encrypted: true,
+      encryption,
+      summary: {
+        ...summary,
+        generator: manifest.generator,
+        fileCount: dataFiles.length,
+        checksumCount: dataFiles.length + 1,
+        bytes: totalBytes,
+        files: dataFiles.map((record) => ({ path: record.path, size: record.size, sha256: record.sha256 })),
+        encrypted: true,
+        encryption,
+      },
+      errors: [],
+      warnings,
+    }
+  } catch (error) {
+    return bundleFailure(error, warnings)
+  }
+}
+
+/**
+ * Build the bundle file map in memory. Plaintext bundle v1 is the default and
+ * unchanged; {encrypted:true, passphrase} opts into the encrypted layout.
+ */
+export function buildBundle(options = {}) {
+  if (options?.encrypted !== true) return buildPlainBundle(options)
+  const problem = passphraseProblem(options.passphrase)
+  if (problem) return { ok: false, code: BUNDLE_ERROR_CODES.PASSPHRASE, errors: [problem], warnings: [], files: null, manifest: null, encrypted: true, encryption: null }
+  const inner = buildPlainBundle(options)
+  if (!inner.ok) return inner
+  return wrapEncryptedBundle(inner, options)
 }
 
 /* -------------------------------------------------------------------------- */
@@ -1259,6 +1692,13 @@ function validateManifest(manifest, parsedEntries, fileSet, result, limits, flag
   if (manifest.subject !== null) fail('manifest.subject must be null (a bundle is one whole home, not a per-subject selection)')
   if (manifest.verificationBasis !== BUNDLE_VERIFICATION_BASIS) fail('manifest.verificationBasis must be "' + BUNDLE_VERIFICATION_BASIS + '"')
   if (manifest.disclaimer !== true) fail('manifest.disclaimer must be true')
+  const encrypted = isPlainObject(manifest.encryption)
+  if (manifest.encryption !== undefined && manifest.encryption !== null && !encrypted) {
+    fail('manifest.encryption must be absent, null (plaintext) or an object (encrypted)')
+  }
+  if (encrypted) {
+    for (const message of validateEncryptionDescriptor(manifest.encryption)) fail(message)
+  }
   if (!isDateText(manifest.generatedAt)) fail('manifest.generatedAt must be an ISO date-time')
   if (!isPlainObject(manifest.generator)) fail('manifest.generator must be an object')
   else {
@@ -1296,6 +1736,12 @@ function validateManifest(manifest, parsedEntries, fileSet, result, limits, flag
     if (typeof record.path !== 'string' || isUnsafeBundlePath(record.path)) { fail('manifest.files has an unsafe path'); continue }
     if (!isBundleLayoutPath(record.path)) { fail('manifest.files lists a path outside the bundle v1 layout: ' + record.path); continue }
     if (record.path === BUNDLE_MANIFEST_FILE || record.path === BUNDLE_SHA256SUMS_FILE) { fail('manifest.files must not list ' + record.path); continue }
+    if (encrypted) {
+      if (!isEncryptedOuterLayoutPath(record.path)) { fail('encrypted bundle manifest.files must not list plaintext path: ' + record.path); continue }
+    } else if (record.path === BUNDLE_PAYLOAD_FILE) {
+      fail('manifest.files must not list ' + BUNDLE_PAYLOAD_FILE + ' without manifest.encryption')
+      continue
+    }
     if (listed.has(record.path)) { fail('manifest.files lists ' + record.path + ' twice'); continue }
     listed.add(record.path)
     if (!isNonNegativeInteger(record.size)) fail('manifest.files size for ' + record.path + ' must be a non-negative integer')
@@ -1324,7 +1770,8 @@ function validateManifest(manifest, parsedEntries, fileSet, result, limits, flag
   }
   if (!isNonNegativeInteger(manifest.checksumCount)) fail('manifest.checksumCount must be a non-negative integer')
   else if (manifest.checksumCount !== parsedEntries.size) fail('manifest.checksumCount is ' + manifest.checksumCount + ' but SHA256SUMS has ' + parsedEntries.size + ' entries')
-  for (const required of BUNDLE_REQUIRED_FILES) {
+  const requiredFiles = encrypted ? BUNDLE_ENCRYPTED_REQUIRED_FILES : BUNDLE_REQUIRED_FILES
+  for (const required of requiredFiles) {
     if (required === BUNDLE_MANIFEST_FILE) continue
     if (!parsedEntries.has(required)) fail('SHA256SUMS does not cover ' + required)
     if (!fileSet.has(required)) fail('missing file: ' + required)
@@ -1333,6 +1780,17 @@ function validateManifest(manifest, parsedEntries, fileSet, result, limits, flag
   for (const name of fileSet) {
     if (name === BUNDLE_SHA256SUMS_FILE) continue
     if (!parsedEntries.has(name)) fail('file not covered by SHA256SUMS: ' + name)
+  }
+  const allNames = new Set([...fileSet, ...parsedEntries.keys(), ...listed])
+  if (encrypted) {
+    for (const name of allNames) {
+      if (name === BUNDLE_MANIFEST_FILE || name === BUNDLE_SHA256SUMS_FILE) continue
+      if (!isEncryptedOuterLayoutPath(name)) fail('encrypted bundle must not contain plaintext or unexpected file: ' + name)
+    }
+  } else {
+    if (fileSet.has(BUNDLE_PAYLOAD_FILE) || parsedEntries.has(BUNDLE_PAYLOAD_FILE)) {
+      fail('plaintext bundle must not contain ' + BUNDLE_PAYLOAD_FILE + ' (manifest.encryption is required for encrypted bundles)')
+    }
   }
   return { errors, warnings }
 }
@@ -1349,12 +1807,124 @@ function normalizeExpectedDataDigest(value) {
   return { value: text, error: null }
 }
 
+/** Cross-check projections carried INSIDE the encrypted payload (in memory only). */
+function checkEncryptedInnerProjections(files, data, errors, warnings) {
+  const docs = Array.isArray(data.kb_documents) ? data.kb_documents : []
+  const kbFiles = [...files.keys()].filter((name) => name.startsWith(BUNDLE_KB_DIR + '/'))
+  if (kbFiles.length !== docs.length) {
+    errors.push('projection count mismatch in encrypted payload: ' + kbFiles.length + ' kb/*.md file(s) for ' + docs.length + ' kb_document row(s); re-export the bundle instead of editing it')
+  }
+  const expectedKb = new Set()
+  let idsSafe = true
+  for (const doc of docs) {
+    const id = String(doc?.id ?? '')
+    if (!id || isUnsafeBundlePath(id)) { idsSafe = false; continue }
+    expectedKb.add(BUNDLE_KB_DIR + '/' + id + '.md')
+  }
+  if (idsSafe) {
+    for (const name of kbFiles) if (!expectedKb.has(name)) errors.push('unexpected kb projection in encrypted payload: ' + name)
+    for (const name of expectedKb) if (!files.has(name)) errors.push('missing kb projection in encrypted payload: ' + name)
+  }
+  if (!files.has(BUNDLE_FACTS_FILE)) {
+    errors.push('decrypted payload is missing the required file ' + BUNDLE_FACTS_FILE)
+  } else {
+    const text = files.get(BUNDLE_FACTS_FILE).toString('utf8')
+    if (!text.trim()) errors.push(BUNDLE_FACTS_FILE + ' is empty')
+    else if (!text.startsWith('# Facts')) warnings.push(BUNDLE_FACTS_FILE + ' does not start with the expected "# Facts" heading')
+  }
+  if (files.has(BUNDLE_FORMAT_FILE)) {
+    const text = files.get(BUNDLE_FORMAT_FILE).toString('utf8')
+    if (text.includes(CR)) errors.push('FORMAT.md in the encrypted payload must use LF line endings (no CR)')
+    else if (!text.trim()) errors.push('FORMAT.md in the encrypted payload is empty')
+    else if (!text.includes(BUNDLE_LEDGER_FILE)) warnings.push('FORMAT.md in the encrypted payload does not mention ' + BUNDLE_LEDGER_FILE)
+  }
+}
+
+/** Validate the decrypted payload object against the outer manifest. */
+function validateEncryptedPayload(decrypted, manifest, limits, flags) {
+  const errors = []
+  const warnings = []
+  const fail = (message) => addError(errors, message)
+  if (!isPlainObject(decrypted)) {
+    fail('decrypted payload must be a JSON object')
+    return { errors, warnings, payload: null }
+  }
+  if (decrypted.format !== BUNDLE_MANIFEST_FORMAT) fail('decrypted payload format must be "' + BUNDLE_MANIFEST_FORMAT + '"')
+  if (decrypted.kind !== BUNDLE_PAYLOAD_KIND) fail('decrypted payload kind must be "' + BUNDLE_PAYLOAD_KIND + '"')
+  if (decrypted.version !== BUNDLE_MANIFEST_VERSION) fail('decrypted payload version must be ' + BUNDLE_MANIFEST_VERSION)
+  if (decrypted.schemaVersion !== manifest.schemaVersion) {
+    fail('decrypted payload schemaVersion disagrees with manifest.schemaVersion')
+  }
+  if (typeof decrypted.generatedAt !== 'string' || decrypted.generatedAt !== manifest.generatedAt) {
+    fail('decrypted payload generatedAt disagrees with manifest.generatedAt')
+  }
+  if (!sameJsonValue(decrypted.tables, manifest.tables)) {
+    fail('decrypted payload tables disagree with manifest.tables')
+  }
+  if (!sameJsonValue(decrypted.counts, manifest.counts)) {
+    fail('decrypted payload counts disagree with manifest.counts')
+  }
+  if (decrypted.dataDigest !== manifest.dataDigest) {
+    flags.tampered = true
+    fail('decrypted payload dataDigest disagrees with manifest.dataDigest')
+  }
+  const files = new Map()
+  if (!Array.isArray(decrypted.files)) {
+    fail('decrypted payload files must be an array')
+  } else {
+    for (const record of decrypted.files) {
+      if (!isPlainObject(record)) { fail('decrypted payload files entries must be objects'); continue }
+      const path = record.path
+      if (typeof path !== 'string' || isUnsafeBundlePath(path) || !isEncryptedPayloadFilePath(path)) {
+        fail('decrypted payload has an unsafe or unexpected file path: ' + String(path).slice(0, 120))
+        continue
+      }
+      if (files.has(path)) { fail('decrypted payload lists ' + path + ' twice'); continue }
+      if (!isNonNegativeInteger(record.size)) { fail('decrypted payload file ' + path + ' has an invalid size'); continue }
+      if (typeof record.dataBase64 !== 'string') { fail('decrypted payload file ' + path + ' has no base64 data'); continue }
+      if (!isHexLower(record.sha256)) { fail('decrypted payload file ' + path + ' has an invalid sha256'); continue }
+      const bytes = Buffer.from(record.dataBase64, 'base64')
+      if (bytes.length !== record.size) {
+        flags.tampered = true
+        fail('decrypted payload file size mismatch: ' + path)
+      }
+      if (sha256Hex(bytes) !== record.sha256) {
+        flags.tampered = true
+        fail('decrypted payload file hash mismatch: ' + path)
+      }
+      files.set(path, bytes)
+    }
+  }
+  for (const required of [BUNDLE_LEDGER_FILE, BUNDLE_FACTS_FILE]) {
+    if (!files.has(required)) fail('decrypted payload is missing the required file ' + required)
+  }
+  let ledgerPayload = null
+  if (files.has(BUNDLE_LEDGER_FILE)) {
+    try {
+      const payload = JSON.parse(files.get(BUNDLE_LEDGER_FILE).toString('utf8'))
+      const payloadCheck = validateLedgerPayload(payload, manifest, limits, flags)
+      for (const message of payloadCheck.errors) addError(errors, message)
+      for (const warning of payloadCheck.warnings) warnings.push(warning)
+      if (payloadCheck.data) {
+        checkEncryptedInnerProjections(files, payloadCheck.data, errors, warnings)
+        ledgerPayload = payload
+      }
+    } catch (error) {
+      fail('decrypted payload ledger.json is not valid JSON: ' + String(error?.message ?? error).slice(0, 200))
+    }
+  }
+  return { errors, warnings, payload: ledgerPayload }
+}
+
 /**
  * Verify a bundle directory offline: zero writes, no HOME creation, no ledger
  * access. Returns a machine-readable result instead of throwing on bad input.
  *
  * @param {string} dir bundle directory produced by exportBundle/buildBundle
- * @param {{limits?:object, includePayload?:boolean, expectDataDigest?:string}} [options]
+ * @param {{limits?:object, includePayload?:boolean, expectDataDigest?:string, passphrase?:string}} [options]
+ *   passphrase decrypts an opt-in encrypted bundle (payload.enc.json). It is
+ *   never read from the environment here, never written to disk and never
+ *   included in the result; plaintext bundles ignore it.
  *   expectDataDigest (0.5.1 acceptance UX): when supplied, the recomputed
  *   dataDigest must equal it; the result carries expectedDigest and
  *   dataDigestMatch and a mismatch fails verification with
@@ -1366,7 +1936,7 @@ export function verifyBundleDir(dir, options = {}) {
   const errors = []
   const warnings = []
   const limits = normalizeLimits(options?.limits)
-  const flags = { tampered: false, expectMismatch: false, computedDataDigest: null }
+  const flags = { tampered: false, expectMismatch: false, computedDataDigest: null, passphrase: false }
   const result = {
     ok: false,
     code: null,
@@ -1389,6 +1959,8 @@ export function verifyBundleDir(dir, options = {}) {
     checksumCount: 0,
     files: [],
     checksums: {},
+    encrypted: false,
+    encryption: null,
     manifest: null,
     totalBytes: 0,
     limits: { ...limits },
@@ -1497,11 +2069,71 @@ export function verifyBundleDir(dir, options = {}) {
     result.counts = isPlainObject(manifest.counts) ? { ...manifest.counts } : {}
     result.tables = validateStringArray(manifest.tables) ? [...manifest.tables] : []
     result.dataDigest = typeof manifest.dataDigest === 'string' ? manifest.dataDigest : null
+    result.encrypted = isPlainObject(manifest.encryption)
+    result.encryption = result.encrypted ? { ...manifest.encryption } : null
   }
   const manifestCheck = validateManifest(manifest, parsed.entries, fileSet, result, limits, flags)
   for (const message of manifestCheck.errors) addError(errors, message)
   for (const warning of manifestCheck.warnings) warnings.push(warning)
-  if (!fileSet.has(BUNDLE_LEDGER_FILE)) { addError(errors, 'missing file: ' + BUNDLE_LEDGER_FILE) }
+  if (result.encrypted) {
+    if (fileSet.has(BUNDLE_PAYLOAD_FILE)) {
+      if (flags.tampered) {
+        addError(errors, 'encrypted payload was not decrypted because the outer bundle failed SHA256SUMS verification')
+      } else {
+        const problem = passphraseProblem(options?.passphrase)
+        if (problem) {
+          flags.passphrase = true
+          addError(errors, problem)
+        } else {
+          const read = readBoundedFile(join(root, BUNDLE_PAYLOAD_FILE), limits.maxLedgerBytes, 'maxLedgerBytes', BUNDLE_PAYLOAD_FILE)
+          if (read.violation) { addError(errors, limitMessage(read.violation)); result.code = BUNDLE_LIMIT_CODE; result.limitViolation = read.violation; return result }
+          if (read.error) addError(errors, read.error)
+          else {
+            let parsedOk = false
+            let envelope = null
+            try { envelope = JSON.parse(read.text); parsedOk = true }
+            catch (error) { addError(errors, BUNDLE_PAYLOAD_FILE + ' is not valid JSON: ' + (error.message || error)) }
+            if (parsedOk) {
+              if (!isVaultEnvelope(envelope)) {
+                addError(errors, BUNDLE_PAYLOAD_FILE + ' is not an Advisers encrypted envelope')
+              } else if (!envelopeMatchesManifest(envelope, manifest)) {
+                addError(errors, BUNDLE_PAYLOAD_FILE + ' encryption parameters disagree with manifest.encryption')
+              } else {
+                let decrypted = null
+                try { decrypted = decryptJson(envelope, options.passphrase) }
+                catch (error) {
+                  const message = String(error?.message ?? error)
+                  if (/at least 8/i.test(message)) { flags.passphrase = true; addError(errors, message) }
+                  else if (/malformed|not an Advisers/i.test(message)) addError(errors, BUNDLE_PAYLOAD_FILE + ': ' + message)
+                  else {
+                    const expectedCheck = manifest?.encryption?.keyCheck
+                    let keyCheckMatches = false
+                    if (typeof expectedCheck === 'string' && isHexLower(expectedCheck)) {
+                      try { keyCheckMatches = keyCheckForPassphrase(options.passphrase, envelope.salt) === expectedCheck } catch { keyCheckMatches = false }
+                    }
+                    if (keyCheckMatches) {
+                      flags.tampered = true
+                      addError(errors, 'encrypted payload authentication failed after the passphrase was verified: ' + BUNDLE_PAYLOAD_FILE + ' was tampered with (or its encryption metadata was altered)')
+                    } else {
+                      flags.passphrase = true
+                      addError(errors, 'wrong passphrase for the encrypted bundle: decryption failed; nothing was imported')
+                    }
+                  }
+                }
+                if (decrypted !== null) {
+                  const payloadCheck = validateEncryptedPayload(decrypted, manifest, limits, flags)
+                  for (const message of payloadCheck.errors) addError(errors, message)
+                  for (const warning of payloadCheck.warnings) warnings.push(warning)
+                  result.computedDataDigest = flags.computedDataDigest
+                  if (options.includePayload === true && payloadCheck.payload) result.payload = payloadCheck.payload
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  } else if (!fileSet.has(BUNDLE_LEDGER_FILE)) { addError(errors, 'missing file: ' + BUNDLE_LEDGER_FILE) }
   else {
     try {
       const read = readBoundedFile(join(root, BUNDLE_LEDGER_FILE), limits.maxLedgerBytes, 'maxLedgerBytes', BUNDLE_LEDGER_FILE)
@@ -1522,11 +2154,16 @@ export function verifyBundleDir(dir, options = {}) {
   // A bundle can be internally valid yet not the bundle the receiver expected,
   // so a mismatch fails verification (E_BUNDLE_TAMPERED: no new error code).
   if (expected.value !== null) {
-    const actual = typeof result.computedDataDigest === 'string' ? result.computedDataDigest : result.dataDigest
-    result.dataDigestMatch = typeof actual === 'string' && actual === expected.value
-    if (!result.dataDigestMatch) {
-      flags.expectMismatch = true
-      addError(errors, 'dataDigest does not match the expected digest: expected ' + expected.value + ', computed ' + String(actual ?? 'unavailable'))
+    if (result.encrypted && typeof result.computedDataDigest !== 'string') {
+      result.dataDigestMatch = false
+      if (!flags.tampered && !flags.passphrase) addError(errors, 'dataDigest cannot be verified because the encrypted payload was not decrypted')
+    } else {
+      const actual = typeof result.computedDataDigest === 'string' ? result.computedDataDigest : result.dataDigest
+      result.dataDigestMatch = typeof actual === 'string' && actual === expected.value
+      if (!result.dataDigestMatch) {
+        flags.expectMismatch = true
+        addError(errors, 'dataDigest does not match the expected digest: expected ' + expected.value + ', computed ' + String(actual ?? 'unavailable'))
+      }
     }
   }
   if (fileSet.has(BUNDLE_IMPORT_FILE)) {
@@ -1551,15 +2188,20 @@ export function verifyBundleDir(dir, options = {}) {
       else if (!read.text.includes(BUNDLE_LEDGER_FILE)) warnings.push('FORMAT.md does not mention ' + BUNDLE_LEDGER_FILE)
     } catch (error) { addError(errors, 'cannot read FORMAT.md: ' + (error.code || error.message)) }
   } else {
-    warnings.push('bundle has no ' + BUNDLE_FORMAT_FILE + ' (legacy Advisers 0.5.0 layout); the v1 layout and dataDigest algorithm are documented in docs/PORTABILITY.md')
+    warnings.push(result.encrypted
+      ? 'encrypted bundle has no ' + BUNDLE_FORMAT_FILE + '; the encrypted layout is also described in docs/PORTABILITY.md'
+      : 'bundle has no ' + BUNDLE_FORMAT_FILE + ' (legacy Advisers 0.5.0 layout); the v1 layout and dataDigest algorithm are documented in docs/PORTABILITY.md')
   }
+  if (result.encrypted) warnings.push('encrypted bundle: the payload is AES-256-GCM + scrypt; manifest metadata (counts, tables, dataDigest, timestamps) is plaintext and the passphrase is not stored')
   warnings.push('verification basis is ' + BUNDLE_VERIFICATION_BASIS + ': SHA-256 proves bundle internal consistency only, not authorship or generation time')
   result.ok = errors.length === 0
   result.code = result.ok
     ? null
     : (result.limitViolation
       ? BUNDLE_LIMIT_CODE
-      : ((flags.tampered || flags.expectMismatch) ? BUNDLE_ERROR_CODES.TAMPERED : BUNDLE_ERROR_CODES.INVALID))
+      : ((flags.tampered || flags.expectMismatch)
+        ? BUNDLE_ERROR_CODES.TAMPERED
+        : (flags.passphrase ? BUNDLE_ERROR_CODES.PASSPHRASE : BUNDLE_ERROR_CODES.INVALID)))
   return result
 }
 
@@ -1606,7 +2248,7 @@ export function verifyBundle(dir, options = {}) {
  */
 export function readBundleManifestHeader(dir, options = {}) {
   const limits = normalizeLimits(options?.limits)
-  const out = { ok: false, format: null, version: null, scope: null, error: null }
+  const out = { ok: false, format: null, version: null, scope: null, encrypted: false, encryption: null, error: null }
   if (typeof dir !== 'string' || !dir.trim()) { out.error = 'a bundle directory is required'; return out }
   let root
   try { root = resolve(dir) } catch { out.error = 'invalid path'; return out }
@@ -1622,6 +2264,8 @@ export function readBundleManifestHeader(dir, options = {}) {
     out.format = typeof parsed.format === 'string' ? parsed.format : null
     out.version = Number.isInteger(parsed.version) ? parsed.version : null
     out.scope = typeof parsed.scope === 'string' ? parsed.scope : null
+    out.encrypted = isPlainObject(parsed.encryption)
+    out.encryption = out.encrypted ? { ...parsed.encryption } : null
     out.ok = Boolean(out.format)
     return out
   } catch (error) {
@@ -1679,6 +2323,9 @@ function writeBundleFiles(staging, fileContents) {
  * refused unless force is true; with force the old tree is moved aside to
  * `<dir>.replaced-<UTC>` and is NEVER deleted.
  *
+ * @param {object} [options]
+ * @param {string} [options.passphrase] passphrase used to verify an encrypted
+ *        bundle after writing (never stored or returned).
  * @returns {{outDir:string, replaced:string|null, staging:string, verification:object|null}}
  */
 export function writeBundleDir(outDir, built, options = {}) {
@@ -1701,7 +2348,7 @@ export function writeBundleDir(outDir, built, options = {}) {
     try { chmodSync(staging, BUNDLE_DIR_MODE) } catch {}
     writeBundleFiles(staging, built.files)
     if (options.verify !== false) {
-      verification = verifyBundleDir(staging, { limits })
+      verification = verifyBundleDir(staging, { limits, ...(options.passphrase === undefined ? {} : { passphrase: options.passphrase }) })
       if (!verification.ok) {
         throw bundleError(verification.code ?? BUNDLE_ERROR_CODES.INVALID, 'written bundle failed offline verification: ' + verification.errors.slice(0, 3).join(' | '))
       }
@@ -1749,16 +2396,22 @@ function exportErrorResult(error, warnings) {
 export function exportBundle(options = {}) {
   const warnings = []
   if (options?.encrypted === true) {
-    return { ok: false, code: BUNDLE_ERROR_CODES.PASSPHRASE, out: null, replaced: null, errors: ['bundle v1 is plaintext-only in 0.5.0; --encrypted (B3) is a later-version opt-in and is not implemented'], warnings }
+    const problem = passphraseProblem(options.passphrase)
+    if (problem) return { ok: false, code: BUNDLE_ERROR_CODES.PASSPHRASE, out: null, replaced: null, encrypted: true, errors: [problem], warnings }
   }
   const outDir = typeof options?.outDir === 'string' ? options.outDir.trim() : ''
   if (!outDir) return { ok: false, code: BUNDLE_ERROR_CODES.TARGET, out: null, replaced: null, errors: ['an explicit bundle output directory is required (export --bundle <dir>)'], warnings }
   const built = buildBundle(options)
   for (const warning of built.warnings ?? []) warnings.push(warning)
-  if (!built.ok) return { ok: false, code: built.code, out: null, replaced: null, errors: built.errors ?? [], warnings, manifest: null }
+  if (!built.ok) return { ok: false, code: built.code, out: null, replaced: null, encrypted: built.encrypted === true, encryption: built.encryption ?? null, errors: built.errors ?? [], warnings, manifest: null }
   let written
   try {
-    written = writeBundleDir(outDir, built, { force: options.force === true, home: options.home, limits: options.limits })
+    written = writeBundleDir(outDir, built, {
+      force: options.force === true,
+      home: options.home,
+      limits: options.limits,
+      ...(options.encrypted === true ? { passphrase: options.passphrase } : {}),
+    })
   } catch (error) {
     return exportErrorResult(error, warnings)
   }
@@ -1786,6 +2439,8 @@ export function exportBundle(options = {}) {
     sourceAudit: summary.sourceAudit,
     files: summary.files,
     excluded: summary.excluded,
+    encrypted: summary.encrypted === true,
+    encryption: summary.encryption ?? null,
     manifest: built.manifest,
     verification: written.verification,
     errors: [],
@@ -2003,6 +2658,8 @@ function importFailure(code, message, extra = {}) {
     ftsRebuilt: extra.ftsRebuilt === true,
     syncStateCleared: extra.syncStateCleared === true,
     schemaVersion: extra.schemaVersion ?? null,
+    encrypted: extra.encrypted === true,
+    encryption: extra.encryption ?? null,
     verification: extra.verification ?? null,
     errors: [].concat(extra.errors ?? [message]).map((item) => String(item).slice(0, 600)),
     warnings: extra.warnings ?? [],
@@ -2030,6 +2687,9 @@ function importFailure(code, message, extra = {}) {
  * @param {string} [options.expectDataDigest] 0.5.1 acceptance: fail closed when
  *        the bundle dataDigest differs (E_BUNDLE_TAMPERED, zero writes) and
  *        report expectedDigest/dataDigestMatch in the JSON result
+ * @param {string} [options.passphrase] passphrase for an opt-in encrypted
+ *        bundle (never stored/written; missing or wrong fails closed before
+ *        any local write with E_BUNDLE_PASSPHRASE)
  * @param {boolean} [options.rebuildPages=true] rebuild kb_pages after import
  * @param {boolean} [options.backup=true] pre-import managed backup when a DB exists
  * @returns {object} JSON-safe result (see docs/PORTABILITY.md)
@@ -2049,30 +2709,33 @@ export function importBundle(options = {}) {
   const verification = verifyBundleDir(bundleDir, {
     limits,
     includePayload: !dryRun,
+    ...(options.passphrase === undefined ? {} : { passphrase: options.passphrase }),
     ...(options.expectDataDigest === undefined ? {} : { expectDataDigest: options.expectDataDigest }),
   })
   if (!verification.ok) {
     return importFailure(verification.code ?? BUNDLE_ERROR_CODES.INVALID, 'bundle verification failed; nothing was imported', {
       dryRun, bundleDir: verification.dir, verification, warnings, errors: verification.errors.length ? verification.errors : ['bundle verification failed'],
       expectedDigest: verification.expectedDigest, dataDigestMatch: verification.dataDigestMatch,
+      encrypted: verification.encrypted === true, encryption: verification.encryption ?? null,
     })
   }
   const manifest = verification.manifest
   /** 0.5.1 acceptance fields, carried by every import result (null when not requested). */
   const accept = { expectedDigest: verification.expectedDigest, dataDigestMatch: verification.dataDigestMatch }
+  const encryptionInfo = { encrypted: verification.encrypted === true, encryption: verification.encryption ?? null }
   let store = options.store ?? null
   let ownedStore = null
   const home = options.home ? resolve(String(options.home)) : (store?.path ? dirname(resolve(store.path)) : (options.dbPath ? dirname(resolve(String(options.dbPath))) : null))
   const dbPath = options.dbPath ? resolve(String(options.dbPath)) : (store?.path ? resolve(store.path) : (home ? join(home, 'state.db') : null))
   if (!dbPath) {
-    return importFailure(BUNDLE_ERROR_CODES.SQLITE_REQUIRED, 'bundle import needs { home }, { dbPath } or { store } pointing at the SQLite database', { dryRun, bundleDir: verification.dir, verification, ...accept })
+    return importFailure(BUNDLE_ERROR_CODES.SQLITE_REQUIRED, 'bundle import needs { home }, { dbPath } or { store } pointing at the SQLite database', { dryRun, bundleDir: verification.dir, verification, ...accept, ...encryptionInfo })
   }
   if (!store && !options.dbPath && home && existsSync(join(home, 'state.json')) && !existsSync(dbPath)) {
-    return importFailure(BUNDLE_ERROR_CODES.SQLITE_REQUIRED, 'the target home uses the JSON store (state.json); bundle import requires the SQLite store (ADVISERS_STORE=sqlite)', { dryRun, bundleDir: verification.dir, verification, warnings, ...accept })
+    return importFailure(BUNDLE_ERROR_CODES.SQLITE_REQUIRED, 'the target home uses the JSON store (state.json); bundle import requires the SQLite store (ADVISERS_STORE=sqlite)', { dryRun, bundleDir: verification.dir, verification, warnings, ...accept, ...encryptionInfo })
   }
   /** local target state, read-only */
   const target = inspectImportTarget(dbPath, store)
-  const bridge = { dryRun, bundleDir: verification.dir, bootstrap: !target.exists || target.empty, verification, warnings, ...accept }
+  const bridge = { dryRun, bundleDir: verification.dir, bootstrap: !target.exists || target.empty, verification, warnings, ...accept, ...encryptionInfo }
   if (target.error) {
     return importFailure(BUNDLE_ERROR_CODES.TARGET, 'cannot inspect the local database before importing (' + target.error + '); nothing was changed', { ...bridge, errors: ['cannot inspect the local database: ' + target.error] })
   }
@@ -2087,6 +2750,8 @@ export function importBundle(options = {}) {
       computedDataDigest: verification.computedDataDigest,
       expectedDigest: verification.expectedDigest,
       dataDigestMatch: verification.dataDigestMatch,
+      encrypted: verification.encrypted === true,
+      encryption: verification.encryption ?? null,
       counts: manifest.counts,
       tables: manifest.tables,
       schemaVersion: manifest.schemaVersion,
@@ -2170,6 +2835,8 @@ export function importBundle(options = {}) {
       computedDataDigest: verification.computedDataDigest,
       expectedDigest: verification.expectedDigest,
       dataDigestMatch: verification.dataDigestMatch,
+      encrypted: verification.encrypted === true,
+      encryption: verification.encryption ?? null,
       counts: manifest.counts,
       tables: manifest.tables,
       schemaVersion: manifest.schemaVersion,
@@ -2203,15 +2870,19 @@ export function importBundle(options = {}) {
  *
  * @param {string} dirA first bundle directory
  * @param {string} dirB second bundle directory
- * @param {{limits?:object}} [options]
+ * @param {{limits?:object, passphrase?:string, passphraseA?:string, passphraseB?:string}} [options]
+ *   passphrase decrypts opt-in encrypted bundles (passphraseA/passphraseB
+ *   override it per side); plaintext bundles ignore it.
  * @returns {{ok:boolean, code:string|null, match:boolean,
  *   a:object, b:object, differences:Array<{field:string,a:any,b:any}>,
  *   errors:string[], warnings:string[]}}
  */
 export function compareBundleDirs(dirA, dirB, options = {}) {
   const limits = normalizeLimits(options?.limits)
-  const a = verifyBundleDir(dirA, { limits })
-  const b = verifyBundleDir(dirB, { limits })
+  const passA = options?.passphraseA !== undefined ? options.passphraseA : options?.passphrase
+  const passB = options?.passphraseB !== undefined ? options.passphraseB : options?.passphrase
+  const a = verifyBundleDir(dirA, { limits, ...(passA === undefined ? {} : { passphrase: passA }) })
+  const b = verifyBundleDir(dirB, { limits, ...(passB === undefined ? {} : { passphrase: passB }) })
   const errors = []
   const differences = []
   if (!a.ok) addError(errors, 'bundle A is not a valid bundle (' + String(a.code ?? 'unknown') + ')')
@@ -2235,8 +2906,8 @@ export function compareBundleDirs(dirA, dirB, options = {}) {
       const older = (a.schemaVersion ?? 0) <= (b.schemaVersion ?? 0) ? a : b
       comparedTables = [...older.tables]
       domainAdjusted = true
-      const aPayload = a.payload ?? verifyBundleDir(dirA, { limits, includePayload: true }).payload
-      const bPayload = b.payload ?? verifyBundleDir(dirB, { limits, includePayload: true }).payload
+      const aPayload = a.payload ?? verifyBundleDir(dirA, { limits, includePayload: true, ...(passA === undefined ? {} : { passphrase: passA }) }).payload
+      const bPayload = b.payload ?? verifyBundleDir(dirB, { limits, includePayload: true, ...(passB === undefined ? {} : { passphrase: passB }) }).payload
       try {
         aDomainDigest = isPlainObject(aPayload?.data) ? computeBundleDataDigest(aPayload.data, { tables: comparedTables }).dataDigest : null
         bDomainDigest = isPlainObject(bPayload?.data) ? computeBundleDataDigest(bPayload.data, { tables: comparedTables }).dataDigest : null
@@ -2276,6 +2947,7 @@ export function compareBundleDirs(dirA, dirB, options = {}) {
     domainDigest: domainDigest ?? result.dataDigest,
     manifestDigest: result.manifestDigest, counts: result.counts, tables: result.tables,
     fileCount: result.fileCount, checksumCount: result.checksumCount,
+    encrypted: result.encrypted === true, encryption: result.encryption ?? null,
   })
   return {
     ok: Boolean(bothValid && match),
@@ -2304,7 +2976,11 @@ export default Object.freeze({
   BUNDLE_FACTS_FILE,
   BUNDLE_KB_DIR,
   BUNDLE_PAGES_DIR,
+  BUNDLE_PAYLOAD_FILE,
+  BUNDLE_PAYLOAD_KIND,
+  BUNDLE_ENCRYPTION,
   BUNDLE_REQUIRED_FILES,
+  BUNDLE_ENCRYPTED_REQUIRED_FILES,
   BUNDLE_FILE_MODE,
   BUNDLE_DIR_MODE,
   BUNDLE_LIMIT_CODE,

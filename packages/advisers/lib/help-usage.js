@@ -18,7 +18,7 @@ export const HELP_USAGE_LINES = new Map(Object.entries({
   init: 'usage: advisers init',
   chat: 'usage: advisers chat [--file <path>] [--allow-path <dir>]... <text>',
   history: 'usage: advisers history',
-  mcp: 'usage: advisers mcp --stdio',
+  mcp: 'usage: advisers mcp --stdio\n       advisers mcp print-config --host claude-code|cursor|codex|goose|openclaw [--bin <path>] [--json]',
   deliver: 'usage: advisers deliver [--commit id] [--type confirmation|weekly|statement|ledger] [--format docx|xlsx|pdf] [--out f]',
   timestamp: 'usage: advisers timestamp <file> [--out proof]',
   tui: 'usage: advisers tui [--once] [--json] [--width <40..200>] [--plain|--accessible] [--color auto|always|never]',
@@ -27,7 +27,10 @@ export const HELP_USAGE_LINES = new Map(Object.entries({
   'evidence show': 'usage: advisers evidence show <id> [--json]',
   'evidence verify': 'usage: advisers evidence verify <dir>',
   receipt: 'usage: advisers receipt',
-  deliveries: 'usage: advisers deliveries [--pack|--receipt] [--out dir] [--ids ...] [--all] [--json]',
+  deliveries: 'usage: advisers deliveries [--pack|--receipt] [--out dir] [--ids ...] [--all] [--json]\n       advisers deliveries accept <delivery-id> --by <name> --method email|scan|quote|manual --evidence-ref <ref> [--at <ISO>] [--json]',
+  disclosures: 'usage: advisers disclosures ls [--subject client:<id>|matter:<id>] [--limit 1..500] [--all] [--json]',
+  csv: 'usage: advisers csv import <dir> [--dry-run] [--conflict skip|error|update] [--json]  (files: clients.csv projects.csv commitments.csv receivables.csv)',
+  handoff: 'usage: advisers handoff create --summary <s> [--completed s]... [--open s]... [--decisions s]... [--failed s]... [--constraints s]... [--next s]... [--expires 24h|<ISO>] [--matter id] [--json]\n       advisers handoff ls [--all] [--limit 1..100] [--json]\n       advisers handoff show <id> [--json]\n       advisers handoff claim <id> [--claimant <name>] [--request-id <id>] [--json]\n       advisers handoff cancel <id> [--json]',
   commit: 'usage: advisers commit add|edit|ls|done|snooze ...',
   'commit add': 'usage: advisers commit add "<action>" --quote "<原话>" [--due ISO|相对日期] [--debtor user|agent] [--creditor name] [--matter id] [--remind-offsets "-1d,-2h"]',
   'commit edit': 'usage: advisers commit edit <id> [--action text] [--due ISO|相对日期] [--matter id] [--remind-offsets "<list>" | --no-remind]',
@@ -71,8 +74,8 @@ export const HELP_USAGE_LINES = new Map(Object.entries({
   'sync pull': 'usage: advisers sync pull --dir <sync-dir> [--force] [--file name] [--dry-run] [--json]',
   'sync status': 'usage: advisers sync status [--dir <sync-dir>] [--json]',
   vault: 'usage: advisers vault seal [--out file] [--remove] | unseal [file] | status',
-  export: 'usage: advisers export [--all] [--out <file>] [--encrypted]',
-  import: 'usage: advisers import <file> [--replace]',
+  export: 'usage: advisers export [--all] [--out <file>] [--encrypted]\n       advisers export --bundle <dir> [--force] [--encrypted] [--json]  (--encrypted bundle needs ADVISERS_BUNDLE_PASSPHRASE >= 8 chars)',
+  import: 'usage: advisers import <file> [--replace]\n       advisers import --bundle <dir> [--verify] [--dry-run] [--replace] [--expect-dataDigest <64hex>] [--json]  (encrypted: ADVISERS_BUNDLE_PASSPHRASE)',
   backup: 'usage: advisers backup [--out <file> | <path.db>] [--tag <name>] [--keep daily=7,weekly=4,monthly=3] [--dry-run|--apply] [--json]',
   backups: 'usage: advisers backups ls|verify [--json] [--limit <n>]',
   'backups ls': 'usage: advisers backups ls [--json] [--limit <n>]',
@@ -166,7 +169,7 @@ export const HELP_USAGE_LINES = new Map(Object.entries({
   profile: 'usage: advisers profile show [--json]\n       advisers profile export [--out <file>] [--json]',
   // 0.5.0 (WF5 050-U2): new command surfaces are pure usage requests too.
   setup: 'usage: advisers setup [--yes] [--accept-tos] [--dry-run] [--json] [--no-demo]\n       advisers setup [--mail none|eml:<path|dir>] [--name <称呼>] [--soul-file <file>]',
-  demo: 'usage: advisers demo [weekly|quote|receipt] [--out <dir>] [--home <dir>] [--json] [--clean]',
+  demo: 'usage: advisers demo [weekly|quote|receipt] [--out <dir>] [--home <dir>] [--quick] [--json] [--clean]',
 }))
 
 /** Leading non-flag tokens before the first `-h/--help`, capped at 4. */

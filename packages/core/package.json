@@ -1,12 +1,12 @@
 {
   "name": "advisers-core",
-  "version": "0.5.3",
-  "description": "Core types and runtime for Advisers: matters, scoped ledgers, focus frames, and the Link SPI.",
+  "version": "0.6.0",
+  "description": "Core types and runtime for Advisers: matters, scoped ledgers, commitments, focus frames, and the Link SPI.",
   "keywords": [
     "advisers",
-    "secretary",
-    "memory",
+    "local-first",
     "commitments",
+    "ledger",
     "link"
   ],
   "author": "PerryLink contributors",

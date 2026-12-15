@@ -1,15 +1,16 @@
 {
   "name": "dsh-advisers",
-  "version": "0.5.3",
-  "description": "DSH bundle for Advisers: registers the advisers service and six tools (advisers_brief, advisers_office, advisers_today, advisers_who, advisers_evidence, advisers_clients).",
+  "version": "0.6.0",
+  "description": "DSH bundle for Advisers (local-first verifiable delivery and commitment layer): registers six read/office tools for the local ledger.",
   "keywords": [
     "dsh",
     "dsh-plugin",
     "deepseek-harness",
     "cordis",
     "advisers",
-    "secretary",
-    "memory"
+    "local-first",
+    "evidence",
+    "receipts"
   ],
   "author": "PerryLink contributors",
   "license": "PolyForm-Noncommercial-1.0.0",
@@ -55,9 +56,9 @@
   },
   "peerDependenciesMeta": {},
   "dependencies": {
-    "advisers": "0.5.3",
-    "advisers-core": "0.5.3",
-    "advisers-office": "0.5.3"
+    "advisers": "0.6.0",
+    "advisers-core": "0.6.0",
+    "advisers-office": "0.6.0"
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "4.2.0",

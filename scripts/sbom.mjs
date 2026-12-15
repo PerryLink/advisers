@@ -232,6 +232,37 @@ function annotateGenerator(document) {
   document.metadata.properties = properties
 }
 
+/**
+ * Align the SBOM root/workspace component with the published product version.
+ * The root package.json is private and its version tracks workspace checkpoints
+ * (0.0.x); consumers read metadata.component as the product they installed.
+ */
+function alignReleaseComponent(document) {
+  let productVersion = null
+  try {
+    productVersion = JSON.parse(readFileSync(join(root, 'packages', 'advisers', 'package.json'), 'utf8')).version
+  } catch (error) {
+    fail('cannot read packages/advisers/package.json for the SBOM root version: ' + (error && error.message ? error.message : String(error)))
+  }
+  if (typeof productVersion !== 'string' || !productVersion) fail('packages/advisers/package.json has no version for the SBOM root')
+  const component = document.metadata && typeof document.metadata === 'object' ? document.metadata.component : null
+  if (!component || typeof component !== 'object') return
+  const oldRef = typeof component['bom-ref'] === 'string' ? component['bom-ref'] : null
+  const name = typeof component.name === 'string' && component.name ? component.name : 'advisers-workspace'
+  const newRef = npmPurl(name, productVersion)
+  component.version = productVersion
+  component.purl = newRef
+  component['bom-ref'] = newRef
+  if (oldRef && oldRef !== newRef) {
+    for (const dependency of Array.isArray(document.dependencies) ? document.dependencies : []) {
+      if (dependency && dependency.ref === oldRef) dependency.ref = newRef
+      if (dependency && Array.isArray(dependency.dependsOn)) {
+        dependency.dependsOn = dependency.dependsOn.map((ref) => (ref === oldRef ? newRef : ref))
+      }
+    }
+  }
+}
+
 function formatBytes(bytes) {
   if (bytes < 1024) return bytes + ' B'
   if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KiB'
@@ -257,6 +288,7 @@ function main() {
       + (document && document.bomFormat ? ' (bomFormat=' + document.bomFormat + ')' : ''))
   }
   const added = augmentWorkspacePackages(document)
+  alignReleaseComponent(document)
   normalizeOrder(document)
   assertUniqueBomRefs(document)
   annotateGenerator(document)

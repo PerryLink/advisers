@@ -11,7 +11,7 @@ dependency closure of the published packages ("pnpm list --prod --depth 100";
 devDependencies and workspace packages excluded). Do not edit by hand; CI runs
 "node scripts/check-licenses.mjs".
 
-This file is shipped with the advisers-office@0.5.3 npm package and covers the third-party production dependencies of that package only. Each dependency keeps its own license.
+This file is shipped with the advisers-office@0.6.0 npm package and covers the third-party production dependencies of that package only. Each dependency keeps its own license.
 
 Optional platform-specific binaries (for example the @napi-rs/canvas builds for
 other operating systems and CPU architectures) are installed only on a matching
@@ -22,16 +22,13 @@ are omitted; the installed platform binary is listed below where applicable.
 
 | License | Packages |
 | --- | ---: |
-| MIT | 145 |
-| ISC | 14 |
+| MIT | 61 |
+| ISC | 11 |
 | Apache-2.0 | 2 |
 | BSD-3-Clause | 2 |
 | MIT OR GPL-3.0-or-later | 1 |
-| Unlicense | 1 |
-| MIT/X11 | 1 |
-| no license declared | 1 |
 
-## MIT (145)
+## MIT (61)
 
 - @fast-csv/format@4.3.5
 - @fast-csv/parse@4.3.6
@@ -41,80 +38,28 @@ are omitted; the installed platform binary is listed below where applicable.
 - archiver-utils@2.1.0
 - archiver-utils@3.0.4
 - archiver@5.3.2
-- array-buffer-byte-length@1.0.2
-- arraybuffer.prototype.slice@1.0.4
 - async@3.2.6
-- available-typed-arrays@1.0.7
 - balanced-match@1.0.2
 - base64-js@1.5.1
-- binary@0.3.0
 - bl@4.1.0
-- bluebird@3.4.7
+- bluebird@3.7.2
 - brace-expansion@1.1.21
 - brace-expansion@2.1.7
 - buffer-crc32@0.2.13
-- buffer-indexof-polyfill@1.0.2
 - buffer@5.7.1
-- call-bind-apply-helpers@1.0.2
-- call-bind@1.0.9
-- call-bound@1.0.4
 - compress-commons@4.1.2
 - concat-map@0.0.1
 - crc32-stream@4.0.3
-- data-view-buffer@1.0.2
-- data-view-byte-length@1.0.2
-- data-view-byte-offset@1.0.1
 - dayjs@1.11.23
-- define-data-property@1.1.4
-- define-properties@1.2.1
 - docx@9.15.3
-- dunder-proto@1.0.1
 - end-of-stream@1.4.5
-- es-abstract-get@1.0.0
-- es-abstract@1.24.2
-- es-define-property@1.0.1
-- es-errors@1.3.0
-- es-object-atoms@1.1.2
-- es-set-tostringtag@2.1.0
-- es-to-primitive@1.3.4
 - exceljs@4.4.0
 - fast-csv@4.3.6
 - fflate@0.8.3
-- for-each@0.3.5
 - fs-constants@1.0.0
-- function-bind@1.1.2
-- function.prototype.name@1.2.0
-- functions-have-names@1.2.3
-- get-intrinsic@1.3.0
-- get-proto@1.0.1
-- get-symbol-description@1.1.0
-- globalthis@1.0.4
-- gopd@1.2.0
-- has-bigints@1.1.0
-- has-property-descriptors@1.0.2
-- has-proto@1.2.0
-- has-symbols@1.1.0
-- has-tostringtag@1.0.2
-- hasown@2.0.4
+- fs-extra@11.3.1
 - image-size@1.2.1
-- internal-slot@1.1.0
-- is-array-buffer@3.0.5
-- is-bigint@1.1.0
-- is-boolean-object@1.2.2
-- is-callable@1.2.7
-- is-data-view@1.0.2
-- is-date-object@1.1.0
-- is-document.all@1.0.0
-- is-negative-zero@2.0.3
-- is-number-object@1.1.1
-- is-regex@1.2.1
-- is-set@2.0.3
-- is-shared-array-buffer@1.0.4
-- is-string@1.1.1
-- is-symbol@1.1.1
-- is-typed-array@1.1.15
-- is-weakref@1.1.1
-- isarray@2.0.5
+- jsonfile@6.2.1
 - lazystream@1.0.1
 - lodash.defaults@4.2.0
 - lodash.difference@4.5.0
@@ -129,70 +74,35 @@ are omitted; the installed platform binary is listed below where applicable.
 - lodash.isundefined@3.0.1
 - lodash.union@4.6.0
 - lodash.uniq@4.5.0
-- math-intrinsics@1.1.0
-- minimist@1.2.8
-- mkdirp@0.5.6
 - nanoid@6.0.2
+- node-int64@0.4.0
 - normalize-path@3.0.0
-- object-inspect@1.13.4
-- object-keys@1.1.1
-- object.assign@4.1.7
-- own-keys@1.0.2
 - path-is-absolute@1.0.1
-- possible-typed-array-names@1.1.0
 - pptxgenjs@4.0.1
 - queue@6.0.2
 - readable-stream@2.3.8
 - readable-stream@3.6.2
-- reflect.getprototypeof@1.0.10
-- regexp.prototype.flags@1.5.4
-- safe-array-concat@1.1.4
-- safe-push-apply@1.0.0
-- safe-regex-test@1.1.0
-- set-function-length@1.2.2
-- set-function-name@2.0.2
-- set-proto@1.0.0
-- setimmediate@1.0.5
-- side-channel-list@1.0.1
-- side-channel-map@1.0.1
-- side-channel-weakmap@1.0.2
-- side-channel@1.1.1
-- stop-iteration-iterator@1.1.0
-- string.prototype.trim@1.2.11
-- string.prototype.trimend@1.0.10
-- string.prototype.trimstart@1.0.8
 - tar-stream@2.2.0
 - tmp@0.2.7
-- traverse@0.3.10
-- typed-array-buffer@1.0.3
-- typed-array-byte-length@1.0.3
-- typed-array-byte-offset@1.0.5
-- typed-array-length@1.0.8
-- typedarray.prototype.slice@1.0.6
-- unbox-primitive@1.1.0
 - undici-types@6.21.0
 - undici-types@8.9.0
-- unzipper@0.10.14
+- universalify@2.0.1
+- unzipper@0.12.5
 - uuid@8.3.2
-- which-boxed-primitive@1.1.1
-- which-typed-array@1.1.24
 - xmlchars@2.2.0
 - zip-stream@4.1.1
 
-## ISC (14)
+## ISC (11)
 
 - fs.realpath@1.0.0
-- fstream@1.0.12
 - glob@7.2.3
 - graceful-fs@4.2.11
 - https@1.0.0
 - inflight@1.0.6
 - inherits@2.0.4
-- listenercount@1.0.1
 - minimatch@3.1.5
 - minimatch@5.1.9
 - once@1.4.0
-- rimraf@2.7.1
 - saxes@5.0.1
 - wrappy@1.0.2
 
@@ -417,15 +327,3 @@ are omitted; the installed platform binary is listed below where applicable.
 
 These packages are dual-licensed MIT OR GPL-3.0-or-later. Advisers uses them
 under the MIT option; the GPL option is not used.
-
-## Unlicense (1)
-
-- big-integer@1.6.52
-
-## MIT/X11 (1)
-
-- chainsaw@0.1.0
-
-## no license declared (1)
-
-- buffers@0.1.1: upstream chain exceljs -> unzipper -> binary publishes no license field; no permission is granted by that package, so do not extract or redistribute it; replacing it is a P2 follow-up

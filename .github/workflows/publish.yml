@@ -96,9 +96,8 @@ jobs:
       - run: node scripts/check-tos.mjs --release
       - run: node scripts/security-suite.mjs
       - run: node scripts/verify-office.mjs
-      # WARN-only dependency audit gate; policy is documented in ci.yml.
-      - run: node scripts/check-deps.mjs
-        continue-on-error: true
+      # Blocking dependency audit gate; policy is documented in ci.yml.
+      - run: node scripts/check-deps.mjs --strict
       - name: Manual publish instructions
         run: |
           echo "Gate passed for tag ${{ inputs.release_tag }}."

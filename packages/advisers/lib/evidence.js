@@ -53,6 +53,9 @@ import { dirname, join, resolve } from 'node:path'
 
 import { secrecyLevel } from './egress.js'
 import { canonicalSourceType, describeSourcePointer } from './source.js'
+import { buildReceiptVerifyHtml, RECEIPT_VERIFY_HTML_FILE } from './receipt-verify-html.js'
+
+export { RECEIPT_VERIFY_HTML_FILE, RECEIPT_VERIFY_HTML_VERSION } from './receipt-verify-html.js'
 
 /** Quotes are verbatim evidence but capped, so a pack never carries a full body. */
 export const MAX_QUOTE_CHARS = 500
@@ -1670,6 +1673,10 @@ export const RECEIPT_SCOPES = Object.freeze(['subject', 'local-all'])
 export const RECEIPT_SHA256SUMS_FILE = 'SHA256SUMS'
 /** Files every receipt pack must carry; SHA256SUMS covers all of them. */
 export const RECEIPT_REQUIRED_FILES = Object.freeze(['manifest.json', 'README.txt', 'receipt.docx'])
+// RECEIPT_VERIFY_HTML_FILE ('verify.html') is the offline browser verifier
+// attached to every pack built here. It is declared in manifest.verifier
+// (additive on manifest v2) and covered by SHA256SUMS; legacy v1/v2 packs
+// without the field keep verifying.
 /** Delivery artifacts live under this prefix inside the pack. */
 export const RECEIPT_DELIVERIES_PREFIX = 'deliveries/'
 /** Pack files are owner-read/write only (security audit P1-2 / P2-10). */
@@ -2554,6 +2561,7 @@ function receiptDocxSpec(input) {
     'Scope: ' + scopeLines.en,
     '校验结果：' + (verifyStatus === 'passed' ? '通过' : verifyStatus === 'failed' ? '未通过' : '未记录'),
     '时间锚：' + (anchors.length ? anchors.length + ' 条（外部锚，需按适配器另行验证）' : '未锚定（仅本地自证）'),
+    '离线校验页：' + RECEIPT_VERIFY_HTML_FILE + '（浏览器打开后选择本包文件夹，无需安装或联网）',
   ]
   const sections = [{ heading: '摘要', paragraphs: summary }]
   const deliveryRows = deliveries.slice(0, RECEIPT_MAX_DELIVERY_ROWS).map((delivery) => [
@@ -2675,6 +2683,7 @@ function buildReceiptReadme(input) {
     'manifest.json  sha256 ' + manifestDigest,
     'README.txt     this file',
     'receipt.docx   generated delivery receipt (see manifest.json for its sha256)',
+    'verify.html    offline browser verifier (open in a browser, select this pack folder)',
     'SHA256SUMS     sha256 of every other file in this pack',
     '',
     'Evidence entries: ' + evidence.entryCount + ' (sources ' + evidence.sourceCount + ', missing ' + evidence.missingCount + ')',
@@ -2687,6 +2696,7 @@ function buildReceiptReadme(input) {
     '-----------------------------------------------',
     '1. advisers evidence verify <this-directory>',
     '2. or with coreutils: cd <this-directory> && sha256sum -c SHA256SUMS',
+    '3. or open verify.html in a browser (no install, no network) and select this pack folder',
     '',
     'The checksums detect edits made after generation. They are not a signature,',
     'not a trusted timestamp and not notarization: anyone able to rewrite the whole',
@@ -2866,6 +2876,10 @@ export async function buildReceiptPack(options = {}) {
       ? assertReceiptDocxBuffer(options.receiptDocx)
       : await buildReceiptDocxBytes(receiptSpec, options.docxBuilder)
   const receiptFile = { path: 'receipt.docx', size: receiptBytes.length, sha256: sha256Hex(receiptBytes) }
+  // Static offline verifier page. It embeds no pack-specific data, so its own
+  // bytes can be hashed into manifest.verifier + SHA256SUMS without a cycle.
+  const verifyHtmlBytes = Buffer.from(buildReceiptVerifyHtml(), 'utf8')
+  const verifierFile = { path: RECEIPT_VERIFY_HTML_FILE, size: verifyHtmlBytes.length, sha256: sha256Hex(verifyHtmlBytes) }
 
   // An anchor must commit to a file whose final bytes already exist. manifest /
   // README / SHA256SUMS are produced after this point, so anchoring them here
@@ -2886,7 +2900,7 @@ export async function buildReceiptPack(options = {}) {
     }
   }
 
-  const fileCount = deliveryFiles.length + RECEIPT_REQUIRED_FILES.length
+  const fileCount = deliveryFiles.length + RECEIPT_REQUIRED_FILES.length + 1
   const manifestText =
     stableStringify({
       format: RECEIPT_MANIFEST_FORMAT,
@@ -2911,6 +2925,9 @@ export async function buildReceiptPack(options = {}) {
         files: delivery.files.map((file) => ({ path: file.path, name: file.name, size: file.size, sha256: file.sha256 })),
       })),
       receipt: receiptFile,
+      // Additive on manifest v2; manifests without it (all 0.5.x packs) keep
+      // verifying. Its presence makes verify.html a required, hash-covered file.
+      verifier: verifierFile,
       verify: verifyResults,
       verifyStatus,
       anchors,
@@ -2922,6 +2939,7 @@ export async function buildReceiptPack(options = {}) {
   const fileContents = new Map()
   for (const file of deliveryFiles) fileContents.set(file.path, file.content)
   fileContents.set('receipt.docx', receiptBytes)
+  fileContents.set(RECEIPT_VERIFY_HTML_FILE, verifyHtmlBytes)
   fileContents.set('manifest.json', manifestText)
   const readme = buildReceiptReadme({
     createdAt,

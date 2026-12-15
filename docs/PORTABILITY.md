@@ -1,21 +1,31 @@
 # Portability: portable home bundle v1
 
-Status: **the bundle format shipped in 0.5.0; 0.5.1 adds the self-describing contract
-and one-command acceptance** (`FORMAT.md`, `import --bundle --verify
---expect-dataDigest`, `scripts/bundle-drill.mjs`; plan 121/126 WF1 and 201 A2/A4/A5).
+Status: **0.6.0.** The bundle format shipped in 0.5.0; 0.5.1 added the
+self-describing contract and one-command acceptance (`FORMAT.md`, `import --bundle
+--verify --expect-dataDigest`, `scripts/bundle-drill.mjs`); 0.6.0 adds an
+**opt-in encrypted bundle layout** (`--encrypted` + `ADVISERS_BUNDLE_PASSPHRASE`).
 This page documents the format, the clean-home acceptance test and the privacy
 boundary of a bundle. A bundle is an export format, not a migration; the local
-ledger is schema **v23** in 0.5.1.
+ledger is schema **v23**.
 
-A bundle is a **plaintext directory that carries one whole local Advisers home** so
-it can be moved to another machine, opened after a lost device, or kept if the
-product is discontinued. It needs no account, no network and no original
-installation to be verified. It is deliberately *not* a sync format and not a
-selective export: one bundle = one whole home (`scope: "local-all"`).
+A bundle is a **directory that carries one whole local Advisers home** so it can be
+moved to another machine, opened after a lost device, or kept if the product is
+discontinued. It is plaintext by default and can be encrypted at creation. It
+needs no account, no network and no original installation to be verified. It is
+deliberately *not* a sync format and not a selective export: one bundle = one
+whole home (`scope: "local-all"`).
 
 ```sh
 # Export the current home (export is TOS-exempt: it only reads the ledger)
 advisers export --bundle /tmp/advisers-bundle --json
+
+# Opt-in encrypted bundle (0.6.0): passphrase from the environment, never stored
+ADVISERS_BUNDLE_PASSPHRASE='at least 8 chars' \
+  advisers export --bundle /tmp/advisers-bundle-enc --encrypted --json
+
+# Verify/import an encrypted bundle: same variable must be present
+ADVISERS_BUNDLE_PASSPHRASE='at least 8 chars' \
+  advisers import --bundle /tmp/advisers-bundle-enc --verify --dry-run --json
 
 # Verify first on the target machine (offline; TOS-exempt; writes nothing)
 advisers import --bundle /tmp/advisers-bundle --verify --dry-run --json
@@ -58,6 +68,34 @@ forward slashes only, at most 4 segments and 120 characters, no `..`, no symlink
 no Windows reserved names. Projections are cross-checked structurally: the number
 of `kb/*.md` files must match the `kb_documents` rows, `facts.md` must exist and be
 non-empty. Do not hand-edit or hand-delete projection files; re-export instead.
+
+### 1.1 Encrypted bundle layout (0.6.0, opt-in)
+
+With `--encrypted`, the directory keeps only the outer contract files and moves
+`ledger.json`, `facts.md`, `FORMAT.md`, `kb/*.md` and `pages/*.md` **inside** one
+AES-256-GCM envelope:
+
+| Path | Role |
+|---|---|
+| `manifest.json` | outer metadata; adds `encryption {alg,kdf,n,r,p,file,keyCheck}` |
+| `payload.enc.json` | vault envelope: ciphertext of the inner files with per-file size/sha256 and inner `dataDigest` |
+| `IMPORT.md` | in-bundle instructions (adapted to the encrypted layout) |
+| `FORMAT.md` | in-bundle format contract (optional if `includeFormat:false`; default present) |
+| `SHA256SUMS` | sha256 of every other outer file, including manifest/payload |
+
+No plaintext `ledger.json`, facts, KB or page file is written to the encrypted
+directory, and no passphrase or credential is stored there. `keyCheck` is a
+SHA-256 of the scrypt-derived key (not the passphrase) used to distinguish a
+wrong passphrase (`E_BUNDLE_PASSPHRASE`) from ciphertext tampering
+(`E_BUNDLE_TAMPERED`) even when the outer checksums were recomputed. Manifest
+metadata (counts, tables, dataDigest, timestamps) and file names remain
+plaintext; the sensitive table contents are encrypted. Passphrase rules: at least
+8 characters, supplied only through `ADVISERS_BUNDLE_PASSPHRASE` for the CLI,
+never written to the bundle or audit rows. The encryption is transport-at-rest on
+the bundle file, not database at-rest encryption; a weak passphrase is the main
+risk. There is one passphrase, no recovery/key rotation/multiple recipients, and
+large bundles are processed in memory (base64 expands the payload ~4/3, still
+bounded by the bundle limits).
 
 ## 2. Manifest v1
 
@@ -166,7 +204,8 @@ the safety net (it is a deliberate artifact, not a partial import).
 | non-empty local database without `--replace` | `E_BUNDLE_TARGET` |
 | bundle target = `ADVISERS_HOME` or inside `backups/credentials/scheduler` | `E_BUNDLE_TARGET` |
 | `--force` over a non-empty output directory | old tree renamed to `<dir>.replaced-<UTC>`, **never deleted** |
-| `--encrypted` | refused in 0.5.0: bundle v1 is plaintext-only |
+| `--encrypted` without `ADVISERS_BUNDLE_PASSPHRASE` (≥8 chars) | refused before any write; wrong/missing passphrase on import -> `E_BUNDLE_PASSPHRASE` |
+| encrypted ciphertext/inner file modified, even with recomputed outer SHA256SUMS | `E_BUNDLE_TAMPERED` (keyCheck distinguishes wrong passphrase); zero writes |
 
 Limits (enforced by both builder and verifier): `maxEntries 4096`, `maxDepth 4`,
 `maxFileBytes 512 MiB`, `maxTotalBytes 2 GiB`, `maxSumsBytes 2 MiB`,
@@ -189,10 +228,13 @@ leave the home; IMAP cursors are local (a lost cursor costs one rescan, message
 dedupe is the correctness guard); the derived page/FTS projections are rebuilt;
 `soul.md` and the workspace are not part of the ledger export.
 
-## 7. Privacy: a bundle v1 is PLAINTEXT
+## 7. Privacy: bundles are plaintext unless you opt in
 
-**Bundle v1 is not encrypted.** It is a plaintext export by design in 0.5.0;
-`--encrypted` is refused and is a later-version opt-in (not a shipped claim).
+**By default a bundle is plaintext.** The 0.6.0 `--encrypted` option wraps the
+sensitive files in `payload.enc.json` (AES-256-GCM via the vault envelope) but
+leaves manifest metadata/file names in plaintext; use a strong passphrase and an
+encrypted disk for the passphrase if needed. A plaintext bundle remains a full
+database dump.
 
 A bundle contains personal data from the source home, including:
 
@@ -255,9 +297,11 @@ why the manifest carries the field but does not claim a verified history.
 - The POSIX directory/file modes are advisory on Windows; NTFS ACLs still apply.
 - Requires Node >= 22.16 (the `node:sqlite` floor).
 
-## 11. Known limits / not in 0.5.1
+## 11. Known limits
 
-- **No encryption** (`--encrypted` is a 0.6 item; bundle v1 remains plaintext).
+- **Encryption is opt-in and partial-metadata**: `--encrypted` encrypts the data
+  payload, not manifest metadata/file names; no passphrase recovery, rotation or
+  multiple recipients.
 - **No signature / trusted timestamp / notarization**; checksums are local only.
 - **No selective or redacted bundle**: scope is the whole home (`local-all`).
 - **No merge**: import is a whole-home bootstrap or replace, not a multi-writer merge.

@@ -10,22 +10,7 @@ DSH bundle for **Advisers**. It registers:
 - `advisers_evidence` — read-only **real-ledger** evidence lookup (stored quotes/refs/sources) for a `cm_…`, `fact_…`, or `pref_…` id;
 - `advisers_clients` — read-only **real-ledger** customer projection: `{action:"list"}` client rows or `{action:"show", id}` one client (projects, exact counts, open buckets, a delivery/commitment timeline). No note bodies, no conversation text.
 
-`0.5.3` is the current lockstep release (published 2026-12-15; a release-metadata patch
-on 0.5.2: the npm description now names all six tools, this README's `engines.dsh`
-matches `package.json`, and `@deepseek-ai/dsh-tools` is only a peer/dev dependency —
-never a runtime dependency — so the bundle cannot shadow the host's shared instance). This
-adapter's six-tool surface and its read-only scope are unchanged from 0.3.2; `0.5.2`
-(2026-12-13) was a safety-claim patch on the 0.5.1 tree. 0.5.0 added only the additive read-disclosure metadata (`disclosure{surface:"dsh",
-…,audited:false}` plus per-row `view`) to the read results, because the adapter never
-writes the `advisers` audit chain. The 0.5.1 release added no DSH tool/resource and no host-write
-surface: the schema v23 migration, read-only mail follow-up, bundle drill/expect-digest,
-context-pack issuance audit and the release-level quality evidence live in the
-`advisers` package. The earlier 0.4/0.5 capability (knowledge
-base, mail entry, interactive shell, receivables, policy/evidence subset, KB/mail review
-links, manual fact entry, Chinese relative dates, local capture/inbox, trust outputs,
-payment channels, receivable CSV, restore drill, portable bundle v1, context pack v1,
-sync snapshot v2, setup/demo/help) also lives in `advisers`, and this adapter keeps its
-read-only scope.
+`0.6.0` is the current lockstep release (2026-12-15). The six-tool surface and read-only scope are unchanged; the 0.6.0 handoff, delivery-acceptance, CSV-migration, encrypted-bundle and offline receipt-verifier features live in `advisers`, and no DSH tool/resource was added (MCP remains 8/5). `0.5.3` was a metadata patch on 0.5.2. `0.5.2` added fail-closed safety backups; `0.5.1` added no DSH tool/resource (the schema v23 migration, read-only mail follow-up, bundle drill/expect-digest, context-pack audit and quality evidence live in `advisers`).
 
 0.3.0 wires the three ledger read tools to the real local ledger through the
 controlled `advisers/lib/ledger-read.js` facade (see

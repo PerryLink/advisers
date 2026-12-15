@@ -80,7 +80,7 @@ test('top-level --help / -h keep the general help and create no home', () => {
     for (const flag of ['--help', '-h']) {
       const result = run(home, [flag])
       assert.equal(result.status, 0)
-      assert.match(result.stdout, /advisers — a staff of AI advisers/)
+      assert.match(result.stdout, /advisers — local-first verifiable delivery & commitment layer/)
       assert.match(result.stdout, /Usage:/)
     }
     assert.deepEqual(readdirSync(home), [])

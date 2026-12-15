@@ -1,10 +1,12 @@
-# Encrypted handoff package (P2)
+# Encrypted handoff / whole-home export
 
-> Status: **not shipped as a command in 0.5.1.** Schema v23 adds the `handoffs`/
-> `handoff_claims` tables, but 0.5.1 ships no handoff CLI/read surface (the handoff
-> work is a 0.6 item). This page documents the older encrypted whole-home export
-> (`export --all --encrypted`), which is unrelated to that future feature and is
-> still the shipped encrypted file export.
+> Status: **0.6.0** ships the `advisers handoff` CLI (local continuation
+> objects; see [HANDOFF.md](HANDOFF.md)). It does **not** encrypt handoffs at
+> rest. This page documents the older encrypted whole-home export
+> (`export --all --encrypted`), which is unrelated to handoff claim and is
+> still the shipped encrypted file export. The opt-in encrypted portable bundle
+> is a separate transport feature: `export --bundle <dir> --encrypted` with
+> `ADVISERS_BUNDLE_PASSPHRASE` (see [PORTABILITY.md](PORTABILITY.md)).
 
 ```sh
 ADVISERS_EXPORT_PASSPHRASE='at least 8 chars' \
@@ -23,3 +25,6 @@ ADVISERS_EXPORT_PASSPHRASE='at least 8 chars' \
 - This is an **encrypted handoff/backup**, not automatic at-rest database
   encryption. Full secret-matter at-rest encryption would require a SQLCipher-like
   store and is not claimed by this build.
+- The encrypted bundle (`--bundle --encrypted`) encrypts the payload with the same
+  vault envelope/conventions but its manifest metadata and file names remain
+  plaintext; neither feature is a signature, notarization or trusted timestamp.

@@ -1,17 +1,17 @@
 # advisers（顾问团）
 
-**Advisers** 的独立 CLI 发行：一个连续对话 + 用户账 + 承诺账 + 可审阅的流程账。
+**Advisers** 的独立 CLI 发行：面向独立顾问的本地优先「可验证交付与承诺层」，一个连续对话 + 用户账 + 承诺账 + 可审阅的流程账。
 
 ## 安装
 
 ```sh
-# 0.5.3 已于 2026-12-15 发布；npm @latest 现为 0.5.3（稳定渠道 = 默认 `latest`）：
+# 0.6.0 是当前版本（2026-12-15）；npm @latest 现为 0.6.0（稳定渠道 = 默认 `latest`）：
 #   npm i -g --registry=https://registry.npmjs.org advisers@latest advisers-office@latest
 # 从 checkout 运行：
 #   corepack pnpm install && corepack pnpm -r build
 #   ADVISERS_OFFICE_LOCAL=1 node packages/advisers/bin/advisers.js status
 # `next` dist-tag 仍指向 0.5.1（需 owner 凭据）；建议固定版本：
-#   npm i -g --registry=https://registry.npmjs.org advisers@0.5.3 advisers-office@0.5.3
+#   npm i -g --registry=https://registry.npmjs.org advisers@0.6.0 advisers-office@0.6.0
 advisers soul init
 advisers brief "做一份 Q4 预算 Excel，周五前给老板"
 advisers chat "周五前把报价发给王工"
@@ -32,11 +32,13 @@ advisers export
 > 离线副本随包分发于 `lib/tos/`（`terms.zh-CN.md`、`summary.zh-CN.md`、
 > `privacy.zh-CN.md`、`safety.zh-CN.md`）。
 
-CLI 是**本地秘书运行时**：一个 REPL、用户账/承诺账/流程账、Office 产物，以及可选的模型回路。没有 API key 也能记录、检索、计划、生成文件，并运行承诺/摘要命令。
+CLI 是**本地优先的可验证交付与承诺账本**：一个 REPL、用户账/承诺账/流程账、Office 产物、回执与可选的模型回路。没有 API key 也能记录、检索、计划、生成文件，并运行承诺/摘要命令。
 
 ## 状态
 
-`0.5.3` 已于 2026-12-15 发布（npm `latest` = `0.5.3`；`next` 仍指向 `0.5.1`）。0.5.3 是 0.5.2 上的发布元数据/渠道文档补丁：包 README 写明当前版本、`dsh-advisers` 描述列出六个工具、`@deepseek-ai/dsh-tools` 改为 `dsh-advisers` 的 peer/dev 依赖而非运行时依赖、去掉不实的 cordis 元数据，文档如实写明 `next` 仍为 0.5.1；CLI 行为、schema（v23）、契约与法律文本与 0.5.2 相同。`0.5.2`（2026-12-13）是 0.5.1 上的安全承诺补丁：把 0.5.0 宣称但未接线的 fail-closed 托管安全备份接到 `purge`/`kb purge`/`mail purge`/`client merge`（备份失败即中止、账本不动），并让真实 `sync pull --json` 输出机器可读文档；无 schema 变化（仍为 v23），无新增出网路径或运行时依赖。`0.5.1`（2026-11-24）是 0.5.0 树上的跟进补丁：一次数据库 schema 跳变（**v22 -> v23**，单次迁移）用于邮件线程元数据、`waiting_replies` 与 handoff 表结构；新增只读**邮件跟进**（`mail followup add|ls|check|show|dismiss|mark-replied`：只读本地 header、不发信、不联网、不进 MCP/DSH/回执）、**可验证退出演练**（`scripts/bundle-drill.mjs`）与一条命令验收（`import --bundle --verify --expect-dataDigest <hex>`，新 bundle 内含 `FORMAT.md`）、**披露签发审计**（`context_pack.create`）与宿主侧 `advisers_pack_verify` 格式分派（工具数不变），以及**发布级质量证据**（`docs/QUALITY.md`、干净 checkout 报告、`check-release --eval-evidence`）。0.5.0 的功能面不变：可携带 home **bundle v1**、离线可验 **context pack v1**、additive **MCP/DSH 披露**、**sync 快照 v2** 与冲突预检、`setup`/`demo`/`help <topic>` 上手、破坏性命令前托管备份 fail-closed，以及报告 v2 质量门。0.4.0 的功能面同样不变：本地知识库、TLS-only IMAP 邮件入口、交互式壳、可解释的主动式晨报、Policy/Evidence 2.0 子集、回款/对账与客户状态包 v2、MCP modern dual-era、Windows CI 与便携 ZIP，以及 v2026.11.4 法务修订（v2026.11.5 属独立法务决策）。所有新命令都不需要模型调用，也没有后台常驻进程，`mail sync` 仍是唯一显式网络路径（TLS-only、只读、用户主动触发）。零新增出网、零新增运行时依赖；MCP 仍 8 tools / 5 resources，DSH 仍 6 tools。**schema v23 是单向迁移**：升级前 CLI 会写 `state.db.before-migrate-v22-*` 备份，0.5.0 打开 v23 数据库会报 `E_SCHEMA_NEWER`，降级需要恢复该备份。`0.5.2`/`0.5.1`/`0.5.0`/`0.4.3`/`0.4.2`/`0.4.1`/`0.4.0`/`0.3.2`/`0.3.1`/`0.3.0` 仍可按版本号安装但已被取代。运行时基线仍是「可信交付」feature line：所有出网面逐 item secrecy clearance、本地审计尾锚、备份轮换/可验证恢复与 `doctor --repair`、200k 读路径、MCP 输出上限 + legacy 协议协商、DSH 只读账本门面、机器可读契约、无 key 的确定性评测套件与 SBOM 门禁。`0.5.3` tarball 由 GitHub Actions OIDC/Trusted Publishing 发布，带 SLSA provenance；可用 `scripts/verify-release.mjs --version 0.5.3 --tag latest --sbom artifacts/sbom.cdx.json --require-sbom` 校验（SBOM 由 `pnpm run sbom` 生成）。Release notes：<https://github.com/PerryLink/advisers/releases/tag/v0.5.3>。模型化 `kb compile`/`kb ask`、embedding、完整 PolicyGrant/exit 4–6 与 DSH 写账本仍属后续版本；未交付清单见仓库 CHANGELOG 与 [0.5.0 勘误](docs/ERRATA-0.5.0.md)。
+`0.6.0` 是当前版本（2026-12-15）。它新增本地接续、验收与可携带能力：`handoff create|ls|show|claim|cancel`、`deliveries accept`（操作者验收记录，不是电子签名）、交付回执包内的零安装离线 `verify.html`、可选加密便携 bundle（`export --bundle --encrypted` + `ADVISERS_BUNDLE_PASSPHRASE`）、`csv import`、`disclosures ls`、`mcp print-config` 与 `demo --quick`（`setup` 默认使用）。安全修复：`kb purge`/`mail purge` 拒绝同时传 `--dry-run --yes`；`mail account rm --purge-messages` 接入 fail-closed 安全备份；`ws`/`unzipper` 高危通过 `pnpm.overrides` 修复且 `check-deps --strict` 阻断 CI/发布。无 schema 变化（仍为 v23）、无新增出网路径、无新增运行时依赖；MCP 8/5、DSH 6 不变，法务文本仍为 v2026.11.4。npm `next` 仍指向 `0.5.1`；推进 dist-tag 与弃用旧版本需 owner 凭据。D1/D8 价格与商业许可、D10b 法务 v2026.11.5、D2 人工金标、D9 MCP 写面/handoff claim（未新增）与 D13 加密 handoff 边界（只做 opt-in bundle 传输加密）仍未落地。`0.5.3` 及更早版本可按版本号安装但已被取代，请使用 `0.6.0`。schema v23（0.5.1 引入）是单向迁移，0.6.0 本身无 schema 变化。六个发布包由 GitHub Actions OIDC/Trusted Publishing 发布，带 SLSA provenance；Release notes（SBOM、`SHA256SUMS`、发布质量报告）：<https://github.com/PerryLink/advisers/releases/tag/v0.6.0>。
+
+- **0.6.0 新功能**：handoff（schema v23 接续对象；claim 是阅读回执，不是授权）、deliveries accept（不是电子签名）、回执包 `verify.html`（manifest.verifier additive；旧 v1/v2 包仍可验）、加密 bundle（opt-in，外 metadata 仍明文）、CSV 迁移（dry-run 零写、冲突策略、单事务+审计）、disclosures ls（只读披露签发视图）、mcp print-config、demo --quick。
 
 - SQLite 账本 `~/.advisers/state.db`（JSON fallback；schema v23 —— 0.4.0 一次迁移加入 KB/邮件/回款对象，0.5.1 一次迁移加入邮件线程/跟进与 handoff 表；无锁只读快照、增量写）；
 - soul 位于 `~/.advisers/soul.md`，人类独占；

@@ -240,3 +240,26 @@ test('integration: the real CLI children produce the seven artifacts inside an i
     rmSync(root, { recursive: true, force: true })
   }
 })
+
+test('quick mode skips proposal/notice/receivable/remind and keeps client/quote/receipt/verify', async () => {
+  const root = makeRoot()
+  try {
+    const home = join(root, 'demo-home')
+    const calls = []
+    const payload = await runDemo({
+      home,
+      env: BASE_ENV,
+      quick: true,
+      isTTY: false,
+      now: new Date('2026-11-22T10:00:00Z'),
+      ports: { runCommand: fakeRunner({ home, calls }) },
+    })
+    assert.equal(payload.ok, true, JSON.stringify(payload.error))
+    assert.deepEqual(payload.steps.map((step) => step.id), ['client', 'quote', 'receipt', 'verify'])
+    assert.equal(payload.steps.some((step) => step.id === 'proposal'), false)
+    assert.equal(payload.receipt?.manifestDigest, 'b'.repeat(64))
+    assert.equal(calls.some((entry) => entry.argv[0] === 'remind'), false)
+  } finally {
+    rmSync(root, { recursive: true, force: true })
+  }
+})

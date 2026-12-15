@@ -392,7 +392,10 @@ export async function runSetup(params = {}) {
     steps.push(stepRecord('demo', 'skipped', '--no-demo'))
   } else {
     try {
-      const payload = await runDemo({ env, isTTY, now, ports: { runCommand: ports.runCommand } })
+      // 0.6.0: setup uses the quick demo (client -> quote -> receipt -> verify)
+      // so first-run stays under ~30s on normal disks; the full story is still
+      // available explicitly with `advisers demo`.
+      const payload = await runDemo({ env, isTTY, now, quick: true, ports: { runCommand: ports.runCommand } })
       if (payload.ok === true) {
         demoPayload = {
           demoHome: payload.demoHome,

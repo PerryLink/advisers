@@ -1,39 +1,6 @@
 # Performance
 
-> Status: `0.5.3` (published 2026-12-15) is the current npm `latest` (`next` still
-> points at `0.5.1`) and the repository is at package version `0.5.3`. 0.5.3 is a
-> release-metadata/documentation patch with no runtime change. `0.5.2` (2026-12-13)
-> added the fail-closed pre-write safety backup on four destructive commands (one
-> checkpoint plus one managed copy, reused for 10 minutes when the database hash is
-> unchanged) and the real-pull JSON output; there is **no hot-path change** for default
-> read/write commands. 0.5.1 was
-> a follow-up patch on the 0.5.0 tree: the schema v23 migration is a one-time upgrade,
-> `mail followup` reads local rows on explicit commands, and the bundle/context-pack
-> changes are one-shot filesystem operations. No 0.5.1 number on this page is a release-time measurement; the
-> 0.4.0 measurements and limits below still apply. `0.5.0` was a feature release
-> on the 0.4.3 tree with no hot-path change for the default read/write commands: its
-> new commands are explicit one-shot filesystem operations (bundle export/import,
-> context-pack create/verify, `sync status --check`, setup/demo/help), and the additive
-> MCP/DSH `disclosure`/`view` metadata only adds bounded work to the read payloads. `0.4.3`
-> was a patch on the
-> 0.4.2 tree with **no hot-path change** (Chinese relative dates, local capture/inbox,
-> the trust outputs and profile, the ICS/cooldown reminder work, payment channels and the
-> receivable CSV export, the restore drill, the help short-circuit and the mail-watch
-> contract only); 0.4.2 added manual fact entry, the read-only mail probe, foreground
-> mail watch, the dry-run sync preview, the backup-age hint, subcommand help and the mail
-> gold gate, and 0.4.1 added review-link wiring, the reminder delivery policy and
-> contract/eval growth — also without a hot-path change. So
-> the `0.4.0` measurements and limits below still apply. `0.4.0` is the single 0.4 feature release: KB (schema **v22**), mail entry, interactive shell, proactive briefs,
-> policy/evidence 2.0 subset, receivables/payments, MCP modern dual-era and the Windows
-> portable ZIP. It ships **one schema migration** (v21 → v22) and **no hot-path
-> read-model rewrite**; the 0.3.0/0.3.2 numbers below were not re-measured on the 0.4.0
-> tree, so they stay labelled as history rather than reused as 0.4.0 claims. The new 0.4
-> surfaces are either off the default path (`mail sync` is an explicit, user-invoked
-> network command) or bounded local queries; see "0.4.0" below for budgets and known
-> limits. Every number here is marked with the tree it was measured on, is one shared
-> host's measurement, and is not a service-level guarantee. `0.3.2`/`0.3.1`/`0.3.0` are
-> historical baselines in this page; `0.2.4` was an unpublished candidate superseded by
-> the 0.3.0 line.
+> Status: `0.6.0` (2026-12-15) is the current npm `latest` (`next` still points at `0.5.1`) and the repository is at package version `0.6.0`. 0.6.0 adds no hot-path change; new features are local handoff/delivery-acceptance/CSV/disclosure surfaces, encrypted bundle payload handling, and receipt `verify.html`. The root `pnpm.overrides` pin `ws@8.23.0`/`unzipper@0.12.5`. Historical 0.5.2/0.5.3 measurements remain valid; no metric definition changed.
 
 How Advisers performs on the hot paths, how to reproduce the numbers, and which
 behaviour the regression tests pin. This is a developer/operator reference, not

@@ -10,6 +10,9 @@
  *   SHA256SUMS       lowercase sha256 + two spaces + relative path, for every
  *                    file above and every deliveries/... artifact
  *   deliveries/...   byte-for-byte copies of the delivered artifacts
+ *   verify.html      optional offline browser verifier (manifest.verifier,
+ *                    additive on manifest v2; legacy packs without it still
+ *                    verify; its bytes are static so hashing it is not circular)
  *
  * verifyReceiptPackDir() needs no network and no ~/.advisers database: it reads
  * only the given directory. It detects edits, missing files, extra files,
@@ -51,6 +54,7 @@ import {
   RECEIPT_SCOPES,
   RECEIPT_SHA256SUMS_FILE,
   RECEIPT_SUBJECT_KINDS,
+  RECEIPT_VERIFY_HTML_FILE,
   VERIFICATION_BASES,
   isUnsafePackPath,
   sha256Hex,
@@ -498,6 +502,29 @@ function validateAnchor(anchor, index, sums, errors) {
   }
 }
 
+/**
+ * Additive manifest v2 field `verifier`: {path: 'verify.html', size, sha256}.
+ * It declares the offline browser verifier as a required pack file (covered by
+ * SHA256SUMS). Legacy v1/v2 packs without this field do not need verify.html.
+ */
+function validateVerifier(verifier, sums, errors) {
+  const where = 'manifest.verifier'
+  if (!isPlainObject(verifier)) {
+    addError(errors, 'schema: ' + where + ' must be an object')
+    return
+  }
+  if (verifier.path !== RECEIPT_VERIFY_HTML_FILE) {
+    addError(errors, 'schema: ' + where + '.path must be "' + RECEIPT_VERIFY_HTML_FILE + '"')
+  }
+  if (!isNonNegativeInteger(verifier.size)) addError(errors, 'schema: ' + where + '.size must be a non-negative integer')
+  if (!isSha256Hex(verifier.sha256)) addError(errors, 'schema: ' + where + '.sha256 must be 64 lowercase hex characters')
+  const listed = sums.get(RECEIPT_VERIFY_HTML_FILE)
+  if (listed === undefined) addError(errors, RECEIPT_VERIFY_HTML_FILE + ' is not covered by SHA256SUMS')
+  else if (isSha256Hex(verifier.sha256) && listed !== verifier.sha256) {
+    addError(errors, 'manifest digest disagrees with SHA256SUMS for ' + RECEIPT_VERIFY_HTML_FILE)
+  }
+}
+
 const TYPED_ITEM_STRING_FIELDS = Object.freeze(['ref', 'sessionId', 'turnId', 'messageId', 'subject', 'docId', 'pageId', 'url', 'tool', 'chunkId'])
 
 function validateEvidenceQuote(source, where, errors) {
@@ -873,7 +900,12 @@ function validateReceiptManifest(manifest, sums, errors, result) {
 
   validateEvidence(manifest.evidence, errors)
 
-  const expectedFileCount = RECEIPT_REQUIRED_FILES.length + deliveryFiles.size
+  const hasVerifier = 'verifier' in manifest
+  if (hasVerifier) validateVerifier(manifest.verifier, sums, errors)
+  else if (sums.has(RECEIPT_VERIFY_HTML_FILE)) {
+    addError(errors, 'schema: manifest.verifier is required when ' + RECEIPT_VERIFY_HTML_FILE + ' is present')
+  }
+  const expectedFileCount = RECEIPT_REQUIRED_FILES.length + deliveryFiles.size + (hasVerifier ? 1 : 0)
   if (manifest.fileCount !== expectedFileCount) {
     addError(errors, 'schema: manifest.fileCount is ' + manifest.fileCount + ' but manifest lists ' + expectedFileCount + ' files')
   }
@@ -1077,6 +1109,7 @@ export function verifyReceiptPackDir(dir, options = {}) {
       }
     }
     if (isPlainObject(manifest.receipt)) sizeRecords.push(manifest.receipt)
+    if (isPlainObject(manifest.verifier)) sizeRecords.push(manifest.verifier)
     for (const record of sizeRecords) {
       if (typeof record.path !== 'string' || isUnsafePackPath(record.path) || !fileSet.has(record.path)) continue
       try {

@@ -1,11 +1,12 @@
 # Delivery receipt pack and evidence pack v2 (verifier accepts v1)
 
-> Status: format + library implementation for **Advisers 0.5.1** (2026-11-24; the
-> formats are those shipped in 0.4.0 and are unchanged by the 0.4.1/0.4.2/0.4.3 patch
-> releases and the 0.5.0/0.5.1 feature releases; `evidence verify` additionally
-> dispatches an existing context pack / client status pack first since 0.5.0, and
-> 0.5.1 gives MCP `advisers_pack_verify` the same context-pack format dispatch).
-> 0.5.1 changes no receipt-pack byte: additions are audit/dispatch around it.
+> Status: **0.6.0.** The receipt-pack format is the 0.4.0 v1/v2 format (v1 and v2
+> still verify); 0.6.0 adds an optional-at-creation/required-when-present
+> `verify.html` browser verifier declared in `manifest.verifier` and the
+> `deliveries accept` CLI. `evidence verify` additionally dispatches an existing
+> context pack / client status pack first since 0.5.0, and 0.5.1 gives MCP
+> `advisers_pack_verify` the same context-pack format dispatch. Earlier
+> additions are audit/dispatch around it.
 > This document defines two on-disk formats — the **delivery receipt pack**
 > (manifest v2) and the **evidence pack** (manifest v2 since 0.4.0) — the offline
 > verifier contract, and the legal wording boundary. The delivery receipt pack
@@ -33,6 +34,7 @@ quotes only. Use the receipt pack when an artifact leaves the machine.
   manifest.json                     0600   deliveries + generator + verify + evidence
   README.txt                        0600   human-readable summary and verify steps
   receipt.docx                      0600   generated delivery receipt (DOCX)
+  verify.html                       0600   offline browser verifier (0.6.0+, no network)
   SHA256SUMS                        0600   sha256 of every other file (two spaces)
   deliveries/<delivery-id>/<file>   0600   byte-for-byte copies of delivered artifacts
 ```
@@ -56,7 +58,12 @@ produce identical bytes.
 v2 is an additive change over v1: `subject` (optional), `scope` (mandatory in
 v2) and row-level `clientId`/`projectId`/`matterId`/`template` (all optional,
 written only when recorded). Pack files, `fileCount` semantics, SHA256SUMS
-coverage and the verifier contract are unchanged.
+coverage and the verifier contract were unchanged through 0.5.x. **0.6.0 adds**
+`verify.html` and the additive `manifest.verifier` field
+(`{path:'verify.html',size,sha256}`); `fileCount` now counts it and SHA256SUMS
+covers it. Packs without `manifest.verifier` (all 0.5.x and earlier packs) still
+verify, and a pack that contains `verify.html` but omits `manifest.verifier` is
+rejected as schema drift.
 
 ```json
 {
@@ -101,6 +108,7 @@ coverage and the verifier contract are unchanged.
     }
   ],
   "receipt": { "path": "receipt.docx", "size": 4522, "sha256": "..." },
+  "verifier": { "path": "verify.html", "size": 17519, "sha256": "..." },
   "verify": [
     { "source": "advisers verify", "ok": true, "checkedAt": null, "errors": [], "checks": [], "summary": null }
   ],
@@ -285,6 +293,17 @@ const result = verifyReceiptPackDir('/path/to/receipt-pack')
 // { ok, errors, warnings, dir, fileCount, checksumCount, files, checksums, manifest }
 ```
 
+Zero-install browser fallback: open `verify.html` from the pack in any modern
+browser and select the **whole pack folder** (the page uses the directory picker
+so `deliveries/...` relative paths are preserved; flat file selection cannot keep
+nested folders). It recomputes SHA-256 in pure inline JavaScript, checks every
+file against SHA256SUMS and checks the manifest's format/version, file count,
+receipt/verifier digests, verify status, evidence structure and quote hashes. It
+embeds no external links, CDN scripts or network APIs (CSP `default-src 'none'`).
+The page cannot validate external anchors, does not replace the Node verifier's
+full v2 checks, and — like every local checksum verifier — cannot detect a
+rewrite of the whole pack with recomputed checksums.
+
 Coreutils fallback (also works on a clean machine with no Advisers installed):
 
 ```sh
@@ -295,7 +314,9 @@ What the verifier checks: SHA256SUMS syntax/paths (rejects absolute paths,
 `..`, duplicates, self-listing), every listed file present and hash-matching,
 no unlisted file inside the directory, no symlinks, valid JSON + full manifest
 schema, `quoteSha256` consistency, anchors cross-checked against SHA256SUMS, and
-that `receipt.docx` is a real ZIP/DOCX (`word/document.xml` present).
+that `receipt.docx` is a real ZIP/DOCX (`word/document.xml` present). Since
+0.6.0, when `manifest.verifier` is present it must name `verify.html`, match its
+size/hash, and verify.html must be covered by SHA256SUMS.
 
 What it cannot do: detect someone who rewrites the whole pack and recomputes
 every checksum. README.txt therefore prints `anchors: NONE - this pack is not
@@ -304,6 +325,30 @@ The verifier also emits a warning in that case. The evidence-pack v2 count
 cross-checks (`byKind`/`notCheckedCount`/...) catch a manifest edited without
 recomputing a consistent tally; they do not defeat a forger who rebuilds the whole
 pack, and `verificationBasis` does not change that limit.
+
+## Delivery acceptance (0.6.0)
+
+`advisers deliveries accept <delivery-id> --by <name> --method email|scan|quote|manual
+--evidence-ref <ref> [--at <ISO>] [--json]` records an **operator-entered**
+acceptance fact in the schema-v23 reserved columns (`accepted_at`, `accepted_by`,
+`accept_method`, `accept_evidence_ref`) and writes one `delivery.accept` audit row
+in the same transaction. It is write-once: a second call fails
+`E_DELIVERY_ALREADY_ACCEPTED` without changing the row or adding an audit entry;
+unknown ids fail `E_DELIVERY_NOT_FOUND`. The evidence reference is a short
+single-line identifier (e.g. an email Message-ID, a scan SHA-256, or a quoted
+sentence), not an absolute local file path; it is stored verbatim and is **not
+verified** by Advisers.
+
+> This is an operator record, **not** an electronic signature, certificate,
+> notarization, trusted timestamp, proof of receipt or proof that the evidence is
+authentic. `acceptedAt` uses the local clock or `--at`; acceptance grants no
+execution permission. The audit reason contains only the delivery id and method,
+not the acceptor name or evidence reference.
+
+`advisers deliveries --json` now includes `acceptedAt`/`acceptedBy`/
+`acceptMethod`/`acceptEvidenceRef` on a delivery row when present. Other ledger
+and receipt-pack views do not yet show acceptance; it is not a legal
+signature workflow. See [CLI-JSON.md](CLI-JSON.md) and [SECURITY.md](SECURITY.md).
 
 ## Building one (library)
 
@@ -401,9 +446,14 @@ advisers deliveries --receipt --ids cm_...,fact_...,pref_...   # narrow the evid
 advisers deliveries --receipt --all                            # lift the 2000 cap
 advisers deliveries --receipt --force                          # replace a non-empty --out
 
+# Record an operator acceptance fact (not an e-signature; write-once).
+advisers deliveries accept del_123 --by "王工" --method email \
+  --evidence-ref "<reply@example.com>" --json
+
 # Verify offline: reads only <dir>, prints JSON, exits 0 (ok) / 1 (not ok).
 # It needs no ~/.advisers database, no TOS acceptance record and no network.
 advisers evidence verify <dir>
+# Or open <receipt-pack>/verify.html in a browser and select the whole pack folder.
 
 # The v1 evidence-only pack is unchanged (manifest/README/SHA256SUMS/DOCX receipt).
 advisers deliveries --pack [--out <dir>]

@@ -1,11 +1,12 @@
 # Quality and release evidence
 
-> Status: 0.5.3, published 2026-12-15. The quality gates described here exist in the
-> 0.5.0 tag; the release-evidence workflow (`eval/evidence.mjs`,
-> `check-release --eval-evidence`) and this page are 0.5.1 additions. 0.5.3 is a
-> release-metadata/documentation patch and runs the same gates with no metric-definition
-> change; 0.5.2 also reused the same five-gate workflow. Nothing on
-> this page is an accuracy, benchmark or compliance claim.
+> Status: 0.6.0, 2026-12-15. 0.6.0 adds feature/safety tests (handoff, delivery
+> acceptance, CSV migration, encrypted bundles, disclosure listing, offline receipt
+> verifier) and makes `check-deps --strict` blocking; it runs the same quality gates
+> with no metric-definition change from 0.5.1–0.5.3. The quality gates described
+> here exist in the 0.5.0 tag; the release-evidence workflow
+> (`eval/evidence.mjs`, `check-release --eval-evidence`) and this page are 0.5.1
+> additions. Nothing on this page is an accuracy, benchmark or compliance claim.
 
 This page is the public, versioned record of what the Advisers quality gates
 measure, what they deliberately do not measure, how a release proves the

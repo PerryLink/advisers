@@ -158,11 +158,11 @@ test('receipt pack v1.1: CLI generates, verifies offline and detects tampering',
     assert.equal(payload.verifyStatus, 'not-recorded')
     assert.equal(payload.anchored, false)
     assert.deepEqual(payload.recipient, { name: '王工', email: 'wang@example.com', note: null })
-    assert.equal(payload.fileCount, 4)
+    assert.equal(payload.fileCount, 5)
     assert.equal(payload.verification.ok, true)
     assert.deepEqual(payload.verification.errors, [])
     assert.ok(payload.verification.warnings.some((warning) => /no verify results were recorded/.test(warning)))
-    for (const file of ['manifest.json', 'README.txt', 'SHA256SUMS', 'receipt.docx']) {
+    for (const file of ['manifest.json', 'README.txt', 'SHA256SUMS', 'receipt.docx', 'verify.html']) {
       assert.ok(existsSync(join(out, file)), file)
     }
     const manifestText = readFileSync(join(out, 'manifest.json'), 'utf8')
@@ -180,15 +180,15 @@ test('receipt pack v1.1: CLI generates, verifies offline and detects tampering',
     assert.equal(manifest.evidence.entryCount, 1)
     assert.equal(manifest.receipt.path, 'receipt.docx')
     const sums = readFileSync(join(out, 'SHA256SUMS'), 'utf8').trim().split('\n').map((line) => line.split(/\s+/))
-    assert.equal(sums.length, 4)
+    assert.equal(sums.length, 5)
     for (const [want, name] of sums) {
       assert.equal(createHash('sha256').update(readFileSync(join(out, ...name.split('/')))).digest('hex'), want, name)
     }
     // The new offline verifier prints JSON and exits 0/1.
     const verified = JSON.parse(run(home, ['evidence', 'verify', out], work))
     assert.equal(verified.ok, true)
-    assert.equal(verified.fileCount, 5)
-    assert.equal(verified.checksumCount, 4)
+    assert.equal(verified.fileCount, 6)
+    assert.equal(verified.checksumCount, 5)
     assert.ok(verified.warnings.some((warning) => /not externally anchored/.test(warning)))
     // Tamper: an edit to any covered file is detected, exit code 1.
     writeFileSync(join(out, 'README.txt'), readFileSync(join(out, 'README.txt'), 'utf8') + 'tampered\n')

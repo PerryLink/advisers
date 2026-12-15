@@ -906,6 +906,60 @@ are documented-additive (no frozen v1 entry removed).
   side effects, including `init`, `ui`, `purge` and nested subcommands; it does
   not require TOS acceptance or a HOME.
 
+## 0.6.0 additive surfaces (2026-12-15)
+
+0.6.0 adds local commands and additive JSON fields; it does not change the
+frozen CLI v1 error envelope or any existing read-model shape. New error codes are
+registered in [ERROR-CODES.md](ERROR-CODES.md) under the `0.6.0` layer.
+
+- **`advisers handoff create|ls|show|claim|cancel`** — local continuation objects in
+  schema v23. JSON results use `command: "handoff …"`, `handoff`/`items`,
+  `confersExecutionAuthority: false` and a `note`; claim returns
+  `claim`/`receipt`/`content`/`deduped`; errors are the standard stderr envelope.
+  Full shapes, limits and disclaimers: [HANDOFF.md](HANDOFF.md).
+- **`advisers deliveries accept <id> --by … --method … --evidence-ref … [--at …]`**
+  — records the four v23 delivery-acceptance columns and one audit row
+  (`delivery.accept`). Result `{ok,command:"deliveries accept",delivery,acceptance}`;
+  write-once (`E_DELIVERY_ALREADY_ACCEPTED`), unknown id `E_DELIVERY_NOT_FOUND`.
+  It is an operator record, not an e-signature. `deliveries --json` rows now
+  include `acceptedAt`/`acceptedBy`/`acceptMethod`/`acceptEvidenceRef` when set.
+  Delivery receipt packs additionally contain `verify.html` and
+  `manifest.verifier {path,size,sha256}` (additive; receipt `fileCount` includes it;
+  packs without it still verify). See [DELIVERY-RECEIPT.md](DELIVERY-RECEIPT.md).
+- **`advisers export --bundle <dir> --encrypted`** — opt-in AES-256-GCM bundle with
+  the passphrase read only from `ADVISERS_BUNDLE_PASSPHRASE` (min 8 chars);
+  `import --bundle` auto-detects the encrypted layout and reads the same variable.
+  JSON export/import results add `encrypted: true|false` and
+  `encryption: {alg,kdf,n,r,p,file,keyCheck}|null`; missing/wrong passphrase ->
+  `E_BUNDLE_PASSPHRASE`, tampered ciphertext -> `E_BUNDLE_TAMPERED`, both with zero
+  writes. The outer manifest metadata remains plaintext. See
+  [PORTABILITY.md](PORTABILITY.md).
+- **`advisers csv import <dir> [--dry-run] [--conflict skip|error|update] [--json]`**
+  — validates clients/projects/commitments/receivables CSV files; dry-run is
+  zero-write, a real import applies all rows plus one `import.csv` audit row in
+  one transaction. Returns `{ok,command:"import csv",dryRun,applied,rolledBack,
+  counts,errors,warnings,audit}` on stdout for both success and validation
+  failure (exit 0/1; this command does not use the generic stderr envelope).
+  Full columns, natural keys and error codes: [CSV-MIGRATION.md](CSV-MIGRATION.md).
+- **`advisers disclosures ls [--subject client:<id>|matter:<id>] [--limit 1..500] [--all] [--json]`**
+  — read-only list of issued context packs parsed from `context_pack.create`
+  audit rows (newest first; default limit 50, max 500; `--all` max 5000). Returns
+  `{ok,command:"disclosures ls",items,total,truncated,limit,order,skipped,warnings}`;
+  item fields `at,subjectKind,subjectId,purpose,items,manifestDigest,recipientHash,actor`.
+  Pack directories are not inspected; malformed audit reasons are counted in
+  `skipped` and summarized in `warnings`. Subject filtering is an anchored prefix
+  on the audit reason. No MCP tool.
+- **`advisers mcp print-config --host claude-code|cursor|codex|goose|openclaw [--bin path] [--json]`**
+  — pure local config printer, TOS-exempt, no file/HOME/connection; `--json`
+  returns `{ok,command,host,format,config}` where `config` is the snippet string.
+- **`advisers demo --quick`** runs the short story (client → quote → receipt →
+  verify) instead of all eight steps; `advisers setup` now invokes this quick
+  demo. The full demo remains `advisers demo`.
+
+New command names are known to the TOS gate unless explicitly exempt above:
+`handoff`, `csv`, `disclosures`, `deliveries` and `mcp --stdio` remain TOS-gated;
+`mcp print-config` and the existing offline verification/dry-run paths are exempt.
+
 ## Exit codes
 
 | Code | Meaning |

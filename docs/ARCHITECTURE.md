@@ -1,52 +1,6 @@
 # Advisers architecture
 
-> Status: **0.5.3 release tree (schema v23)**. The repository package version is
-> `0.5.3`; `0.5.2` is the previous release, `0.5.1` the one before it, and
-> `0.5.0`/`0.4.3`/`0.4.2`/`0.4.1`/`0.4.0`/`0.3.2` the earlier line. 0.5.3 is a
-> release-metadata/documentation patch on 0.5.2: the published tarballs carry
-> current-version package READMEs, the full `dsh-advisers` six-tool description,
-> `@deepseek-ai/dsh-tools` as a peer/dev-only dependency of `dsh-advisers`, no
-> misleading cordis metadata (`packages/advisers/index.js` reports
-> `distribution: standalone`, `status: published`), and channel docs that state `next`
-> is still 0.5.1. No schema, CLI, contract, legal or network change; MCP 8 tools / 5
-> resources and DSH 6 tools unchanged. 0.5.2 was a safety-claim patch on
-> 0.5.1 (fail-closed pre-write backups on `purge`/`kb purge`/`mail purge`/`client merge`
-> and a real-pull `sync pull --json`; no schema or network change). 0.5.1 is a follow-up
-> patch on the 0.5.0 tree: **one** schema jump (v22 -> v23: facts claim/evidence columns, mail
-> thread columns, `waiting_replies` and the handoff tables; migration
-> `fact-claim-fields-and-handoffs`), read-only mail follow-up, bundle exit drill +
-> `--expect-dataDigest` + in-bundle `FORMAT.md`, `context_pack.create` audit + host-side
-> MCP `advisers_pack_verify` dispatch, and release-level quality evidence. No new
-> network path, no new runtime dependency, MCP 8 tools / 5 resources and DSH 6 tools
-> unchanged, legal texts still v2026.11.4.
-> The 0.5.0 release is the "portable, disclosable, verifiable" release (portable home bundle v1,
-> context pack v1 + offline verify, additive MCP/DSH read disclosure, sync snapshot v2
-> with `sync.state.json`/conflict precheck, setup/demo/help onboarding, fail-closed
-> managed backups and the report-v2 quality gate) with **no schema change, no new
-> network path, no new runtime dependency and no frozen-shape change**. 0.4.3 was the
-> patch on 0.4.2 (Chinese relative dates for `--due`, local-rule capture plus the
-> read-only inbox, explicit-null `doctor --report` / `privacy --prove --brief` /
-> `profile`, the enhanced `remind --ics` export with a per-commitment notification
-> cooldown, quote/proposal schema v2 payment channels, receivable CSV export, the
-> restore drill, the global `--help` short-circuit and the mail-watch JSON/exit
-> contract). 0.4.2 added manual
-> fact entry, the read-only IMAP probe, foreground mail watch, the `sync pull --dry-run`
-> preview, the backup-age hint, subcommand help consistency and the local mail gold
-> gate. 0.4.1 added the KB/mail review links, the reminder delivery policy, the
-> kb/mail/policy deterministic eval groups and the documented-additive CLI contracts.
-> 0.4.0 is the "local knowledge + interaction shell" feature release: it adds
-> the deterministic knowledge base (schema v22, compiled pages, fact time travel), the interactive readline shell,
-> proactive urgency/whyNow + morning archive + scheduler v2, the local mail entry
-> (IMAP read-only + `.eml` import, local extraction by default), the receivables
-> money sidecar, the policy/evidence 0.4 subset (egress registry + consent + four-state
-> resolver + evidence pack v2), MCP dual-era (legacy + modern `2026-07-28`), and the
-> Windows support matrix. **Default remains zero model / zero network**: model egress
-> (chat/research/capture `--model`/mail `--model`) is explicit opt-in and mail/KB expose no model
-> or network path by default; mail sync is the only new network entry point and is
-> user-initiated. Anything marked *target* below is not shipped; `0.4.3`, `0.4.2`,
-> `0.4.1`, `0.4.0`, `0.3.2` and earlier remain installable by pinning but are superseded.
-> This document fixes the vocabulary and the invariants; the implementation is allowed to
-> be smaller than the document.
+> Status: **0.6.0 release tree (schema v23)**. 0.6.0 adds local handoff, delivery acceptance, CSV migration, disclosure listing, the offline receipt verifier (`verify.html`/`manifest.verifier`), opt-in encrypted portable bundles, `mcp print-config` and `demo --quick`. No schema jump (still v23), no new runtime network path and no new runtime dependency; MCP stays 8 tools / 5 resources and DSH 6 tools. Schema v23 is the one-way 0.5.1 migration; 0.6.0 itself makes no schema change. Earlier 0.5.x changes are recorded in CHANGELOG and docs/RELEASING.md; 0.5.2 wired the fail-closed pre-write safety backups and `sync pull --json`, and the 0.5.x bundle/context-pack/sync v2 surfaces remain.
 
 ## 1. The shape
 

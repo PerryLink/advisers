@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import '../lib/node-warning-filter.js'
+import { errorHintZh } from '../lib/error-hints.js'
 import { spawnSync } from 'node:child_process'
 import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync, writeSync } from 'node:fs'
 import { homedir, hostname } from 'node:os'
@@ -176,6 +177,10 @@ const loadReceivablesLib = lazyModule(() => import('../lib/receivables.js'))
 // never uses these modules (including --version/help) keeps the 0.4.3 graph.
 const loadBundle = lazyModule(() => import('../lib/bundle.js'))
 const loadContextPack = lazyModule(() => import('../lib/context-pack.js'))
+const loadDeliveryAccept = lazyModule(() => import('../lib/delivery-accept.js'))
+const loadDisclosures = lazyModule(() => import('../lib/disclosures.js'))
+const loadHandoff = lazyModule(() => import('../lib/handoff.js'))
+const loadMigrateCsv = lazyModule(() => import('../lib/migrate-csv.js'))
 const loadHelpTopics = lazyModule(() => import('../lib/help-topics.js'))
 const loadSetup = lazyModule(() => import('../lib/setup.js'))
 const loadDemo = lazyModule(() => import('../lib/demo.js'))
@@ -1250,7 +1255,7 @@ async function getOutputPolicy() {
 }
 
 function help() {
-  console.log(`advisers — a staff of AI advisers
+  console.log(`advisers — local-first verifiable delivery & commitment layer
 
 Usage:
   advisers                    start the local conversation (TTY shell)
@@ -1260,7 +1265,7 @@ Usage:
   advisers init               initialize home + soul
   advisers setup [--json] [--yes] [--accept-tos] [--dry-run] [--no-demo]
                               first-run wizard: read-only preflight, TOS, init, demo, next steps
-  advisers demo [--json] [--home <dir>] [--out <dir>] [--clean]
+  advisers demo [--json] [--home <dir>] [--out <dir>] [--quick] [--clean]
                               synthetic 7-minute "one deal" in an isolated temp home (no network)
   advisers doctor [--check-db] [--json]
                               check Node/SQLite/Office/policy/model; --check-db adds
@@ -1379,11 +1384,14 @@ Usage:
   advisers why <pref-id>      explain a preference
   advisers forget <pref-id>   forget a preference (tombstone)
   advisers export [--all] [--encrypted] [--out file]  export ledger (AES-256-GCM with passphrase)
-  advisers export --bundle <dir> [--force] [--json]  portable bundle v1 (plaintext) for a clean home
+  advisers export --bundle <dir> [--force] [--encrypted] [--json]  portable bundle v1 (plaintext, or opt-in AES-256-GCM with ADVISERS_BUNDLE_PASSPHRASE)
   advisers import <file> [--replace]  import an export (encrypted or plain)
   advisers import --bundle <dir> [--verify] [--dry-run] [--replace] [--expect-dataDigest <64hex>] [--json]
+                              (encrypted bundle: set ADVISERS_BUNDLE_PASSPHRASE; passphrase is never stored)
                               verify + import a bundle; --verify --dry-run is a read-only plan
   advisers context-pack create --subject client:<id>|matter:<id> ...  assemble a disclosure pack
+  advisers disclosures ls [--subject client:<id>|matter:<id>] [--limit 1..500] [--all] [--json]
+                              本地已签发披露包清单（读 context_pack.create 审计；不检查包目录/过期）
                               (a written pack records one local context_pack.create audit row)
   advisers context-pack verify <dir> [--json]  offline verify a context pack (exit 0/1)
   advisers vault seal [--out f] [--remove] | unseal [f] | status  AES-256-GCM database vault
@@ -1413,11 +1421,20 @@ Usage:
   advisers capture --from-imap                   只读 IMAP 导入（EXAMINE/FETCH；env 凭据）
   advisers ui [--port n]                        本地只读视图（127.0.0.1，GET only）
   advisers mcp --stdio                          MCP server（8 工具 + 5 resources；写入口仅 pending 候选/回执校验）
+  advisers mcp print-config --host <host> [--bin path] [--json]
+                              print a copy-paste MCP config for claude-code|cursor|codex|goose|openclaw (no file written)
   advisers evidence show <id> [--json]          承诺/事实/偏好→原文来源
   advisers deliver [--commit id] [--type confirmation|weekly|statement|ledger] [--format docx|xlsx|pdf] [--out f]  交付物
   advisers deliveries --pack [--out dir] [--ids ...] [--all]  证据包（manifest/README/SHA256SUMS + DOCX 回执；默认上限 2000）
   advisers deliveries --receipt [--out dir] [--ids ...] [--all] [--recipient "Name <mail>"]
-                              交付回执包 v1.1（交付文件副本 + 全文件 SHA-256 + 证据；默认上限 2000）
+                              交付回执包 v1.1（交付文件副本 + 全文件 SHA-256 + 证据 + verify.html 离线校验器；默认上限 2000）
+  advisers deliveries accept <delivery-id> --by <name> --method email|scan|quote|manual --evidence-ref <ref> [--at ISO] [--json]
+                              记录操作者验收（不是电子签名/公证/可信时间戳）
+  advisers handoff create --summary <s> [--completed s]... [--open s]... [--expires 24h|ISO] [--matter id] [--json]
+  advisers handoff ls|show <id>|claim <id>|cancel <id> [--json]
+                              接续对象；claim 是阅读回执，不是执行授权
+  advisers csv import <dir> [--dry-run] [--conflict skip|error|update] [--json]
+                              CSV 导入 clients/projects/commitments/receivables（先校验；dry-run 零写；单事务+审计）
   advisers evidence verify <dir>                离线校验回执包（JSON，exit 0/1；不读账本、不联网）
   advisers policy check <text> policy/crisis check
   advisers office-read <file>  read DOCX/XLSX/PPTX/OFD text
@@ -1775,12 +1792,12 @@ const RESTORE_USAGE = 'usage: advisers restore <backup-file> [--dry-run] [--yes]
 // 0.5.0 (050-B1/B2/S2/C1/U2): usage text for the additive command surfaces. The
 // `-h/--help` short-circuit reads HELP_USAGE_LINES below; these constants are the
 // single source for per-command usage errors so the two cannot drift.
-const EXPORT_USAGE = 'usage: advisers export [--all] [--out <file>] [--encrypted]\n       advisers export --bundle <dir> [--force] [--json]'
-const IMPORT_USAGE = 'usage: advisers import <file> [--replace]\n       advisers import --bundle <dir> [--verify] [--dry-run] [--replace] [--expect-dataDigest <64hex>] [--json]'
+const EXPORT_USAGE = 'usage: advisers export [--all] [--out <file>] [--encrypted]\n       advisers export --bundle <dir> [--force] [--encrypted] [--json]\n       (--encrypted bundle requires ADVISERS_BUNDLE_PASSPHRASE, min 8 chars)'
+const IMPORT_USAGE = 'usage: advisers import <file> [--replace]\n       advisers import --bundle <dir> [--verify] [--dry-run] [--replace] [--expect-dataDigest <64hex>] [--json]\n       (encrypted bundle: set ADVISERS_BUNDLE_PASSPHRASE)'
 const SYNC_USAGE = 'usage: advisers sync push|pull|status --dir <sync-dir> [--force] [--file name] [--device name] [--dry-run] [--json]\n       advisers sync status [--dir <sync-dir>] [--check] [--json]'
 const CONTEXT_PACK_USAGE = 'usage: advisers context-pack create --subject client:<id>|matter:<id> [--since 180d] [--candidate-limit 50] [--json]\n       advisers context-pack create --subject ... --ids <id,...>|--yes --recipient <name> --purpose client-delivery|external-review|handoff [--expires 24h|<ISO>] [--include-quotes] [--out <dir>] [--force] [--json]\n       advisers context-pack verify <dir> [--expect-manifest-sha256 <64hex>] [--json]'
 const SETUP_USAGE = 'usage: advisers setup [--yes] [--accept-tos [VERSION]] [--dry-run] [--json] [--no-demo] [--mail none|eml:<path|dir>] [--name <称呼>] [--soul-file <file>]'
-const DEMO_USAGE = 'usage: advisers demo [weekly|quote|receipt] [--out <dir>] [--home <dir>] [--json] [--clean]'
+const DEMO_USAGE = 'usage: advisers demo [weekly|quote|receipt] [--out <dir>] [--home <dir>] [--quick] [--json] [--clean]'
 const HELP_TOPIC_USAGE = 'usage: advisers help [<topic>] [--list]'
 
 /**
@@ -2455,7 +2472,7 @@ function reportCustomerFailure(error) {
   if (message.startsWith(code + ': ')) message = message.slice(code.length + 2)
   const hintMarker = message.lastIndexOf(' (hint: ')
   if (hintMarker !== -1 && message.endsWith(')')) message = message.slice(0, hintMarker)
-  customerFail(code, message, typeof error?.hint === 'string' ? error.hint : undefined)
+  customerFail(code, message, typeof error?.hint === 'string' && error.hint ? error.hint : errorHintZh(code))
 }
 
 /** Customer entities are SQLite-only; the legacy JSON store has no tables. */
@@ -6979,7 +6996,8 @@ function reportFamilyFailure(error) {
   const hintTail = message.lastIndexOf(' (hint: ')
   if (hintTail !== -1 && message.endsWith(')')) message = message.slice(0, hintTail)
   const payload = { error: { code, message } }
-  if (typeof error?.hint === 'string' && error.hint) payload.error.hint = error.hint
+  const hint = typeof error?.hint === 'string' && error.hint ? error.hint : errorHintZh(code)
+  if (hint) payload.error.hint = hint
   console.error(JSON.stringify(payload))
   process.exitCode = 1
 }
@@ -7145,6 +7163,7 @@ async function kbPurgeCommand(args) {
   if (!parsed) return
   const id = parsed.positional[0]
   if (!id) { usageFail('missing document id', usage); return }
+  if (parsed.flags['dry-run'] === true && parsed.flags.yes === true) { usageFail('--dry-run and --yes are mutually exclusive', usage); return }
   let yes = parsed.flags.yes === true
   if (!yes && parsed.flags['dry-run'] !== true && process.stdin.isTTY) yes = await askYesNo(null, '永久删除 KB 文档 ' + id + '？[y/N] ', false)
   const kb = await loadKb()
@@ -7495,7 +7514,7 @@ async function readSecretFromStdin() {
 const MAIL_USAGE = [
   'usage: advisers mail account add --name n --host h [--port 993] [--tls tls|starttls] --user u [--pass-stdin]',
   '                                [--mailbox INBOX] [--retention-days 30] [--client id] [--matter id] [--json]',
-  '       advisers mail account ls|show <account>|rm <account> [--json]',
+  '       advisers mail account ls|show <account>|rm <account> [--purge-messages] [--json]',
   '       advisers mail account test <account> [--mailbox INBOX] [--timeout 1..120] [--json]  (read-only IMAP probe)',
   '       advisers mail sync [<account>] [--full] [--dry-run] [--since-days 30] [--limit 50] [--mailbox INBOX] [--json] [--watch|--once [--json-lines]]',
   '       advisers mail ls [--account a] [--client id] [--status s] [--since 30d] [--limit n] [--json]',
@@ -7619,8 +7638,16 @@ async function mailAccountCommand(args) {
     if (!parsed) return
     const ref = parsed.positional[0]
     if (!ref) { usageFail('missing account id or name', usage); return }
-    const result = mail.mailAccountRemove(familyStore({ write: true }), ref, { home: HOME, purgeMessages: parsed.flags['purge-messages'] === true })
+    const store = familyStore({ write: true })
+    const purgeMessages = parsed.flags['purge-messages'] === true
+    let safety = null
+    if (purgeMessages) {
+      safety = await destructiveSafetyBackup({ tag: 'pre-mail-account-rm', store })
+      if (!safety.ok) throw familyError(safety.code, (safety.errors ?? []).join('; '), safety.hint)
+    }
+    const result = mail.mailAccountRemove(store, ref, { home: HOME, purgeMessages })
     if (parsed.flags.json) { console.log(JSON.stringify(result, null, 2)); return }
+    if (safety?.result?.path) console.log('safety backup: ' + safety.result.path + (safety.result.reused ? ' (reused)' : ''))
     console.log('removed ' + result.accountId + '  credentialRemoved=' + (result.credentialRemoved ? 'yes' : 'no') + ' messagesDeleted=' + result.messagesDeleted)
     return
   }
@@ -8009,6 +8036,7 @@ async function mailPurgeCommand(args) {
     const match = /^(\d+)d$/.exec(text)
     olderThanDays = familyInteger(match ? match[1] : text, '--older-than', 1, 3650)
   }
+  if (parsed.flags['dry-run'] === true && parsed.flags.yes === true) { usageFail('--dry-run and --yes are mutually exclusive', usage); return }
   let yes = parsed.flags.yes === true
   const dryRun = parsed.flags['dry-run'] === true || !yes
   if (!dryRun && process.stdin.isTTY && parsed.flags['dry-run'] !== true) {
@@ -8022,7 +8050,7 @@ async function mailPurgeCommand(args) {
     if (!safety.ok) throw familyError(safety.code, (safety.errors ?? []).join('; '), safety.hint)
     if (parsed.flags.json !== true && safety.result?.path) console.log('safety backup: ' + safety.result.path + (safety.result.reused ? ' (reused)' : ''))
   }
-  const result = mail.mailPurge(store, { olderThanDays, account: parsed.flags.account, dryRun: !yes })
+  const result = mail.mailPurge(store, { olderThanDays, account: parsed.flags.account, dryRun })
   if (parsed.flags.json) { console.log(JSON.stringify(result, null, 2)); return }
   if (result.dryRun) console.log('dry-run: 将清除 ' + result.wouldPurge + ' 封正文（' + formatBytes(result.bytesWouldFree) + '），跳过 ' + result.skippedPending + ' 封有待处理候选；加 --yes 执行')
   else console.log('purged bodies=' + result.messagesPurged + ' bytesFreed=' + formatBytes(result.bytesFreed) + ' skippedPending=' + result.skippedPending)
@@ -11802,6 +11830,46 @@ async function deliver(args) {
 }
 
 /**
+ * `advisers mcp print-config --host <host>`: print a copy-paste-ready MCP
+ * client config without writing any file or opening a connection. The host
+ * snippets are the same ones documented in docs/AGENT-INTEROP.md; they are
+ * configuration-level guidance, not a real-host verification.
+ */
+function mcpPrintConfigCommand(args) {
+  const usage = 'usage: advisers mcp print-config --host claude-code|cursor|codex|goose|openclaw [--bin <path>] [--json]'
+  if (args.includes('--help') || args.includes('-h')) { console.log(usage); return }
+  const parsed = parseStrictFlags(args, { booleans: ['json'], values: ['host', 'bin'], positional: false })
+  if (!parsed.ok) { usageFail(parsed.error, usage); return }
+  const rawHost = typeof parsed.flags.host === 'string' ? parsed.flags.host.trim().toLowerCase() : ''
+  const hostAliases = { claude: 'claude-code', 'claude-code': 'claude-code', cursor: 'cursor', codex: 'codex', goose: 'goose', openclaw: 'openclaw' }
+  const host = hostAliases[rawHost]
+  if (!host) { usageFail(rawHost ? 'unknown host: ' + rawHost : 'missing --host', usage); return }
+  const bin = typeof parsed.flags.bin === 'string' && parsed.flags.bin.trim() ? parsed.flags.bin.trim() : 'advisers'
+  if (/[\u0000-\u001f\u007f]/.test(bin)) { usageFail('--bin must not contain control characters', usage); return }
+  const argsList = ['mcp', '--stdio']
+  let format
+  let config
+  if (host === 'codex') {
+    format = 'toml'
+    config = '[mcp_servers.advisers]\ncommand = ' + JSON.stringify(bin) + '\nargs = ' + JSON.stringify(argsList) + '\n'
+  } else if (host === 'goose') {
+    format = 'yaml'
+    config = 'extensions:\n  advisers:\n    name: advisers\n    type: stdio\n    cmd: ' + JSON.stringify(bin) + '\n    args: ' + JSON.stringify(argsList) + '\n    enabled: true\n    timeout: 300\n'
+  } else if (host === 'openclaw') {
+    format = 'json'
+    config = JSON.stringify({ mcp: { servers: { advisers: { command: bin, args: argsList } } } }, null, 2) + '\n'
+  } else {
+    format = 'json'
+    config = JSON.stringify({ mcpServers: { advisers: { command: bin, args: argsList } } }, null, 2) + '\n'
+  }
+  if (parsed.flags.json === true) {
+    console.log(JSON.stringify({ ok: true, command: 'mcp print-config', host, format, config }, null, 2))
+    return
+  }
+  process.stdout.write(config)
+}
+
+/**
  * `advisers mcp --stdio`: the shipped stdio entry for the MCP server.
  *
  * The protocol surface lives in lib/mcp-server.js (8 tools incl. the pending-only
@@ -13174,6 +13242,222 @@ function receiptExplicitEvidenceProtected(store, ledger, ids, clientById) {
  * scope=local-all: it contains every local customer's data and must not be
  * forwarded to a third party.
  */
+/**
+ * `advisers deliveries accept <delivery-id>`: record an operator-entered
+ * acceptance fact on the v23 reserved columns. This is not an e-signature,
+ * notarization, trusted timestamp, or proof of receipt.
+ */
+/**
+ * `advisers handoff create|ls|show|claim|cancel`: handoff/continuation objects
+ * (schema v23 tables). A claim is a read receipt, not permission to act.
+ */
+/**
+ * `advisers csv import <dir>`: import clients/projects/commitments/receivables
+ * from fixed-name CSV files. Dry-run validates with zero writes; a real import
+ * applies all rows in one transaction and one import.csv audit row.
+ */
+async function csvCommand(args) {
+  const usage = 'usage: advisers csv import <dir> [--dry-run] [--conflict skip|error|update] [--json]\n       files in <dir>: clients.csv projects.csv commitments.csv receivables.csv (all optional; at least one required)'
+  const sub = args[0]
+  if (!sub || sub === 'help' || sub === '--help' || sub === '-h') { console.log(usage); return }
+  if (sub !== 'import') { usageFail('unknown csv subcommand: ' + sub, usage); return }
+  const parsed = familyFlags(args.slice(1), { booleans: ['json', 'dry-run'], values: ['conflict'] }, usage)
+  if (!parsed) return
+  const dir = parsed.positional[0]
+  if (!dir) { usageFail('missing CSV directory', usage); return }
+  try {
+    const dryRun = parsed.flags['dry-run'] === true
+    const store = familyStore({ write: !dryRun })
+    const lib = await loadMigrateCsv()
+    const result = lib.importCsvMigration(store, {
+      dir,
+      dryRun,
+      conflict: parsed.flags.conflict,
+    })
+    if (parsed.flags.json) {
+      console.log(JSON.stringify(result, null, 2))
+    } else if (result.ok) {
+      console.log((dryRun ? 'csv dry-run: planned' : 'csv imported') + '  ' + JSON.stringify(result.counts))
+      if (result.audit?.seq != null) console.log('audit seq=' + result.audit.seq + ' action=' + result.audit.action)
+      for (const warning of result.warnings ?? []) console.error('warning: ' + (warning.message ?? String(warning)))
+    } else {
+      console.error('csv import failed' + (dryRun ? ' (dry-run)' : ''))
+      for (const error of result.errors ?? []) {
+        const where = (error.file ? error.file : '') + (error.row ? ':' + error.row : '')
+        console.error('  ' + (error.code ?? 'E_CSV') + (where ? ' [' + where + ']' : '') + ': ' + sanitizeConsoleText(String(error.message ?? ''), { max: 500 }))
+      }
+    }
+    process.exitCode = result.ok ? 0 : 1
+  } catch (error) { reportFamilyFailure(error) }
+}
+
+async function handoffCommand(args) {
+  const sub = args[0]
+  const rest = args.slice(1)
+  const usage = 'usage: advisers handoff create --summary <s> [--completed <s>]... [--open <s>]... [--decisions <s>]... [--failed <s>]... [--constraints <s>]... [--next <s>]... [--expires 24h|<ISO>] [--matter <id>] [--json]\n       advisers handoff ls [--all] [--limit 1..100] [--json]\n       advisers handoff show <id> [--json]\n       advisers handoff claim <id> [--claimant <name>] [--request-id <id>] [--json]\n       advisers handoff cancel <id> [--json]'
+  if (!sub || sub === 'help' || sub === '--help' || sub === '-h') { console.log(usage); return }
+  const lists = { completed: 'completed', open: 'openTasks', decisions: 'decisions', failed: 'failedAttempts', constraints: 'constraints', next: 'nextSteps' }
+  if (sub === 'create') {
+    const flags = { json: false }
+    const input = { completed: [], openTasks: [], decisions: [], failedAttempts: [], constraints: [], nextSteps: [] }
+    for (let i = 0; i < rest.length; i++) {
+      const arg = rest[i]
+      if (arg === '--json') { flags.json = true; continue }
+      if (arg === '--help' || arg === '-h') { console.log(usage); return }
+      if (arg === '--summary' || arg === '--expires' || arg === '--matter') {
+        const next = rest[i + 1]
+        if (next === undefined || String(next).startsWith('--')) { usageFail('--' + arg.slice(2) + ' requires a value', usage); return }
+        if (arg === '--summary') input.summary = next
+        else if (arg === '--expires') input.expires = next
+        else input.matterId = next
+        i++; continue
+      }
+      const m = /^--(completed|open|decisions|failed|constraints|next)$/.exec(arg)
+      if (m) {
+        const next = rest[i + 1]
+        if (next === undefined || String(next).startsWith('--')) { usageFail(arg + ' requires a value', usage); return }
+        input[lists[m[1]]].push(next)
+        i++; continue
+      }
+      usageFail('unknown option or argument: ' + arg, usage); return
+    }
+    try {
+      const store = familyStore({ write: true })
+      const lib = await loadHandoff()
+      const result = lib.createHandoff(store, input, { clearance: 3 })
+      if (flags.json) { console.log(JSON.stringify(result, null, 2)); return }
+      console.log('created ' + result.handoff.id + '  status=' + result.handoff.status + '  expires=' + result.handoff.expiresAt)
+      console.log('note: claim is a read receipt, not permission to act')
+    } catch (error) { reportFamilyFailure(error) }
+    return
+  }
+  if (sub === 'ls' || sub === 'list') {
+    const parsed = familyFlags(rest, { booleans: ['json', 'all'], values: ['limit'] }, usage)
+    if (!parsed) return
+    try {
+      const store = familyStore()
+      const lib = await loadHandoff()
+      const limit = parsed.flags.limit === undefined ? undefined : familyInteger(parsed.flags.limit, '--limit', 1, 100)
+      const result = lib.listHandoffs(store, { all: parsed.flags.all === true, limit, clearance: 3 })
+      if (parsed.flags.json) { console.log(JSON.stringify(result, null, 2)); return }
+      if (!result.items.length) console.log('（没有 handoff）')
+      for (const item of result.items) console.log(item.id + '\t' + item.status + '\t' + item.expiresAt + (item.matterId ? '\tmatter=' + item.matterId : ''))
+      if (result.truncated) console.log('（结果已截断；total=' + result.total + '）')
+    } catch (error) { reportFamilyFailure(error) }
+    return
+  }
+  if (sub === 'show') {
+    const parsed = familyFlags(rest, { booleans: ['json'], values: [] }, usage)
+    if (!parsed) return
+    const id = parsed.positional[0]
+    if (!id) { usageFail('missing handoff id', usage); return }
+    try {
+      const store = familyStore()
+      const lib = await loadHandoff()
+      const result = lib.showHandoff(store, id, { clearance: 3 })
+      if (parsed.flags.json) { console.log(JSON.stringify(result, null, 2)); return }
+      const h = result.handoff
+      console.log(h.id + '  status=' + h.status + '  expires=' + h.expiresAt + '  confersExecutionAuthority=' + result.confersExecutionAuthority)
+      console.log('summary: ' + h.summary)
+      for (const field of ['completed', 'openTasks', 'decisions', 'failedAttempts', 'constraints', 'nextSteps']) {
+        if (h[field]?.length) console.log(field + ': ' + h[field].join(' | '))
+      }
+      for (const warning of result.warnings ?? []) console.warn('warning: ' + warning)
+    } catch (error) { reportFamilyFailure(error) }
+    return
+  }
+  if (sub === 'claim') {
+    const parsed = familyFlags(rest, { booleans: ['json'], values: ['claimant', 'request-id'] }, usage)
+    if (!parsed) return
+    const id = parsed.positional[0]
+    if (!id) { usageFail('missing handoff id', usage); return }
+    try {
+      const store = familyStore({ write: true })
+      const lib = await loadHandoff()
+      const result = lib.claimHandoff(store, id, {
+        claimant: typeof parsed.flags.claimant === 'string' ? parsed.flags.claimant : undefined,
+        requestId: typeof parsed.flags['request-id'] === 'string' ? parsed.flags['request-id'] : undefined,
+        clearance: 3,
+      })
+      if (parsed.flags.json) { console.log(JSON.stringify(result, null, 2)); return }
+      console.log('claimed ' + result.claim.claimId + '  handoff=' + id + '  deduped=' + (result.deduped === true) + '  confersExecutionAuthority=' + result.confersExecutionAuthority)
+      console.log('note: ' + (result.note ?? 'A handoff claim is a read receipt, not permission to act.'))
+    } catch (error) { reportFamilyFailure(error) }
+    return
+  }
+  if (sub === 'cancel') {
+    const parsed = familyFlags(rest, { booleans: ['json'], values: [] }, usage)
+    if (!parsed) return
+    const id = parsed.positional[0]
+    if (!id) { usageFail('missing handoff id', usage); return }
+    try {
+      const store = familyStore({ write: true })
+      const lib = await loadHandoff()
+      const result = lib.cancelHandoff(store, id, { clearance: 3 })
+      if (parsed.flags.json) { console.log(JSON.stringify(result, null, 2)); return }
+      console.log('cancelled ' + id + '  status=' + result.handoff.status)
+    } catch (error) { reportFamilyFailure(error) }
+    return
+  }
+  usageFail('unknown handoff subcommand: ' + sub, usage)
+}
+
+async function deliveriesAcceptCommand(args) {
+  const usage = 'usage: advisers deliveries accept <delivery-id> --by <name> --method email|scan|quote|manual --evidence-ref <ref> [--at <ISO>] [--json]'
+  if (args.includes('--help') || args.includes('-h')) { console.log(usage); return }
+  const parsed = familyFlags(args, { booleans: ['json'], values: ['by', 'method', 'evidence-ref', 'at'] }, usage)
+  if (!parsed) return
+  try {
+    const deliveryId = parsed.positional[0]
+    if (!deliveryId) { usageFail('missing delivery id', usage); return }
+    const store = familyStore({ write: true })
+    const lib = await loadDeliveryAccept()
+    let now
+    if (typeof parsed.flags.at === 'string') {
+      now = new Date(parsed.flags.at)
+      if (Number.isNaN(now.getTime())) { usageFail('--at must be a valid ISO date/time', usage); return }
+    }
+    const result = lib.acceptDelivery(store, {
+      deliveryId,
+      acceptedBy: parsed.flags.by,
+      method: parsed.flags.method,
+      evidenceRef: parsed.flags['evidence-ref'],
+      now,
+    })
+    if (parsed.flags.json) { console.log(JSON.stringify(result, null, 2)); return }
+    const acceptance = result.acceptance
+    console.log('accepted ' + acceptance.deliveryId + '  method=' + acceptance.method + '  by=' + acceptance.acceptedBy + '  at=' + acceptance.acceptedAt)
+    console.log('note: recorded acceptance only; not an electronic signature, notarization, or trusted timestamp')
+  } catch (error) { reportFamilyFailure(error) }
+}
+
+/**
+ * `advisers disclosures ls`: read-only local list of issued context packs
+ * parsed from context_pack.create audit rows. No pack directories are inspected
+ * (expiry/revocation/recipient acknowledgement are not claimed).
+ */
+async function disclosuresCommand(args) {
+  const usage = 'usage: advisers disclosures ls [--subject client:<id>|matter:<id>] [--limit 1..500] [--all] [--json]'
+  const sub = args[0]
+  if (!sub || sub === 'help' || sub === '--help' || sub === '-h') { console.log(usage); return }
+  if (sub !== 'ls' && sub !== 'list') { usageFail('unknown disclosures subcommand: ' + sub, usage); return }
+  const parsed = familyFlags(args.slice(1), { booleans: ['json', 'all'], values: ['subject', 'limit'] }, usage)
+  if (!parsed) return
+  try {
+    const store = familyStore()
+    const lib = await loadDisclosures()
+    const limit = parsed.flags.limit === undefined ? undefined : familyInteger(parsed.flags.limit, '--limit', 1, 500)
+    const result = lib.listDisclosures(store, { limit, subject: parsed.flags.subject, all: parsed.flags.all === true })
+    if (parsed.flags.json) { console.log(JSON.stringify(result, null, 2)); return }
+    if (!result.items.length) console.log('（没有已签发的 context pack 记录）')
+    for (const item of result.items) {
+      console.log(item.at + '\t' + item.subjectKind + ':' + item.subjectId + '\t' + item.purpose + '\titems=' + item.items + '\tmanifest=' + String(item.manifestDigest).slice(0, 12) + '\trecipientHash=' + String(item.recipientHash).slice(0, 12))
+    }
+    if (result.truncated) console.log('（结果已截断；total=' + result.total + '）')
+    if (result.warnings?.length) for (const warning of result.warnings) console.error('warning: ' + warning)
+  } catch (error) { reportFamilyFailure(error) }
+}
+
 async function receiptPack(args) {
   const { flags } = parseFlags(args)
   ensureHome()
@@ -13389,7 +13673,7 @@ async function receiptPack(args) {
   const protectedExcluded = protectedDeliveries + evidenceProtectedExcluded + evidenceClientDefaultExcluded
   try {
     recordDeliveryWithAudit({
-      files: [join(summary.outDir, 'manifest.json'), join(summary.outDir, 'README.txt'), join(summary.outDir, 'SHA256SUMS'), join(summary.outDir, 'receipt.docx')],
+      files: [join(summary.outDir, 'manifest.json'), join(summary.outDir, 'README.txt'), join(summary.outDir, 'SHA256SUMS'), join(summary.outDir, 'receipt.docx'), join(summary.outDir, 'verify.html')],
       tool: 'receipt-pack',
       title: subject ? 'delivery receipt pack (' + subject.kind + ' ' + subject.id + ')' : 'delivery receipt pack',
       validation: 'receipt-pack-v2: ' + summary.verifyStatus,
@@ -13966,7 +14250,7 @@ const KNOWN_COMMANDS = new Set([
   // 0.5.0: bundle is wired through `export`/`import`; context packs, setup and
   // demo are new command names. `context-pack verify` and `setup` are exempt
   // from the global gate (see tosGate; setup runs its own read-only TOS check).
-  'context-pack', 'setup', 'demo',
+  'context-pack', 'setup', 'demo', 'disclosures', 'handoff', 'csv',
 ])
 
 /** Append a TOS audit row; audit is best-effort (JSON store has no audit chain). */
@@ -14069,6 +14353,9 @@ async function tosGate() {
   // writes (`import --bundle` without --dry-run, `context-pack create`) stay
   // gated like every other command that reads/writes the local ledger.
   else if (command === 'context-pack' && args[0] === 'verify') return
+  // 0.6.0: printing a host config is a pure local read (no HOME, no store, no
+  // connection); it must work before TOS acceptance like --help/evidence verify.
+  else if (command === 'mcp' && args[0] === 'print-config') return
   else if (command === 'import' && importBundleDryRunVerify(args)) return
   // `--help`/`-h` anywhere is a pure help request: it must work before TOS
   // acceptance (and before HOME/database setup), like the top-level help.
@@ -14351,10 +14638,13 @@ async function exportBundleCommand(flags) {
   const outDir = typeof flags.bundle === 'string' ? flags.bundle : undefined
   if (!outDir) return usageFail('--bundle requires a directory', EXPORT_USAGE)
   if (flags.all === true) return usageFail('--bundle cannot be combined with --all', EXPORT_USAGE)
-  // B3 (encrypted bundle) is a 0.5.0 stretch that the 0.5.0 bundle v1 does not
-  // claim: fail closed with a plain message instead of a misleading passphrase
-  // error, and the release notes/PORTABILITY say bundle v1 is plaintext.
-  if (flags.encrypted === true) return usageFail('bundle v1 is plaintext (local-checksums-only); --encrypted is not available in 0.5.0', EXPORT_USAGE)
+  // 0.6.0: opt-in encrypted bundle. The passphrase comes only from the
+  // environment, is never stored, and is validated before any write.
+  const encrypted = flags.encrypted === true
+  const bundlePassphrase = process.env.ADVISERS_BUNDLE_PASSPHRASE
+  if (encrypted && (typeof bundlePassphrase !== 'string' || Array.from(bundlePassphrase).length < 8)) {
+    return usageFail('--encrypted requires ADVISERS_BUNDLE_PASSPHRASE (min 8 chars)', EXPORT_USAGE)
+  }
   // A bundle is the SQLite data surface; the legacy JSON store has no bundle.
   // The lib can only detect an *existing* JSON home, so bin fails closed first
   // (a fresh ADVISERS_STORE=json HOME would otherwise be mistaken for SQLite).
@@ -14369,6 +14659,7 @@ async function exportBundleCommand(flags) {
       outDir,
       force: flags.force === true,
       env: process.env,
+      ...(encrypted ? { encrypted: true, passphrase: bundlePassphrase } : {}),
     })
   } catch (error) {
     if (!(error instanceof Error)) throw error
@@ -14397,6 +14688,8 @@ async function exportBundleCommand(flags) {
       checksumCount: result.checksumCount,
       bytes: result.bytes,
       verificationBasis: 'local-checksums-only',
+      encrypted: result.encrypted === true,
+      encryption: result.encryption ?? null,
       verification: result.verification,
       warnings: result.warnings ?? [],
     }, null, 2))
@@ -14404,7 +14697,8 @@ async function exportBundleCommand(flags) {
   }
   console.log('wrote bundle ' + result.out)
   console.log('  files=' + result.fileCount + ' checksums=' + result.checksumCount + ' bytes=' + result.bytes + ' dataDigest=' + result.dataDigest)
-  console.log('  verificationBasis=local-checksums-only（只证包内自洽，不是签名/时间戳；bundle v1 为明文，请勿外发）')
+  if (result.encrypted === true) console.log('  encrypted=true  verificationBasis=local-checksums-only（密文载荷；manifest 元数据仍为明文；口令未写入包内）')
+  else console.log('  verificationBasis=local-checksums-only（只证包内自洽，不是签名/时间戳；bundle v1 为明文，请勿外发）')
   for (const warning of result.warnings ?? []) console.log('  warning: ' + warning)
 }
 
@@ -14463,6 +14757,7 @@ async function importBundleCommand(args) {
       replace: replaceRequested,
       backup: true,
       expectDataDigest,
+      passphrase: process.env.ADVISERS_BUNDLE_PASSPHRASE,
     })
   } catch (error) {
     if (!(error instanceof Error)) throw error
@@ -14492,6 +14787,8 @@ async function importBundleCommand(args) {
     ftsRebuilt: result.ftsRebuilt,
     syncStateCleared: result.syncStateCleared,
     verificationBasis: 'local-checksums-only',
+    encrypted: result.encrypted === true,
+    encryption: result.encryption ?? null,
     verification: result.verification ?? null,
     warnings: result.warnings ?? [],
   }
@@ -14713,7 +15010,7 @@ function parseSetupMailFlag(value) {
 function reportOnboardingFailure(error, asJson) {
   const code = error?.code ?? 'E_IO'
   const message = sanitizeConsoleText(String(error?.message ?? error), { max: 4000 })
-  const hint = typeof error?.hint === 'string' ? error.hint : ''
+  const hint = typeof error?.hint === 'string' && error.hint ? error.hint : (errorHintZh(code) ?? '')
   if (asJson) console.error(JSON.stringify({ error: { code, message, hint: hint || undefined } }))
   else {
     console.error(`advisers: ${code}: ${message}`)
@@ -14795,7 +15092,7 @@ async function setupCommand(args) {
 
 /** `advisers demo`: synthetic one-deal flow in an isolated temporary home. */
 async function demoCommand(args) {
-  const parsed = parseStrictFlags(args, { booleans: ['json', 'clean'], values: ['out', 'home'], positional: true })
+  const parsed = parseStrictFlags(args, { booleans: ['json', 'clean', 'quick'], values: ['out', 'home'], positional: true })
   if (!parsed.ok) return usageFail(parsed.error, DEMO_USAGE)
   const flags = parsed.flags
   if (parsed.positional.length > 1) return usageFail('demo accepts at most one kind (weekly|quote|receipt)', DEMO_USAGE)
@@ -14806,6 +15103,7 @@ async function demoCommand(args) {
       home: typeof flags.home === 'string' ? flags.home : undefined,
       out: typeof flags.out === 'string' ? flags.out : undefined,
       clean: flags.clean === true,
+      quick: flags.quick === true,
       isTTY: Boolean(process.stdin.isTTY),
       env: process.env,
       kind: parsed.positional[0],
@@ -14950,8 +15248,9 @@ if (!command) {
 } else if (command === 'history') {
   printHistory()
 } else if (command === 'mcp') {
-  if (args.includes('--stdio')) await mcpServer()
-  else { console.error('usage: advisers mcp --stdio'); process.exitCode = 1 }
+  if (args[0] === 'print-config') mcpPrintConfigCommand(args.slice(1))
+  else if (args.includes('--stdio')) await mcpServer()
+  else { console.error('usage: advisers mcp --stdio\n       advisers mcp print-config --host claude-code|cursor|codex|goose|openclaw [--bin <path>] [--json]'); process.exitCode = 1 }
 } else if (command === 'deliver') {
   await deliver(args)
 } else if (command === 'timestamp') {
@@ -14964,10 +15263,17 @@ if (!command) {
   await printEvidence(args)
 } else if (command === 'context-pack') {
   await contextPackCommand(args)
+} else if (command === 'disclosures') {
+  await disclosuresCommand(args)
+} else if (command === 'handoff') {
+  await handoffCommand(args)
+} else if (command === 'csv') {
+  await csvCommand(args)
 } else if (command === 'receipt') {
   printReceipt()
 } else if (command === 'deliveries') {
-  if (args.includes('--receipt')) await receiptPack(args)
+  if (args[0] === 'accept') await deliveriesAcceptCommand(args.slice(1))
+  else if (args.includes('--receipt')) await receiptPack(args)
   else if (args.includes('--pack')) await evidencePack(args)
   else if (args.includes('--json')) console.log(JSON.stringify(readStoreOrExit()?.listDeliveries(100) ?? [], null, 2))
   else printDeliveries()

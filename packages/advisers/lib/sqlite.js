@@ -1398,6 +1398,11 @@ const mapDeliveryRow = (row) => ({
   ...(row.template_version == null ? {} : { templateVersion: row.template_version }),
   ...(row.quote_no == null ? {} : { quoteNo: row.quote_no }),
   ...(row.data_sha256 == null ? {} : { dataSha256: row.data_sha256 }),
+  // v23 delivery acceptance (0.6.0): only present when an operator recorded it.
+  ...(row.accepted_at == null ? {} : { acceptedAt: row.accepted_at }),
+  ...(row.accepted_by == null ? {} : { acceptedBy: row.accepted_by }),
+  ...(row.accept_method == null ? {} : { acceptMethod: row.accept_method }),
+  ...(row.accept_evidence_ref == null ? {} : { acceptEvidenceRef: row.accept_evidence_ref }),
 })
 
 // ---------------------------------------------------------------------------

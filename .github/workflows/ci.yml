@@ -118,13 +118,11 @@ jobs:
       - run: node scripts/check-release.mjs
       - run: node scripts/verify-office.mjs
       - run: node scripts/security-suite.mjs
-      # Supply-chain audit gate against the official npm registry. WARN-only for
-      # now: the script prints PASS/WARN and exits 0 unless --strict is passed,
-      # and continue-on-error keeps a registry/audit-endpoint outage from
-      # blocking CI. Promote to blocking later by removing continue-on-error and
-      # passing --strict once the tracked advisories are fixed or re-waived.
-      - run: node scripts/check-deps.mjs
-        continue-on-error: true
+      # Supply-chain audit gate against the official npm registry. 0.6.0: the
+      # previously unwaived high advisories (ws, unzipper) are fixed via
+      # pnpm.overrides, so this is blocking with --strict. Whitelisted
+      # image-size/uuid advisories remain tracked with a review date.
+      - run: node scripts/check-deps.mjs --strict
 
   windows-smoke:
     # 0.2.3 Wave 4a: the product is Windows-first (README/QUICKSTART) but CI

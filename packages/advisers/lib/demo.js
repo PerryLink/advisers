@@ -232,6 +232,7 @@ export async function runDemo(options = {}) {
   const ports = options.ports ?? {}
   const runCommand = typeof ports.runCommand === 'function' ? ports.runCommand : defaultRunCommand()
   const clean = options.clean === true
+  const quick = options.quick === true
   const warnings = []
   const steps = []
 
@@ -300,7 +301,8 @@ export async function runDemo(options = {}) {
       checks: ['templateVersion=' + quote.templateVersion, 'quoteNo=' + quote.quoteNo, 'dataSha256=' + quote.dataSha256, 'total=' + (quote.totals?.total ?? '?'), 'verify.structure.ok=true'],
     })
 
-    // 3 提案 -------------------------------------------------------------
+    // 3 提案（--quick 跳过）-----------------------------------------------
+    if (!quick) {
     const proposalRun = await runCli(['template', 'proposal', join(homeDir, 'data/proposal.json'), join(outDir, 'proposal.docx'), '--record-delivery', '--matter', matter.id, '--json'], 'template proposal')
     const proposal = parseJson(proposalRun.stdout, 'template proposal')
     if (proposal?.ok !== true || proposal?.verify?.structure?.ok !== true) throw new DemoError('E_DEMO_STEP', '提案 docx 结构校验失败')
@@ -311,8 +313,10 @@ export async function runDemo(options = {}) {
       sha256: sha256File(join(outDir, 'proposal.docx')),
       checks: ['templateVersion=' + proposal.templateVersion, 'dataSha256=' + proposal.dataSha256, 'verify.structure.ok=true'],
     })
+    }
 
     // 4 通知（legacy 模板无 --json，用 verify 校验结构） -----------------
+    if (!quick) {
     await runCli(['template', 'notice', join(homeDir, 'data/notice.json'), join(outDir, 'notice.docx')], 'template notice')
     if (!existsSync(join(outDir, 'notice.docx'))) throw new DemoError('E_DEMO_STEP', '通知 docx 未生成')
     const noticeVerifyRun = await runCli(['verify', join(outDir, 'notice.docx'), '--json'], 'verify notice')
@@ -325,6 +329,7 @@ export async function runDemo(options = {}) {
       sha256: sha256File(join(outDir, 'notice.docx')),
       checks: ['verify.ok=true'],
     })
+    }
 
     // 5 回执包 -----------------------------------------------------------
     const receiptRun = await runCli(['deliveries', '--receipt', '--client', client.id, '--out', join(outDir, 'receipt'), '--json'], 'deliveries receipt')
@@ -342,7 +347,8 @@ export async function runDemo(options = {}) {
       checks: ['scope=subject', 'subject=' + receipt.subject.id, 'manifestDigest=' + receipt.manifestDigest],
     })
 
-    // 6 回款 -------------------------------------------------------------
+    // 6 回款（--quick 跳过）-----------------------------------------------
+    if (!quick) {
     const receivable = demoReceivable(now)
     const receivableRun = await runCli(['receivable', 'add', client.id, receivable.label, '--amount', receivable.amount, '--due', receivable.due, '--json'], 'receivable add')
     const receivableJson = parseJson(receivableRun.stdout, 'receivable add').receivable
@@ -352,8 +358,10 @@ export async function runDemo(options = {}) {
       command: 'advisers receivable add <client> "首款 30%" --amount ' + receivable.amount + ' --due ' + receivable.due + ' --json',
       checks: ['receivable=' + receivableJson.id, 'commitment=' + receivableJson.commitmentId, 'amount=' + receivable.amount + ' ' + receivable.currency, 'due=' + receivable.due],
     })
+    }
 
     // 7 提醒 .ics（due 由 demoReceivable 动态落在 7 天提醒窗口内） ---------
+    if (!quick) {
     const icsPath = join(outDir, 'demo.ics')
     await runCli(['remind', '--ics', icsPath], 'remind --ics')
     const ics = existsSync(icsPath) ? readFileSync(icsPath, 'utf8') : ''
@@ -367,6 +375,7 @@ export async function runDemo(options = {}) {
       sha256: sha256File(icsPath),
       checks: ['events=' + (ics.match(/BEGIN:VEVENT/g) ?? []).length, 'timezone=Asia/Shanghai', 'valarm=true'],
     })
+    }
 
     // 8 离线回执校验 -----------------------------------------------------
     const verifyRun = await runCli(['evidence', 'verify', join(outDir, 'receipt'), '--json'], 'evidence verify')

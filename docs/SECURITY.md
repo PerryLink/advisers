@@ -10,60 +10,27 @@ versions, how a release is built and published, what provenance exists today,
 and how to verify what you install. It describes the current state; "not yet
 implemented" is written as such.
 
-Status: 2026-12-15, covering the **0.5.3 line** (the repository is lockstep at package
-version `0.5.3`). **0.5.3 was published on 2026-12-15**: npm `latest` = `0.5.3` and
-`next` still points at `0.5.1`. 0.5.3 is a release-metadata/documentation patch on
-0.5.2 (current-version package READMEs, the full `dsh-advisers` six-tool description,
-`@deepseek-ai/dsh-tools` as a peer/dev-only dependency of `dsh-advisers`, no misleading
-cordis metadata, truthful `next` documentation); no schema, CLI, contract, legal or
-network change; MCP 8 tools / 5 resources and DSH 6 tools unchanged. `0.5.2`
-(2026-12-13) was a safety-claim patch on 0.5.1: it wires the fail-closed
-managed safety backup announced in 0.5.0 into `purge`, `kb purge`, `mail purge` and
-`client merge` (a checkpoint/WAL check and a tagged managed backup before the first
-write; any backup failure exits non-zero and leaves the ledger untouched) and makes a
-successful real `sync pull --json` machine-readable. **No schema change (stays v23), no
-new network path and no new runtime dependency**; MCP stays 8 tools / 5 resources and
-DSH 6 tools. 0.5.1 (2026-11-24) was a follow-up patch on the 0.5.0 tree: **one** database
-schema jump (v22 -> v23: facts claim/evidence columns, mail thread columns,
-`waiting_replies`, handoff tables), read-only `mail followup` (local header evidence;
-no send, no network, no MCP/DSH/receipt surface), bundle drill/`--expect-dataDigest`/
-in-bundle `FORMAT.md`, `context_pack.create` audit + host-side `advisers_pack_verify`
-dispatch, and release-level quality evidence. 0.5.0 was the
-"portable, disclosable, verifiable" release (portable home bundle v1, context pack v1 +
-offline verify, additive MCP/DSH read disclosure, sync snapshot v2 with
-`sync.state.json`/conflict precheck, setup/demo/help onboarding, a managed backup before
-`import --replace` (the announced purge/merge wiring landed only in 0.5.2) and the
-report-v2 quality gate) with no schema change, no new network path and no
-new runtime dependency; 0.4.3 was a patch on the 0.4.2
-tree (Chinese relative `--due`, local-rule capture plus the read-only inbox,
-explicit-null `doctor --report` / `privacy --prove --brief` / `profile`, the enhanced
-`remind --ics` export with a per-commitment notification cooldown, quote/proposal
-schema v2 payment channels, receivable CSV export, the restore drill, the global
-`--help` short-circuit and the `mail sync --watch` JSON/exit contract); 0.4.2 added
-manual fact entry, the read-only IMAP probe, foreground mail watch, the
-`sync pull --dry-run` preview, the backup-age hint, subcommand `--help` consistency and
-the local mail-extraction gold gate; 0.4.1 added the KB/mail review links, reminder quiet
-hours/dedupe/`--force-notify`, the expanded deterministic eval groups and the
-documented-additive CLI contracts; the 0.4.0 feature surface is unchanged: the local
-knowledge base with **schema v22**, IMAP mail entry, interactive shell, policy/evidence 2.0
-subset, receivables/payments, MCP modern dual-era, Windows CI + portable ZIP. 0.4.0 was
-published from `refs/tags/v0.4.0`, 0.4.1 from `refs/tags/v0.4.1`, 0.4.2 from
-`refs/tags/v0.4.2`, 0.4.3 from `refs/tags/v0.4.3`, 0.5.0 from `refs/tags/v0.5.0` and 0.5.1 from
-`refs/tags/v0.5.1`, all through CI Trusted Publishing with SLSA provenance.
-**Schema v23 is a one-way migration**: a 0.5.0 binary opening a v23 database fails with
-`E_SCHEMA_NEWER` (and a 0.3.2 binary opening a v22 one does too); going back means
-restoring the pre-migration copy (`state.db.before-migrate-v22-*`).
-`0.4.3`/`0.4.2`/`0.4.1`/`0.4.0`/`0.3.2`/`0.3.1`/`0.3.0` are superseded and remain
-installable by pinning; 0.3.0's published tarballs shipped release-candidate READMEs and
-its release surface could not be repaired in place (an npm tarball cannot be replaced, and
-`npm unpublish` requires the account owner's 2FA).
-0.2.4 was tagged but never published and the 0.3.0 line supersedes it (see sections 3–4).
-The legal texts are **TOS/PRIVACY/DISCLAIMER/SAFETY v2026.11.4 (2026-11-21)**, which
-cover the 0.4 data planes (mail bodies/credentials, KB text, receivables, shell,
-model-egress consent) — v2026.11.3 consent is not valid for v2026.11.4. Neither 0.5.0
-nor 0.5.1 revises the legal texts; the 0.5.1 mail-thread headers and
-`waiting_replies` rows are local email-metadata state with no new egress path, and a
-v2026.11.5 text revision remains a separate decision (D10b).
+Status: 2026-12-15, covering the **0.6.0 line** (the repository is lockstep at package
+version `0.6.0`). 0.6.0 adds local handoff objects, write-once delivery
+acceptance, CSV migration, disclosure listing, an offline browser receipt verifier
+and opt-in encrypted portable bundles. **No schema change (stays v23), no new
+network path and no new runtime dependency**; MCP stays 8 tools / 5 resources and
+DSH 6 tools. Security-relevant changes: `kb purge`/`mail purge` reject the
+conflicting `--dry-run --yes` pair; `mail account rm --purge-messages` now takes
+the fail-closed managed safety backup; `check-deps --strict` is blocking in CI and
+the publish gate; the two unwaived high advisories are fixed with root
+`pnpm.overrides` (`ws@8.23.0`, `unzipper@0.12.5`), while the whitelisted
+image-size/uuid advisories keep their review date. Delivery acceptance is an
+operator record (not an e-signature); a handoff claim is a read receipt (not
+execution authority); `verify.html` is offline-only (CSP `default-src 'none'`);
+encrypted bundles keep manifest metadata/file names in plaintext and read the
+passphrase only from `ADVISERS_BUNDLE_PASSPHRASE`. Owner decisions D1/D8/D10b/
+D2/D9/D13 and the npm `next`/deprecation actions remain open and are not claimed.
+0.5.3 (2026-12-15) was a metadata/documentation patch on 0.5.2; 0.5.2 wired the
+fail-closed managed safety backup and `sync pull --json`; 0.5.1 (2026-11-24) was
+the schema v22 -> v23 jump plus read-only `mail followup`, bundle drill/
+`--expect-dataDigest`/`FORMAT.md`, `context_pack.create` audit and release
+quality evidence.
 
 ## 1. Reporting a vulnerability
 

@@ -1,23 +1,21 @@
 # Software Bill of Materials (SBOM)
 
-> Status: **0.5.3** was published on 2026-12-15 as the current release (npm `latest`;
-> `next` still points at `0.5.1`); it is a release-metadata/documentation patch on
-> 0.5.2 whose local database schema remains **v23** (one
-> `fact-claim-fields-and-handoffs` migration). `0.5.2` was a safety-claim patch on
-> 0.5.1. The workspace version is whatever
-> `packages/advisers/package.json` records. This page documents a release-gate artifact,
-> not a claim that the build is reproducible — it describes the dependency set and says
-> nothing about the database schema. Provenance status lives in
-> [SECURITY.md](SECURITY.md). The 0.5.3 GitHub Release carries the generated CycloneDX
-> SBOM (`sbom.cdx.json`), a `SHA256SUMS` file for the six tarballs and the release
-> quality report; the post-publish
-> `node scripts/verify-release.mjs --version 0.5.3 --tag latest --sbom artifacts/sbom.cdx.json --require-sbom`
-> check verifies the SBOM. 0.5.3 adds no runtime dependency; it removes the `dsh-advisers`
-> runtime dependency on `@deepseek-ai/dsh-tools` (a host-provided peer kept as a dev
-> dependency), so the published component set is otherwise unchanged from 0.5.2. Each
-> release records its own `verify-release` check count instead of inheriting an older
-> figure; the 0.3.0 run passed 222 checks (historical record:
-> <https://github.com/PerryLink/advisers/releases/tag/v0.3.0>).
+> Status: **0.6.0** is the current release (npm `latest`; `next` still
+> points at `0.5.1`). 0.6.0 adds local handoff/delivery-acceptance/CSV/
+> disclosures features and opt-in encrypted bundles with **no new runtime
+> dependency**; the root `pnpm.overrides` pin `ws@8.23.0` and
+> `unzipper@0.12.5`. The SBOM metadata root component now records the product
+> version (`advisers-workspace@0.6.0`) instead of the private workspace
+> checkpoint version; the database schema remains **v23**. 0.5.3 was a
+> release-metadata patch on 0.5.2, which added the fail-closed safety backup and
+> `sync pull --json`. Provenance status lives in [SECURITY.md](SECURITY.md). The
+> GitHub Release carries the generated CycloneDX SBOM (`sbom.cdx.json`), a
+> `SHA256SUMS` file for the six tarballs and the release quality report; the
+> post-publish
+> `node scripts/verify-release.mjs --version 0.6.0 --tag latest --sbom artifacts/sbom.cdx.json --require-sbom`
+> check verifies the SBOM. Each release records its own `verify-release` check
+> count instead of inheriting an older figure; 0.3.0 passed 222 checks (historical
+> record: <https://github.com/PerryLink/advisers/releases/tag/v0.3.0>).
 
 Advisers publishes a CycloneDX SBOM for its dependency set. The document is
 generated from `pnpm-lock.yaml` by the package manager's built-in `pnpm sbom`

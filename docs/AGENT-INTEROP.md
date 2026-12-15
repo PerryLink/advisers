@@ -1,6 +1,6 @@
 # Agent interop — calling Advisers from another agent host
 
-Status: **0.5.3, published 2026-12-15.** Distribution stance (plan 125 §C8):
+Status: **0.6.0.** Distribution stance (plan 125 §C8):
 Advisers is **called by hosts** — it is a local ledger/verification backend, not an
 agent, not a connector platform and not a plugin marketplace. This page lists the
 supported channels, one config per host, and the read-only boundary every host gets.
@@ -47,17 +47,34 @@ ledger through the read-only facade.
 resolved at read time; `pending` means no local pointer resolved; `historical`
 means the row is closed/superseded/expired; `derived` is a projection (clients).
 
+### Print a host config (0.6.0)
+
+```sh
+advisers mcp print-config --host claude-code|cursor|codex|goose|openclaw \
+  [--bin <path>] [--json]
+```
+
+Prints a copy-paste config snippet (JSON for Claude Code/Cursor/OpenClaw, TOML
+for Codex, YAML for Goose) without writing a file, reading `~/.advisers`, or
+opening a connection; it is TOS/consent-exempt like `--help`. The snippets match
+the config guidance on this page and are **configuration-level guidance, not a
+real-host verification** — the host status column below still applies. `--bin`
+overrides the command path for installs where `advisers` is not on `PATH`;
+`--json` returns `{ok,command,host,format,config}` where `config` is the exact
+snippet string. MCP itself remains 8 tools / 5 resources and has no handoff or
+CSV migration tools.
+
 ## 1. Host matrix
 
-| Host | Channel | Local stdio? | 0.5.1 status |
+| Host | Channel | Local stdio? | 0.6.0 status |
 |---|---|---|---|
 | Claude Code | MCP stdio; modern 2026-07-28 or legacy auto-negotiated | yes | config documented and exercised by the CLI tests |
-| Claude Cowork (Claude desktop) | plugin / local connector inside Claude | connector must run on the user's machine | **not shipped**: no Claude plugin bundle in 0.5.1; use Claude Code or the CLI on the same machine |
-| OpenAI Codex | MCP stdio (Codex CLI/desktop MCP config) | yes | config guidance only; **not verified in 0.5.1** |
+| Claude Cowork (Claude desktop) | plugin / local connector inside Claude | connector must run on the user's machine | **not shipped**: no Claude plugin bundle in 0.6.0; use Claude Code or the CLI on the same machine |
+| OpenAI Codex | MCP stdio (Codex CLI/desktop MCP config) | yes | config guidance only; **not verified in 0.6.0**; `mcp print-config --host codex` prints the TOML |
 | Cursor | MCP stdio (`.cursor/mcp.json`) | yes | config documented; Cursor uses legacy negotiation (falls back from modern) |
-| Goose | MCP stdio extension (`config.yaml` `extensions`) | yes | config guidance only; **not verified in 0.5.1** |
-| OpenClaw | MCP client (`mcp.servers`, stdio) | yes | config guidance only; **not verified in 0.5.1**, no ClawHub skill shipped |
-| DSH (DeepSeek Harness) | first-party bundle `dsh-advisers` (six tools, not MCP) | n/a | ships with the 0.5.1 packages; `audited:false` |
+| Goose | MCP stdio extension (`config.yaml` `extensions`) | yes | config guidance only; **not verified in 0.6.0** |
+| OpenClaw | MCP client (`mcp.servers`, stdio) | yes | config guidance only; **not verified in 0.6.0**, no ClawHub skill shipped |
+| DSH (DeepSeek Harness) | first-party bundle `dsh-advisers` (six tools, not MCP) | n/a | ships with the 0.6.0 packages; `audited:false` |
 
 Not supported (do not claim): ChatGPT/Claude.ai **cloud** MCP directories require a
 remote URL/service; Advisers is local stdio and makes no service. Copilot Studio,

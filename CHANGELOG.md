@@ -2,6 +2,102 @@
 
 > Workspace compatibility note (not a release): verified against DeepSeek Harness `0.3.0-rc.1` on 2026-12-12; `devDependencies` and peer ranges are aligned to that release. The section below is the current published release.
 
+## 0.6.0 (2026-12-15)
+
+"Local continuation, delivery acceptance and verified portability": 0.6.0 is a
+local-first feature and safety release on 0.5.3. No schema change (still **v23**),
+no new runtime network path, no new runtime dependency; MCP stays **8 tools / 5
+resources**, DSH stays **6 tools**, and legal texts stay **v2026.11.4**. Handoff,
+CSV import and delivery acceptance are CLI/local-library surfaces only; no
+MCP/DSH tools or remote service were added.
+
+Status: **published 2026-12-15** — the tag/publish/evidence record is in
+[docs/RELEASING.md](docs/RELEASING.md) §14. npm `next`/deprecations and owner
+decisions below are not changed by this release.
+
+### Safety and release hygiene
+
+- **`kb purge` / `mail purge` flag conflict fixed**: passing `--dry-run --yes`
+  together now fails with `E_USAGE` before any deletion; `mail purge` also now
+  passes its effective dry-run flag through to the library. A `--dry-run` without
+  `--yes` still deletes nothing.
+- **`mail account rm --purge-messages` takes a fail-closed managed safety backup**
+  (tag `pre-mail-account-rm`) before deleting messages; a backup failure exits
+  non-zero and leaves mail rows untouched. The flag is documented in usage.
+- **Dependency advisories fixed**: `pnpm.overrides` pins `ws@8.23.0` and
+  `unzipper@0.12.5` (the two unwaived high advisories were `ws@8.22.2` and
+  `unzipper@0.10.14`). `check-deps` is now blocking (`--strict`) in CI and the
+  publish gate; the tracked image-size/uuid whitelist entries keep their review
+  date. Office/Excel and link-feishu regression tests pass with the overrides.
+- **Branding and release metadata**: CLI banner, package descriptions/keywords,
+  package READMEs and GitHub About/topics now describe a local-first verifiable
+  delivery & commitment layer (no "staff of AI advisers"/secretary positioning).
+  The SBOM root component now tracks the published product version instead of the
+  private 0.0.3 workspace version. GitHub releases `v0.0.1`–`v0.0.3` are marked
+  prerelease (workspace checkpoints, no artifacts). 0.5.3's GitHub Release,
+  portable ZIP and SHA256SUMS were completed and recorded in RELEASING §13.
+- **README legal notices compacted** above the first screen; the full licence and
+  safety statements remain in the linked docs and the License/Security sections.
+
+### New local features
+
+- **`advisers handoff create|ls|show|claim|cancel`** — schema-v23 handoff/continuation
+  objects with seven sections, inherited secrecy, 5m–7d expiry (default 24h),
+  local clearance filtering, one-time claim receipts with optional
+  `--request-id` dedupe, and audit actions `handoff.create/claim/cancel/expire`.
+  A claim is a **read receipt, not permission to act**:
+  `confersExecutionAuthority:false` is on every result. No MCP/DSH surface.
+- **`advisers deliveries accept`** — records operator-entered acceptance in the
+  reserved v23 delivery columns (`accepted_at/by/method/evidence_ref`) with one
+  `delivery.accept` audit row in the same transaction; write-once; never an
+  electronic signature, notarization, trusted timestamp or proof of receipt.
+- **Receipt packs get `verify.html`** — a zero-install offline browser verifier
+  (pure inline SHA-256, CSP `default-src 'none'`, no network/external links) for
+  the whole pack folder; declared by additive `manifest.verifier` and covered by
+  SHA256SUMS. Old v1/v2 packs without it still verify; packs containing it without
+  `manifest.verifier` are rejected. `fileCount` now counts it.
+- **Opt-in encrypted portable bundles** — `export --bundle <dir> --encrypted` and
+  `import --bundle` use `ADVISERS_BUNDLE_PASSPHRASE` (min 8 chars, never stored):
+  AES-256-GCM/scrypt payload envelope, outer manifest metadata still plaintext,
+  missing/wrong passphrase `E_BUNDLE_PASSPHRASE`, tampering `E_BUNDLE_TAMPERED`,
+  fail closed with zero writes. Plaintext bundle v1 remains the default.
+- **`advisers csv import <dir>`** — strict UTF-8/RFC-4180 CSV migration for
+  clients, projects, commitments and receivables with optional input files,
+  dry-run zero-write validation, natural-key conflict policies
+  (`skip|error|update`), single-transaction apply and one counts-only
+  `import.csv` audit row. Payments/historical status are not imported.
+- **`advisers disclosures ls`** — read-only disclosure issuance view parsed from
+  `context_pack.create` audit rows (newest first; limit/--all; subject filter;
+  malformed reasons counted as skipped/warned). It does not inspect pack
+  directories and adds no MCP tool.
+- **Host/onboarding**: `advisers mcp print-config --host claude-code|cursor|codex|goose|openclaw`
+  prints copy-paste MCP config (no file/HOME/network; TOS-exempt); `advisers demo --quick`
+  runs the short client→quote→receipt→verify story and `setup` uses it by default
+  (full demo remains `advisers demo`). About 27 high-frequency error codes now
+  receive a Chinese fallback hint when the error carries none (explicit hints are
+  preserved), and [docs/QUICKSTART-zh.md](docs/QUICKSTART-zh.md) is the Chinese
+  quickstart.
+- **Contracts/docs**: 24 additive 0.6.0 error codes (handoff 6, delivery acceptance
+  2, CSV 16), generated ERROR-CODES/registry updates, and docs for
+  [HANDOFF.md](docs/HANDOFF.md), [CSV-MIGRATION.md](docs/CSV-MIGRATION.md),
+  [PORTABILITY.md](docs/PORTABILITY.md), [DELIVERY-RECEIPT.md](docs/DELIVERY-RECEIPT.md),
+  [CLI-JSON.md](docs/CLI-JSON.md) and [AGENT-INTEROP.md](docs/AGENT-INTEROP.md).
+
+### Owner decisions / not shipped (unchanged or blocked)
+
+- **D1 pricing / D8 commercial licensing** and **D10b legal texts v2026.11.5**:
+  owner decisions; no prices, legal text or commercial terms were invented.
+- **D2 humanGold** remains null; **D9 MCP write/handoff claim** remains denied (no
+  MCP claim tool added); **D13 encrypted-handoff boundary** — encrypted bundles are
+  implemented as transport encryption with plaintext outer metadata, not as an
+  at-rest handoff/secret-matter encryption claim.
+- **npm `next` dist-tag and deprecating old versions** require an npm credential
+  that currently returns 401; publishing itself goes through GitHub OIDC. This is
+  an owner/credential action and is not claimed done. See
+  [docs/OWNER-DECISIONS.md](docs/OWNER-DECISIONS.md) for the index.
+- No cloud SaaS, automatic sending, CRM, invoicing, e-signature service, legal
+  advice, MCP/DSH tool expansion, or automatic AIGC labelling.
+
 ## 0.5.3 (2026-12-15)
 
 "Release-metadata and channel-documentation patch": the 0.5.2 tarballs shipped

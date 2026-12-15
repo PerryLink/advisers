@@ -1,5 +1,8 @@
 packages:
   - 'packages/*'
+overrides:
+  ws: 8.23.0
+  unzipper: 0.12.5
 minimumReleaseAgeExclude:
   - advisers-core@0.0.1 || 0.0.2 || 0.1.0-preview.1
   - mailparser@3.14.3

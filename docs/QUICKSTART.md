@@ -1,62 +1,24 @@
 # Quickstart (Windows + PowerShell)
 
-> Current status: **`0.5.3` was published on 2026-12-15** and is the npm `latest`
-> (`next` still points at `0.5.1`; moving that dist-tag needs owner credentials).
-> The repository is lockstep at package version `0.5.3`.
-> `0.5.3` is a release-metadata/documentation patch on 0.5.2: the published tarballs
-> carry current-version package READMEs, the full `dsh-advisers` six-tool description
-> and `@deepseek-ai/dsh-tools` as a peer/dev-only dependency (not a runtime dependency);
-> misleading cordis metadata is gone and the docs state that `next` is still 0.5.1. The
-> CLI, schema (v23), contracts and legal texts are unchanged from 0.5.2; no new network
-> path or runtime dependency; MCP 8/5 and DSH 6 unchanged. `0.5.2` (2026-12-13) was a
-> safety-claim patch on 0.5.1: it wires the fail-closed managed backup
-> announced in 0.5.0 into `purge`/`kb purge`/`mail purge`/`client merge` (a backup
-> failure aborts with the existing `E_BACKUP_*` code and leaves the ledger untouched)
-> and makes a real `sync pull --json` machine-readable; no schema change (stays v23).
-> `0.5.1` (2026-11-24) was a follow-up patch on the 0.5.0 tree: **one** database schema jump
-> (**v22 -> v23**: facts claim/evidence columns, mail thread columns, `waiting_replies`
-> and the handoff tables), read-only **mail follow-up** (`mail followup
-> add|ls|check|show|dismiss|mark-replied`, header-only, no send/network/MCP), a
-> **verifiable exit drill** (`scripts/bundle-drill.mjs`) with one-command acceptance
-> (`import --bundle --verify --expect-dataDigest <hex>`) and an in-bundle `FORMAT.md`,
-> **context-pack issuance audit** (`context_pack.create`) plus host-side MCP
-> `advisers_pack_verify` format dispatch, and **release-level quality evidence**
-> ([docs/QUALITY.md](QUALITY.md), `check-release --eval-evidence`). No new network
-> path and no new runtime dependency; MCP stays 8 tools / 5 resources and DSH 6 tools.
-> `0.5.0` was the "portable, disclosable, verifiable" release: portable home
-> **bundle v1**, the offline-verifiable **context pack v1**, additive **MCP/DSH
-> disclosure**, **sync snapshot v2** with `sync.state.json` and conflict precheck,
-> `setup`/`demo`/`help <topic>` onboarding, a fail-closed managed backup before
-> `import --replace` (the purge/merge wiring announced here landed only in 0.5.2) and
-> the report-v2 quality gate.
-> The 0.4.0 feature surface is unchanged: the local knowledge base (KB), TLS-only
-> read-only IMAP mail entry (`mail ...`), the interactive shell, proactive
-> urgent-first briefs, the policy/evidence 2.0 subset (separate model-egress
-> consent), receivables/payments plus client status packs, MCP modern dual-era,
-> Windows CI plus an offline portable ZIP, and the **v2026.11.4 (2026-11-21)** legal
-> revision (v2026.11.5 is a separate legal decision and not part of 0.5.1). Defaults
-> stay local: no new command requires a model call, there is no background daemon,
-> and `mail sync` is the one explicit network path (TLS-only, read-only, user-invoked).
-> **Schema v23 is a one-way migration**: the first command that opens a v22 ledger
-> writes a `state.db.before-migrate-v22-*` backup and upgrades; a 0.5.0 binary opening
-> a v23 database fails with `E_SCHEMA_NEWER`, so going back means restoring that
-> backup (or `export --bundle` before upgrading). Old mail rows are not retrofitted
-> and are reported `unknown` by `mail followup`. `0.5.0`, `0.4.3`, `0.4.2`, `0.4.1`,
-> `0.4.0`, `0.3.2`, `0.3.1` and `0.3.0` remain installable by pinning but are
-> superseded. The earlier `0.2.4` was an **unpublished release candidate** superseded
-> by the 0.3.0 line (its `v0.2.4` tag points at an older commit, there is no 0.2.4
-> tarball on npm, so do not try to install it). Stable-channel install:
-> `npm i -g --registry=https://registry.npmjs.org advisers@latest advisers-office@latest`.
-> Release notes: <https://github.com/PerryLink/advisers/releases/tag/v0.5.1> (the
-> release carries the CycloneDX SBOM, `SHA256SUMS` and the release-quality report;
-> the Windows portable ZIP and its `SHA256SUMS-0.5.1-portable.txt` are the offline
-> channel and are attached by the release operator — verify the ZIP hash/attestation
-> before use, see [docs/WINDOWS.md](WINDOWS.md) §3.4). The `0.5.1` tarballs are
-> published from GitHub Actions OIDC/Trusted Publishing with SLSA provenance; from a
-> checkout (after `corepack pnpm run sbom`),
-> `node scripts/verify-release.mjs --version 0.5.1 --tag latest --sbom artifacts/sbom.cdx.json --require-sbom`
-> verifies the registry release (that gate covers the npm tarballs, not the portable
-> ZIP). The checkout sections below remain the development path.
+> Current status: **`0.6.0` (2026-12-15) is the npm `latest`** (`next` still
+> points at `0.5.1`; moving it/deprecating old versions are owner-credential actions).
+> The repository is lockstep at `0.6.0`; **no schema change** (still v23), no new
+> network path, no new runtime dependency; MCP 8/5, DSH 6, legal texts v2026.11.4.
+> 0.6.0 adds handoff, delivery acceptance, CSV migration, disclosure listing,
+> offline receipt `verify.html`, opt-in encrypted bundles, `mcp print-config` and
+> `demo --quick` (used by `setup`). Safety: `kb purge`/`mail purge` reject
+> `--dry-run --yes`, `mail account rm --purge-messages` takes a fail-closed
+> backup, and `check-deps --strict` blocks CI/publish after `ws`/`unzipper`
+> overrides. Owner decisions D1/D8/D10b/D2/D9/D13 are not claimed done. Schema v23
+> (0.5.1) is a one-way migration; 0.5.x remains installable but is superseded.
+> Stable-channel install: `npm i -g --registry=https://registry.npmjs.org advisers@latest advisers-office@latest`.
+> Release notes: <https://github.com/PerryLink/advisers/releases/tag/v0.6.0>.
+> Verify from a checkout after `corepack pnpm run sbom`:
+> `node scripts/verify-release.mjs --version 0.6.0 --tag latest --sbom artifacts/sbom.cdx.json --require-sbom`.
+> The Windows portable ZIP and its `SHA256SUMS` are attached to the GitHub Release.
+> Earlier release notes (<https://github.com/PerryLink/advisers/releases/tag/v0.5.1>)
+> remain the record for the 0.5 line. The checkout sections below remain the
+> development path.
 
 > **Before you start** — read the [Terms of Service](TOS.md) (v2026.11.4,
 > effective 2026-11-21), [Disclaimer](DISCLAIMER.md), [Safety & content review](SAFETY.md),
@@ -159,50 +121,43 @@ node $A memory candidates
 node $A chat "做一份 Q4 汇报 PPT，放到 out\q4.pptx"
 ```
 
-## B. Installed CLI (stable channel = 0.5.3, published 2026-12-15)
+## B. Installed CLI (stable channel = 0.6.0, published 2026-12-15)
 
 ```powershell
-# Stable channel: npm @latest resolves to 0.5.3 (published 2026-12-15).
+# Stable channel: npm @latest resolves to 0.6.0.
 npm i -g --registry=https://registry.npmjs.org advisers@latest advisers-office@latest
-# Pre-release channel: `next` still resolves to 0.5.1 (owner credential action).
-# Pin the current release instead:
-# npm i -g --registry=https://registry.npmjs.org advisers@0.5.3 advisers-office@0.5.3
-advisers --version    # expect 0.5.3
+# `next` still resolves to 0.5.1 (owner credential action); pin instead if needed:
+# npm i -g --registry=https://registry.npmjs.org advisers@0.6.0 advisers-office@0.6.0
+advisers --version    # expect 0.6.0
+advisers setup --yes --accept-tos   # quick demo; add --no-demo to skip
 advisers status
-advisers soul init
-advisers template weekly weekly.json out\weekly.docx
-advisers verify out\weekly.docx
+advisers handoff create --summary "接续摘要" --open "待办" --json
 ```
 
-### Upgrade (schema v22 -> v23 from 0.5.0; v21 -> v22 from the 0.4 line)
+### Upgrade (no schema change in 0.6.0; schema v23 came from 0.5.1)
 
 ```powershell
 npm i -g --registry=https://registry.npmjs.org advisers@latest advisers-office@latest
-advisers --version            # expect 0.5.1
-advisers doctor               # first ledger open migrates after a verified pre-migration backup
-advisers doctor --check-db    # full DB / FTS / WAL checks on the migrated database
+advisers --version            # expect 0.6.0
+advisers doctor               # first ledger open migrates an older schema if needed
+advisers doctor --check-db    # full DB / FTS / WAL checks
 ```
 
-0.5.1 upgrades a 0.5.0/v22 ledger to **v23** in one transaction on the first command
-that opens it (you do not run a migration command). It adds the facts claim/evidence
-columns, mail thread columns, `waiting_replies`, the handoff tables and five nullable
-reserved 0.6 acceptance/payment-proof columns, and writes a
-pre-migration copy (`%ADVISERS_HOME%\state.db.before-migrate-v22-<ms>`) that is verified
-before upgrading. The 0.4-line v21 -> v22 step is applied first when needed, one step at
-a time. **Downgrade is not supported**: a 0.5.0 binary opening a v23 database fails with
-`E_SCHEMA_NEWER`. Going back means restoring that pre-migration copy
-(`advisers restore <backup> --dry-run` then `--yes`), or `advisers export --bundle <dir>`
-before upgrading and `import --bundle --verify` into a fresh home on the old version.
-Mail rows synced before the upgrade keep no thread headers and `mail followup` reports
-them `unknown`; they are not back-filled.
+0.6.0 makes **no** database schema change from 0.5.3/v23. If you are upgrading from
+0.5.0/v22, the 0.5.1 migration adds the facts claim/evidence columns, mail thread
+columns, `waiting_replies`, handoff tables and reserved acceptance columns, and
+writes a verified pre-migration copy (`state.db.before-migrate-v22-<ms>`). The
+0.4-line v21 -> v22 step is applied first when needed, one step at a time.
+**Downgrade is not supported**: a 0.5.0 binary opening a v23 database fails with
+`E_SCHEMA_NEWER`; restore the pre-migration copy or use a bundle. 0.6.0 receipt
+packs contain `verify.html` and should be verified with 0.6.0+; older v1/v2 packs
+without it still verify in 0.6.0. Plaintext 0.6.0 bundles remain readable by
+0.5.3-era CLIs if they do not use the new encrypted layout; encrypted bundles need
+0.6.0+ and the passphrase.
 
-> `0.2.4` never reached npm and must not be presented as installable. `0.5.0`/`0.4.3`/
-> `0.3.2`/`0.3.1`/`0.3.0` are superseded by `0.5.1` and remain installable by pinning.
-> The 0.5.1 release notes (<https://github.com/PerryLink/advisers/releases/tag/v0.5.1>)
-> and `scripts/verify-release.mjs` are the provenance record.
+> `0.2.4` never reached npm and must not be presented as installable. `0.5.3` and
+> earlier releases are superseded and remain installable by pinning.
 
-If `advisers-office` is missing, install it explicitly (`advisers-office@latest`, or
-`@next` before promotion); the CLI does not pull it automatically.
 
 ## C. Troubleshooting
 
@@ -304,7 +259,7 @@ The client only sends `LOGIN`, `EXAMINE`, `UID SEARCH`, `UID FETCH
 Use an app password, not your primary password. Environment variables are
 read per process and are not logged.
 
-## J. Encrypted handoff
+## J. Encrypted whole-home export (not the handoff CLI)
 
 ```powershell
 $env:ADVISERS_EXPORT_PASSPHRASE = "at least 8 chars"
@@ -313,7 +268,10 @@ node $A import handoff.enc.json --replace
 ```
 
 AES-256-GCM + scrypt; passphrase is not stored. See `docs/ENCRYPTED-HANDOFF.md`.
-This is an encrypted handoff/backup, **not** automatic at-rest database encryption.
+This is an encrypted whole-home export/backup, **not** automatic at-rest database
+encryption and not the 0.6.0 `advisers handoff` CLI (see [HANDOFF.md](HANDOFF.md)).
+For an encrypted portable directory use
+`ADVISERS_BUNDLE_PASSPHRASE='at least 8 chars' advisers export --bundle <dir> --encrypted`.
 
 
 ## K. Local OCR (optional, no cloud)
@@ -587,3 +545,45 @@ directory; `node scripts/check-eval-report.mjs --release` and
 `node scripts/check-release.mjs --eval-evidence` are part of the pre-tag checklist, and
 the report ships as a release asset/CI artifact. Human gold is still `null`; see
 [docs/QUALITY.md](QUALITY.md) for commands, metrics, `n` and unknowns.
+
+## R. 0.6.0 additions: handoff, acceptance, CSV, disclosures, encrypted bundles, verify.html
+
+```powershell
+# Handoff (schema v23; claim is a read receipt, not execution authority)
+node $A handoff create --summary "接续摘要" --completed "已完成" --open "待办" --next "下一步" --json
+node $A handoff ls --json
+node $A handoff show <hd_id> --json
+node $A handoff claim <hd_id> --claimant "下一位" --request-id req-1 --json
+node $A handoff cancel <hd_id> --json
+
+# Delivery acceptance (operator record, not an e-signature; write-once)
+node $A deliveries accept <delivery-id> --by "王工" --method email --evidence-ref "<reply@example.com>" --json
+
+# CSV migration (dry-run zero-write; real import is one transaction + one audit row)
+node $A csv import .\csv --dry-run --json
+node $A csv import .\csv --conflict skip --json
+
+# Disclosures issued (read-only audit view; does not inspect pack directories)
+node $A disclosures ls --json
+
+# Encrypted portable bundle (passphrase only from env, never stored)
+$env:ADVISERS_BUNDLE_PASSPHRASE = "correct horse battery staple"
+node $A export --bundle .\bundle-enc --encrypted --json
+node $A import --bundle .\bundle-enc --verify --dry-run --json
+
+# Offline receipt verification: open <receipt-pack>/verify.html in a browser
+# and select the whole pack folder; verify.html is covered by SHA256SUMS and
+# declared in manifest.verifier. Old v1/v2 packs without it still verify.
+
+# Host config snippet (no file/HOME/network; TOS-exempt)
+node $A mcp print-config --host claude-code --json
+```
+
+Handoff limits: seven sections, summary <=2000 chars, each array <=20 items x
+500 chars, expiry 5m..7d (default 24h), local clearance 3. Claiming is one-time
+(same `--request-id` returns the same receipt). CSV files are UTF-8 only:
+`clients.csv`, `projects.csv`, `commitments.csv`, `receivables.csv`; payments and
+historical status are not imported. Receipt packs now include `verify.html` and
+additive `manifest.verifier`; `fileCount` counts it. See [HANDOFF.md](HANDOFF.md),
+[CSV-MIGRATION.md](CSV-MIGRATION.md), [DELIVERY-RECEIPT.md](DELIVERY-RECEIPT.md),
+[PORTABILITY.md](PORTABILITY.md) and [CLI-JSON.md](CLI-JSON.md).

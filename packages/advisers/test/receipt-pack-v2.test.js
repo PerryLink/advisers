@@ -188,12 +188,12 @@ test('v2 subject pack records subject/scope/lineage and verifies offline', async
     assert.deepEqual(pack.summary.subject, { kind: 'client', id: 'cl_wang', name: '王工' })
     assert.equal(pack.summary.scope, 'subject')
     assert.equal(pack.summary.deliveryCount, 1)
-    assert.equal(pack.summary.fileCount, 4)
+    assert.equal(pack.summary.fileCount, 5)
 
     // SHA256SUMS coverage is unchanged: every file except SHA256SUMS itself.
     const parsed = parseReceiptSums(readFileSync(join(outDir, 'SHA256SUMS'), 'utf8'))
     assert.deepEqual(parsed.errors, [])
-    assert.equal(parsed.entries.size, 4)
+    assert.equal(parsed.entries.size, 5)
     for (const required of RECEIPT_REQUIRED_FILES) assert.ok(parsed.entries.has(required), required)
     for (const [name, digest] of parsed.entries) {
       assert.equal(digest, sha256Hex(readFileSync(join(outDir, ...name.split('/')))), name)
@@ -203,8 +203,8 @@ test('v2 subject pack records subject/scope/lineage and verifies offline', async
     const verified = verifyReceiptPackDir(outDir)
     assert.equal(verified.ok, true, verified.errors.join(' | '))
     assert.deepEqual(verified.errors, [])
-    assert.equal(verified.checksumCount, 4)
-    assert.equal(verified.fileCount, 5)
+    assert.equal(verified.checksumCount, 5)
+    assert.equal(verified.fileCount, 6)
 
     // README + receipt.docx both carry the subject-scope warning (zh + en).
     const readme = readFileSync(join(outDir, 'README.txt'), 'utf8')

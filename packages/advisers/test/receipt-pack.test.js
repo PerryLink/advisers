@@ -183,8 +183,9 @@ test('buildReceiptPack writes a complete hash-covered receipt pack', async () =>
       'deliveries/del_beta/ledger.xlsx',
       'manifest.json',
       'receipt.docx',
+      'verify.html',
     ])
-    assert.equal(pack.summary.fileCount, 5)
+    assert.equal(pack.summary.fileCount, 6)
     assert.equal(pack.summary.deliveryCount, 2)
     assert.equal(pack.summary.verifyStatus, 'passed')
     assert.equal(pack.summary.version, RECEIPT_MANIFEST_VERSION)
@@ -209,7 +210,7 @@ test('buildReceiptPack writes a complete hash-covered receipt pack', async () =>
     assert.deepEqual(manifest.recipient, { name: '王工', email: 'wang@example.com', note: null })
     assert.equal(manifest.verifyStatus, 'passed')
     assert.equal(manifest.verify.length, 2)
-    assert.equal(manifest.fileCount, 5)
+    assert.equal(manifest.fileCount, 6)
 
     assert.equal(manifest.deliveries.length, 2)
     const quoteFile = manifest.deliveries[0].files[0]
@@ -237,7 +238,7 @@ test('buildReceiptPack writes a complete hash-covered receipt pack', async () =>
     // SHA256SUMS covers every pack file except itself.
     const parsed = parseReceiptSums(readFileSync(join(outDir, 'SHA256SUMS'), 'utf8'))
     assert.deepEqual(parsed.errors, [])
-    assert.equal(parsed.entries.size, 5)
+    assert.equal(parsed.entries.size, 6)
     for (const required of RECEIPT_REQUIRED_FILES) assert.ok(parsed.entries.has(required), required)
     assert.equal(parsed.entries.has('SHA256SUMS'), false)
     for (const [name, digest] of parsed.entries) {
@@ -248,8 +249,8 @@ test('buildReceiptPack writes a complete hash-covered receipt pack', async () =>
     const verified = verifyReceiptPackDir(outDir)
     assert.equal(verified.ok, true, verified.errors.join(' | '))
     assert.deepEqual(verified.errors, [])
-    assert.equal(verified.checksumCount, 5)
-    assert.equal(verified.fileCount, 6)
+    assert.equal(verified.checksumCount, 6)
+    assert.equal(verified.fileCount, 7)
     assert.ok(verified.warnings.some((warning) => /not externally anchored/.test(warning)))
 
     // Privacy: no absolute paths, no cwd/temp leaks.
@@ -287,7 +288,7 @@ test('SHA256SUMS is coreutils-compatible when sha256sum exists', async () => {
       if (error && error.code === 'ENOENT') return
       throw error
     }
-    assert.equal((stdout.match(/: OK$/gm) || []).length, 5, stdout)
+    assert.equal((stdout.match(/: OK$/gm) || []).length, 6, stdout)
   } finally {
     ws.cleanup()
   }

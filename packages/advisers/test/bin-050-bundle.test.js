@@ -8,7 +8,7 @@
  */
 import assert from 'node:assert/strict'
 import { spawnSync } from 'node:child_process'
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
+import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -78,30 +78,49 @@ test('bundle v1 round trip: dataDigest parity on a clean home, dry-run is zero w
   } finally { rmSync(root, { recursive: true, force: true }) }
 })
 
-test('bundle flags fail closed: --encrypted unsupported, tampered bundle refused with zero writes', () => {
+test('bundle flags fail closed: --encrypted needs a passphrase, tampered bundle refused with zero writes', () => {
   const root = makeDir('advisers-050-bundle-neg-')
   const h1 = join(root, 'h1')
   const h2 = join(root, 'h2')
+  const h3 = join(root, 'h3')
   const bundleDir = join(root, 'bundle')
   mkdirSync(h2)
+  mkdirSync(h3)
   try {
     ok(run(h1, ['commit', 'add', 'x', '--quote', 'q'], { ADVISERS_ACCEPT_TOS: '1' }), 'seed')
     ok(run(h1, ['export', '--bundle', bundleDir], { ADVISERS_ACCEPT_TOS: '1' }), 'export')
     const encrypted = run(h1, ['export', '--bundle', join(root, 'b2'), '--encrypted', '--json'], { ADVISERS_ACCEPT_TOS: '1' })
     assert.equal(encrypted.status, 1)
-    assert.match(encrypted.stderr, /plaintext|encrypted/i)
+    assert.match(encrypted.stderr, /ADVISERS_BUNDLE_PASSPHRASE|encrypted/i)
+    assert.equal(existsSync(join(root, 'b2')), false, 'missing passphrase must not create the target')
+    const encDir = join(root, 'b2-encrypted')
+    const encryptedOk = ok(run(h1, ['export', '--bundle', encDir, '--encrypted', '--json'], { ADVISERS_ACCEPT_TOS: '1', ADVISERS_BUNDLE_PASSPHRASE: 'correct horse battery staple' }), 'encrypted export')
+    const encPayload = json(encryptedOk)
+    assert.equal(encPayload.encrypted, true)
+    assert.ok(existsSync(join(encDir, 'payload.enc.json')))
+    assert.equal(existsSync(join(encDir, 'ledger.json')), false, 'encrypted bundle must not contain plaintext ledger')
+
+    // Encrypted dry-run needs the same passphrase and stays zero-write.
+    const encRefused = run(h2, ['import', '--bundle', encDir, '--verify', '--dry-run', '--json'])
+    assert.equal(encRefused.status, 1)
+    assert.match(encRefused.stderr + encRefused.stdout, /E_BUNDLE_PASSPHRASE/)
+    const encDry = ok(run(h2, ['import', '--bundle', encDir, '--verify', '--dry-run', '--json'], { ADVISERS_BUNDLE_PASSPHRASE: 'correct horse battery staple' }), 'encrypted dry-run')
+    assert.equal(json(encDry).encrypted, true)
+    assert.deepEqual(readdirSync(h2), [], 'encrypted dry-run must not create HOME')
+    const encImport = ok(run(h2, ['import', '--bundle', encDir, '--verify', '--json'], { ADVISERS_ACCEPT_TOS: '1', ADVISERS_BUNDLE_PASSPHRASE: 'correct horse battery staple' }), 'encrypted import')
+    assert.equal(json(encImport).dataDigest, json(ok(run(h1, ['export', '--bundle', join(root, 'b2-plain'), '--json'], { ADVISERS_ACCEPT_TOS: '1' }), 'plain export')).dataDigest)
 
     // Tamper with one bundle file: verify must fail and the target home stay empty.
     const tampered = join(root, 'tampered')
     cpSync(bundleDir, tampered, { recursive: true })
     const ledgerPath = join(tampered, 'ledger.json')
     writeFileSync(ledgerPath, readFileSync(ledgerPath, 'utf8') + ' ')
-    const refused = run(h2, ['import', '--bundle', tampered, '--verify', '--dry-run', '--json'])
+    const refused = run(h3, ['import', '--bundle', tampered, '--verify', '--dry-run', '--json'])
     assert.equal(refused.status, 1, 'a tampered bundle must be refused')
     const payload = json(refused)
     assert.equal(payload.ok, false)
     assert.match(String(payload.code), /^E_BUNDLE_/)
-    assert.deepEqual(readdirSync(h2), [], 'a refused import must not write HOME')
+    assert.deepEqual(readdirSync(h3), [], 'a refused import must not write HOME')
 
     // A bundle target that is a non-empty directory without --force is refused.
     const nonEmpty = join(root, 'exists')
