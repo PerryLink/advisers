@@ -26,7 +26,7 @@ Office 交付、逐字证据与离线可验回执，围绕三本账：
 
 ## 状态
 
-**`0.6.0` 是当前版本**（2026-12-15），也是六个已发布包在 npm **`latest`** 上的版本。npm **`next`** 仍指向 `0.5.1`；推进该 dist-tag 与弃用旧版本仍属 owner 凭据动作（见 [docs/RELEASING.md](docs/RELEASING.md) §14）。仓库版本锁步在 `0.6.0`。无 schema 迁移（仍为 **v23**）、无新增出网路径、无新增运行时依赖；MCP 仍 **8 tools / 5 resources**，DSH 仍 **6 tools**，法务文本仍为 **v2026.11.4**。
+**`0.6.0` 是当前版本**（2026-12-15），也是六个已发布包在 npm **`latest`** 上的版本。npm **`next`** 仍指向 `0.5.1`；推进该 dist-tag 与弃用旧版本仍属 owner 凭据动作（见 [docs/RELEASING.md](docs/RELEASING.md) §13）。仓库版本锁步在 `0.6.0`。无 schema 迁移（仍为 **v23**）、无新增出网路径、无新增运行时依赖；MCP 仍 **8 tools / 5 resources**，DSH 仍 **6 tools**，法务文本仍为 **v2026.11.4**。
 
 `0.6.0` 新增本地接续、交付验收与可携带能力：`handoff create|ls|show|claim|cancel`（schema v23 的接续对象；claim 是阅读回执，**不是**执行授权）、`deliveries accept`（操作者验收记录，**不是**电子签名）、交付回执包内的零安装离线 `verify.html`（附 additive `manifest.verifier`）、可选的加密便携 bundle（`--encrypted` + `ADVISERS_BUNDLE_PASSPHRASE`）、`csv import`（clients/projects/commitments/receivables）、`disclosures ls`（只读已签发披露视图）、`mcp print-config`（Claude Code/Cursor/Codex/Goose/OpenClaw）以及更快上手（`demo --quick`，`setup` 默认使用）。安全修复：`kb purge`/`mail purge` 拒绝同时传 `--dry-run --yes`，`mail account rm --purge-messages` 接入 fail-closed 安全备份，`ws`/`unzipper` 高危通过 `pnpm.overrides` 修复且 `check-deps --strict` 已设为 CI/发布阻断门。详见 [CHANGELOG](CHANGELOG.md) 与 [docs/HANDOFF.md](docs/HANDOFF.md)、[docs/CSV-MIGRATION.md](docs/CSV-MIGRATION.md)、[docs/DELIVERY-RECEIPT.md](docs/DELIVERY-RECEIPT.md)、[docs/PORTABILITY.md](docs/PORTABILITY.md)、[docs/CLI-JSON.md](docs/CLI-JSON.md)、[docs/AGENT-INTEROP.md](docs/AGENT-INTEROP.md)。
 

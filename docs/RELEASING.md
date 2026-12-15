@@ -22,7 +22,8 @@ release-level quality evidence, bundle exit drill/digest expectation and
 context-pack issuance audit); its §13 record is complete (tag object, publish run
 45439065673, verification and asset hashes). **0.5.3 (published 2026-12-15)** is the
 release-metadata/documentation patch on 0.5.2 and follows the same order; its §13
-record is complete. One runbook
+record is complete. **0.6.0 (published 2026-12-15)** is the feature + safety release on
+0.5.3 and follows the same order; its §13 record is complete. One runbook
 detail is easy to get wrong: the portable ZIP is assembled **after** the npm publish
 from the published tarballs, because
 `pack-portable.mjs` installs `advisers@<version>` and `advisers-office@<version>`
@@ -378,6 +379,66 @@ body or a log. CI publishing uses GitHub OIDC only.
 
 A short factual record per release; keep it terse and do not turn it into a
 changelog copy.
+
+### 0.6.0 (2026-12-15)
+
+- **Published:** npm `latest` = 0.6.0 for the six published packages; tag `v0.6.0`,
+  annotated object `882f172ba3f33a1eb55c368029d9c51fb0440298` -> commit
+  `81cdcd62c7d4e6cc280fcd66dcf3e6a1e36a1132`, published from `refs/tags/v0.6.0`
+  (release-gate run 49536952852: gate + trusted-publish-draft success). `next` still
+  points at 0.5.1 and old versions are not deprecated: the local `NPM_TOKEN`
+  still fails `npm whoami`; both remain owner credential actions. Release shape:
+  feature + safety release on 0.5.3 — local handoff, delivery acceptance, CSV
+  migration, disclosure listing, offline receipt `verify.html`, opt-in encrypted
+  bundles, `mcp print-config`, `demo --quick`/`setup` quick demo, README/legal
+  notice compaction, Chinese fallback error hints and `QUICKSTART-zh.md`; safety
+  fixes for `kb purge`/`mail purge` rejecting conflicting `--dry-run --yes` and
+  `mail account rm --purge-messages` taking a fail-closed safety backup; branding,
+  package README/CLI banner and the SBOM root version were updated. Dependency overrides pin `ws@8.23.0` and
+  `unzipper@0.12.5`; `check-deps --strict` is blocking in CI/publish. No schema
+  change (still **v23**), no new network path, no new runtime dependency; MCP 8
+  tools / 5 resources, DSH 6 tools; legal texts **v2026.11.4**. Owner decisions
+  D1/D8/D10b/D2/D9/D13 and npm next/deprecation remain open; see
+  [OWNER-DECISIONS.md](OWNER-DECISIONS.md).
+- **Contracts:** 24 additive 0.6.0 error codes (handoff 6, delivery acceptance 2, CSV 16)
+  and generated `contracts/errors/codes.v1.json` / [ERROR-CODES.md](ERROR-CODES.md);
+  `check-contracts` PASS (90 checks; 238 codes total). No frozen v1 envelope or
+  existing read-model bytes changed.
+- **Tests/evidence:** full `pnpm -r test` **1,895 tests / 0 fail** (core 84,
+  office 43, advisers 1,707, dsh-advisers 45, bridge 2, policy-strict 1,
+  link-email 5, link-feishu 8). Frozen evidence on clean `81cdcd6`:
+  det 49/49 (367 checks, 0 network); KB 44 queries P@5 .9773, MRR@10 .9682,
+  2-char hit@5 .9167, no-hit FPR 0; mail dev 90 P/R/F1 .9863, due .9701, negFP
+  .0455; held-out 30 P/R/F1/due 1.0, negFP 0 (small n); model-contract 12/12,
+  0 sockets, autoConfirmed 0. `check-eval-report --release` 5/5;
+  `check-release --eval-evidence --eval-commit 81cdcd6` PASS.
+- **CI:** main run 49535734991 success on `81cdcd6` (Linux test 22.16/24,
+  windows-smoke, blocking windows-full 22.16/24). Local gates: check-docs,
+  check-release `--stable --require-tag`, check-contracts, check-licenses (95
+  third-party packages), check-tos `--release` (v2026.11.4), check-js (112
+  production files), check-sbom (26 checks), check-deps `--strict`, security-suite,
+  pack-smoke, verify-office all PASS; fault-injection 9 PASS; bundle-drill 12 steps
+  PASS; restore-drill PASS; host-smoke 41 PASS / 4 SKIP.
+- **Artifacts:** SBOM `sbom-0.6.0.cdx.json`
+  (`c0acf8e6a4f74cb5ecbb4c69b2dabd2274fbd08e21e6091a6a1c82c46281346e`, 185,196 B);
+  six-tarball `SHA256SUMS-0.6.0.txt`
+  (`71788363cb86d50b706a0b5dd2d10a9cb32dce73eb25a4576b646ddb7a97e325`, 554 B);
+  Windows portable `advisers-0.6.0-win-x64.zip`
+  (`0d56d0f9aa0f7803230bb2c864642ff900ff1d3f1c95a7850c1c29bd0847eba9`, 51,693,251 B,
+  8,847 entries; built on Windows from the published tarballs and passed
+  `pack-portable --verify --smoke` printing 0.6.0);
+  `SHA256SUMS-0.6.0-portable.txt`
+  (`16374f1a63efd1563e53ae6b1173246d52f85993c0b810715230aa64a4a7e216`, 93 B);
+  release-quality `quality-evidence-0.6.0.tar.gz`
+  (`603ce81c85c6ffd3d462b0c7af9280d79256d8603b9a060ce6e1b9b7f5d840d5`, 25,266 B).
+- **Verification:** `verify-release --version 0.6.0 --tag latest --sbom
+  artifacts/sbom.cdx.json --require-sbom` -> **228 checks PASS**;
+  `check-provenance --version 0.6.0 --expected-ref refs/tags/v0.6.0` -> **114
+  checks, 1 skipped, PASS**. Mirrors: main and tag pushed to GitHub, Gitee and
+  GitCode.
+- **Release notes/assets:** <https://github.com/PerryLink/advisers/releases/tag/v0.6.0>
+  (id 483209948) with the five assets above. `next` remains 0.5.1 and old
+  versions are not deprecated (owner credential action).
 
 ### 0.5.3 (2026-12-15)
 

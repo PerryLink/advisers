@@ -58,7 +58,7 @@ verifiers, release evidence).
 **`0.6.0` is the current release** (2026-12-15) and the npm **`latest`** for the
 six published packages. npm **`next`** still points at `0.5.1`; moving that
 dist-tag and deprecating older versions remain owner credential actions (see
-[docs/RELEASING.md](docs/RELEASING.md) §14). The repository is lockstep at
+[docs/RELEASING.md](docs/RELEASING.md) §13). The repository is lockstep at
 `0.6.0`. No schema migration (still **v23**), no new network path and no new
 runtime dependency; MCP stays **8 tools / 5 resources**, DSH **6 tools**, and the
 legal texts stay **v2026.11.4**.

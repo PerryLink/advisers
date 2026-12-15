@@ -12,7 +12,7 @@ CSV import and delivery acceptance are CLI/local-library surfaces only; no
 MCP/DSH tools or remote service were added.
 
 Status: **published 2026-12-15** — the tag/publish/evidence record is in
-[docs/RELEASING.md](docs/RELEASING.md) §14. npm `next`/deprecations and owner
+[docs/RELEASING.md](docs/RELEASING.md) §13. npm `next`/deprecations and owner
 decisions below are not changed by this release.
 
 ### Safety and release hygiene
