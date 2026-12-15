@@ -1,19 +1,19 @@
 # advisers
 
-The cordis-only distribution of **Advisers** — a staff of AI advisers with one
+The standalone CLI distribution of **Advisers** — a staff of AI advisers with one
 continuous conversation, a user ledger, a commitment ledger, and reviewable
 routines.
 
 ## Install
 
 ```sh
-# 0.5.1 was published on 2026-11-24; npm @latest is now 0.5.1:
+# 0.5.2 was published on 2026-12-13; npm @latest is now 0.5.2:
 #   npm i -g --registry=https://registry.npmjs.org advisers@latest advisers-office@latest
 # From checkout:
 #   corepack pnpm install && corepack pnpm -r build
 #   ADVISERS_OFFICE_LOCAL=1 node packages/advisers/bin/advisers.js status
-# The `next` channel also points at 0.5.1:
-#   npm i -g --registry=https://registry.npmjs.org advisers@next advisers-office@next
+# The `next` dist-tag still points at 0.5.1 (owner credential action):
+#   pin the release instead: advisers@0.5.2 advisers-office@0.5.2
 advisers soul init
 advisers brief "做一份 Q4 预算 Excel，周五前给老板"
 advisers chat "周五前把报价发给王工"
@@ -43,8 +43,8 @@ turn natural language into commitments or artifacts.
 
 ## Status
 
-`0.5.2` was published on 2026-12-13 (npm `latest` = `0.5.2`; `next` is also `0.5.2`). It
-is a safety-claim patch on 0.5.1: it wires the fail-closed managed safety backup
+`0.5.2` was published on 2026-12-13 (npm `latest` = `0.5.2`; `next` still points at
+`0.5.1`). It is a safety-claim patch on 0.5.1: it wires the fail-closed managed safety backup
 announced in 0.5.0 into `purge`, `kb purge`, `mail purge` and `client merge` (a backup
 failure aborts and leaves the ledger untouched) and makes a successful real
 `sync pull --json` machine-readable; no schema change (stays v23), no new network

@@ -1,14 +1,16 @@
 # advisers-link-email
 
-Private, **unpublished** Link provider for Advisers: read-only IMAP ingestion and
-draft-only email transport. It implements the LinkProvider surface used by the
-`advisers` CLI (`capture --from-imap`, `link`) and by the repository test suite;
-the package has no CLI of its own and is not published to npm.
+Private, **unpublished** Link provider library for Advisers: read-only IMAP ingestion
+and draft-only email transport. It implements the LinkProvider surface, but it is
+**not wired into the `advisers` CLI** in 0.5.2: the CLI's `capture --from-imap` uses
+its built-in `lib/mail-imap.js` path and no CLI or `dsh-advisers` module imports this
+package. Treat it as a library for future or external consumers; the package has no
+CLI of its own and is not published to npm.
 
 - `ImapSource`: read-only IMAP client (EXAMINE + UID FETCH BODY.PEEK[]), restart-safe
   UID cursor, no write commands; never sends mail.
-- `EmailDraftTransport`: creates draft messages only (used by the email/share link);
-  no autonomous sending.
+- `EmailDraftTransport`: creates draft messages only (available to library callers,
+  not used by the CLI); no autonomous sending.
 - Credentials come from environment variables; nothing is persisted by the package.
 
 ## License

@@ -12,9 +12,12 @@ SQLite/FTS persistence lives in the `advisers` distribution; this package has no
 
 ## Status
 
-`0.5.1` was published on 2026-11-24 (npm `latest` = `0.5.1`; `next` is also `0.5.1`).
-0.5.1 is the current release (lockstep version): a follow-up patch on the 0.5.0 tree —
-one schema jump (v22 -> v23: facts claim/evidence columns, mail thread columns,
+`0.5.2` was published on 2026-12-13 (npm `latest` = `0.5.2`; `next` still points at
+`0.5.1`). 0.5.2 is the current release (lockstep version): a safety-claim patch on the
+0.5.1 tree — the fail-closed managed safety backup is wired into `purge`/`kb purge`/
+`mail purge`/`client merge`, and a real `sync pull --json` emits one machine-readable
+document; no schema change (stays v23). `0.5.1` (2026-11-24) was a follow-up patch on
+the 0.5.0 tree — one schema jump (v22 -> v23: facts claim/evidence columns, mail thread columns,
 `waiting_replies` and the handoff tables), read-only `mail followup`, bundle
 drill/`--expect-dataDigest`/`FORMAT.md`, `context_pack.create` audit + MCP
 `advisers_pack_verify` format dispatch, and the release-level quality evidence — all of

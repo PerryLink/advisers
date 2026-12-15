@@ -192,6 +192,29 @@ for (const [file, needle] of advertised) {
   check(`${file} has no stale 0.2.0 preview reference`, stale.length === 0, [...new Set(stale)].join(', '))
 }
 
+// Package READMEs shipped in tarballs must not call a superseded version the
+// current release (the 0.5.2 tarballs still described 0.5.1 as current).
+const currentClaimDocs = [
+  'packages/advisers/README.md',
+  'packages/advisers/README-zh.md',
+  'packages/core/README.md',
+  'packages/office/README.md',
+  'packages/dsh-advisers/README.md',
+  'packages/bridge-hermes/README.md',
+  'packages/policy-strict/README.md',
+]
+for (const file of currentClaimDocs) {
+  const text = read(file)
+  const staleClaims = [...text.matchAll(/`?(\d+\.\d+\.\d+)`?\s+is the current(?: lockstep)? release/g)]
+    .map((match) => match[1])
+    .filter((claimed) => claimed !== version)
+  check(
+    `${file} does not call an old version the current release`,
+    staleClaims.length === 0,
+    [...new Set(staleClaims)].join(', '),
+  )
+}
+
 const changelog = read('CHANGELOG.md')
 const rawFirstHeading = /^##\s+[^\n]+/m.exec(changelog)?.[0] ?? ''
 const firstHeading = /^##\s+(\S+)/m.exec(changelog)?.[1] ?? ''

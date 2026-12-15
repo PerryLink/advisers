@@ -12,7 +12,7 @@ implemented" is written as such.
 
 Status: 2026-12-13, covering the **0.5.2 line** (the repository is lockstep at package
 version `0.5.2`). **0.5.2 was published on 2026-12-13**: npm `latest` = `0.5.2` and
-`next` is also `0.5.2`. 0.5.2 is a safety-claim patch on 0.5.1: it wires the fail-closed
+`next` still points at `0.5.1`. 0.5.2 is a safety-claim patch on 0.5.1: it wires the fail-closed
 managed safety backup announced in 0.5.0 into `purge`, `kb purge`, `mail purge` and
 `client merge` (a checkpoint/WAL check and a tagged managed backup before the first
 write; any backup failure exits non-zero and leaves the ledger untouched) and makes a

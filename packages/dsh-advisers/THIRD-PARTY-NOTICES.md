@@ -13,36 +13,4 @@ devDependencies and workspace packages excluded). Do not edit by hand; CI runs
 
 This file is shipped with the dsh-advisers@0.5.2 npm package and covers the third-party production dependencies of that package only. Each dependency keeps its own license.
 
-Optional platform-specific binaries (for example the @napi-rs/canvas builds for
-other operating systems and CPU architectures) are installed only on a matching
-platform. 10 such packages are declared but not installed here and
-are omitted; the installed platform binary is listed below where applicable.
-
-## Summary
-
-| License | Packages |
-| --- | ---: |
-| MIT | 20 |
-
-## MIT (20)
-
-- @deepseek-ai/cordis@4.2.0
-- @deepseek-ai/cosmokit@1.10.0
-- @deepseek-ai/dsh-agent@0.3.0-rc.1
-- @deepseek-ai/dsh-brand@0.3.0-rc.1
-- @deepseek-ai/dsh-error@0.3.0-rc.1
-- @deepseek-ai/dsh-llm@0.3.0-rc.1
-- @deepseek-ai/dsh-scope@0.3.0-rc.1
-- @deepseek-ai/dsh-session-data@0.3.0-rc.1
-- @deepseek-ai/dsh-session-projection@0.3.0-rc.1
-- @deepseek-ai/dsh-session@0.3.0-rc.1
-- @deepseek-ai/dsh-system-prompt@0.3.0-rc.1
-- @deepseek-ai/dsh-timeout@0.3.0-rc.1
-- @deepseek-ai/dsh-tools@0.3.0-rc.1
-- @deepseek-ai/dsh-typert-protocol@0.3.0-rc.1
-- @deepseek-ai/dsh-user-approval@0.3.0-rc.1
-- @deepseek-ai/dsh-util-crypto@0.3.0-rc.1
-- @deepseek-ai/dsh-util-values@0.3.0-rc.1
-- @deepseek-ai/schemastery@3.20.0
-- @standard-schema/spec@1.1.0
-- zod@4.6.6
+No third-party production dependencies were found for this scope.

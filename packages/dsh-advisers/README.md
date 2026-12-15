@@ -10,11 +10,11 @@ DSH bundle for **Advisers**. It registers:
 - `advisers_evidence` — read-only **real-ledger** evidence lookup (stored quotes/refs/sources) for a `cm_…`, `fact_…`, or `pref_…` id;
 - `advisers_clients` — read-only **real-ledger** customer projection: `{action:"list"}` client rows or `{action:"show", id}` one client (projects, exact counts, open buckets, a delivery/commitment timeline). No note bodies, no conversation text.
 
-`0.5.1` is the current lockstep release (published 2026-11-24; a follow-up patch on the
-0.5.0 tree). This adapter's six-tool surface and its read-only scope are unchanged from
+`0.5.2` is the current lockstep release (published 2026-12-13; a safety-claim patch on
+the 0.5.1 tree). This adapter's six-tool surface and its read-only scope are unchanged from
 0.3.2; 0.5.0 added only the additive read-disclosure metadata (`disclosure{surface:"dsh",
 …,audited:false}` plus per-row `view`) to the read results, because the adapter never
-writes the `advisers` audit chain. 0.5.1 adds no DSH tool/resource and no host-write
+writes the `advisers` audit chain. The 0.5.1 release added no DSH tool/resource and no host-write
 surface: the schema v23 migration, read-only mail follow-up, bundle drill/expect-digest,
 context-pack issuance audit and the release-level quality evidence live in the
 `advisers` package. The earlier 0.4/0.5 capability (knowledge
@@ -242,7 +242,7 @@ dsh plugin --profile smoke add /path/to/advisers/packages/core /path/to/advisers
 
 - `dsh.bundle.patch = ./cordis.patch.yml`
 - `engines.node = >=22.16` (the default SQLite ledger needs FTS5, available from Node 22.16)
-- `engines.dsh = >=0.2.1-rc.5 <0.3.0`
+- `engines.dsh = >=0.2.1-rc.5 <0.3.0 || >=0.3.0-0 <0.4.0-0`
 - runtime dependencies: `advisers` (ledger-read facade + content-safety rule layer), `advisers-core`, `advisers-office`
 - peer deps: `@deepseek-ai/cordis`, `@deepseek-ai/dsh-tools`
 

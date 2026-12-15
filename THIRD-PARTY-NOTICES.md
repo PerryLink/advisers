@@ -22,7 +22,7 @@ are omitted; the installed platform binary is listed below where applicable.
 
 | License | Packages |
 | --- | ---: |
-| MIT | 179 |
+| MIT | 159 |
 | ISC | 14 |
 | Apache-2.0 | 3 |
 | BSD-3-Clause | 2 |
@@ -33,26 +33,8 @@ are omitted; the installed platform binary is listed below where applicable.
 | MIT/X11 | 1 |
 | no license declared | 1 |
 
-## MIT (179)
+## MIT (159)
 
-- @deepseek-ai/cordis@4.2.0
-- @deepseek-ai/cosmokit@1.10.0
-- @deepseek-ai/dsh-agent@0.3.0-rc.1
-- @deepseek-ai/dsh-brand@0.3.0-rc.1
-- @deepseek-ai/dsh-error@0.3.0-rc.1
-- @deepseek-ai/dsh-llm@0.3.0-rc.1
-- @deepseek-ai/dsh-scope@0.3.0-rc.1
-- @deepseek-ai/dsh-session-data@0.3.0-rc.1
-- @deepseek-ai/dsh-session-projection@0.3.0-rc.1
-- @deepseek-ai/dsh-session@0.3.0-rc.1
-- @deepseek-ai/dsh-system-prompt@0.3.0-rc.1
-- @deepseek-ai/dsh-timeout@0.3.0-rc.1
-- @deepseek-ai/dsh-tools@0.3.0-rc.1
-- @deepseek-ai/dsh-typert-protocol@0.3.0-rc.1
-- @deepseek-ai/dsh-user-approval@0.3.0-rc.1
-- @deepseek-ai/dsh-util-crypto@0.3.0-rc.1
-- @deepseek-ai/dsh-util-values@0.3.0-rc.1
-- @deepseek-ai/schemastery@3.20.0
 - @fast-csv/format@4.3.5
 - @fast-csv/parse@4.3.6
 - @napi-rs/canvas-linux-x64-gnu@1.1.0
@@ -60,7 +42,6 @@ are omitted; the installed platform binary is listed below where applicable.
 - @pdf-lib/fontkit@1.1.1
 - @pdf-lib/standard-fonts@1.0.0
 - @pdf-lib/upng@1.0.1
-- @standard-schema/spec@1.1.0
 - @types/node@14.18.63
 - @types/node@22.20.5
 - @types/node@26.6.6
@@ -213,7 +194,6 @@ are omitted; the installed platform binary is listed below where applicable.
 - which-typed-array@1.1.24
 - xmlchars@2.2.0
 - zip-stream@4.1.1
-- zod@4.6.6
 
 ## ISC (14)
 

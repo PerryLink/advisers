@@ -19,9 +19,8 @@ and follows the identical order; its §13 record is complete. **0.5.0 (published
 was completed after the publish. **0.5.1 (published 2026-11-24)** is the follow-up
 patch on the 0.5.0 tree (schema v23 single jump, read-only mail follow-up,
 release-level quality evidence, bundle exit drill/digest expectation and
-context-pack issuance audit); its §13 record starts with `TBD` placeholders for the
-tag object, publish run, verification and asset hashes, filled in once the owner
-completes the publish. One runbook
+context-pack issuance audit); its §13 record is complete (tag object, publish run
+45439065673, verification and asset hashes). One runbook
 detail is easy to get wrong: the portable ZIP is assembled **after** the npm publish
 from the published tarballs, because
 `pack-portable.mjs` installs `advisers@<version>` and `advisers-office@<version>`

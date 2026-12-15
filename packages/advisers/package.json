@@ -1,9 +1,8 @@
 {
   "name": "advisers",
   "version": "0.5.2",
-  "description": "A staff of AI advisers: a cordis-native personal secretary runtime with scoped memory, commitments, and reviewable routines.",
+  "description": "A staff of AI advisers: a standalone personal secretary runtime with scoped memory, commitments, and reviewable routines.",
   "keywords": [
-    "cordis",
     "agent",
     "assistant",
     "secretary",

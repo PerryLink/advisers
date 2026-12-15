@@ -4,7 +4,6 @@
   "description": "Core types and runtime for Advisers: matters, scoped ledgers, focus frames, and the Link SPI.",
   "keywords": [
     "advisers",
-    "cordis",
     "secretary",
     "memory",
     "commitments",

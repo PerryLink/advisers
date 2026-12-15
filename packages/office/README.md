@@ -33,8 +33,8 @@ const check = await validateOffice(buffer, 'docx')
 ## CLI
 
 ```sh
-# stable channel: advisers@latest / advisers-office@latest (now 0.5.1, published 2026-11-24)
-# pre-release channel: advisers@next / advisers-office@next (also 0.5.1)
+# stable channel: advisers@latest / advisers-office@latest (now 0.5.2, published 2026-12-13)
+# pre-release channel: advisers@next / advisers-office@next (still 0.5.1; owner credential action)
 npm i -g advisers@latest advisers-office@latest
 advisers office docx spec.json out.docx
 advisers office xlsx spec.json out.xlsx
@@ -48,9 +48,9 @@ templates. CJK fonts default to Microsoft YaHei, with a system fallback.
 
 ## Status
 
-`0.5.1` was published on 2026-11-24 (npm `latest` = `0.5.1`; `next` is also `0.5.1`);
-0.5.1 is the current release (lockstep version), a follow-up patch on the 0.5.0 tree
-(schema v23, read-only mail follow-up, release-level quality evidence), and this
+`0.5.2` was published on 2026-12-13 (npm `latest` = `0.5.2`; `next` still points at
+`0.5.1`); 0.5.2 is the current release (lockstep version), a safety-claim patch on the
+0.5.1 tree (fail-closed safety backup, `sync pull --json`), and this
 package's public surface is unchanged from 0.3.2. 0.3.1 was a release-metadata patch over 0.3.0 with no runtime,
 CLI or interface changes; 0.3.2 added the customer/performance closeout in the `advisers`
 and `dsh-advisers` packages. The 0.2.4 candidate superseded by the 0.3.0 line was never published, and

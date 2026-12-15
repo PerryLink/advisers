@@ -1,7 +1,8 @@
 # Quickstart (Windows + PowerShell)
 
 > Current status: **`0.5.2` was published on 2026-12-13** and is the npm `latest`
-> (`next` is also `0.5.2`). The repository is lockstep at package version `0.5.2`.
+> (`next` still points at `0.5.1`; moving that dist-tag needs owner credentials).
+> The repository is lockstep at package version `0.5.2`.
 > `0.5.2` is a safety-claim patch on 0.5.1: it wires the fail-closed managed backup
 > announced in 0.5.0 into `purge`/`kb purge`/`mail purge`/`client merge` (a backup
 > failure aborts with the existing `E_BACKUP_*` code and leaves the ledger untouched)
@@ -158,8 +159,9 @@ node $A chat "做一份 Q4 汇报 PPT，放到 out\q4.pptx"
 ```powershell
 # Stable channel: npm @latest resolves to 0.5.2 (published 2026-12-13).
 npm i -g --registry=https://registry.npmjs.org advisers@latest advisers-office@latest
-# Pre-release channel: `next` also resolves to 0.5.2.
-# npm i -g --registry=https://registry.npmjs.org advisers@next advisers-office@next
+# Pre-release channel: `next` still resolves to 0.5.1 (owner credential action).
+# Pin the current release instead:
+# npm i -g --registry=https://registry.npmjs.org advisers@0.5.2 advisers-office@0.5.2
 advisers --version    # expect 0.5.2
 advisers status
 advisers soul init
@@ -580,4 +582,3 @@ directory; `node scripts/check-eval-report.mjs --release` and
 `node scripts/check-release.mjs --eval-evidence` are part of the pre-tag checklist, and
 the report ships as a release asset/CI artifact. Human gold is still `null`; see
 [docs/QUALITY.md](QUALITY.md) for commands, metrics, `n` and unknowns.
-

@@ -59,8 +59,10 @@ local (bundle `FORMAT.md`, follow-up rows, release evidence).
 
 ## Status
 
-**`0.5.2` was published on 2026-12-13** and is the current npm **`latest`**; npm
-**`next`** is also `0.5.2`. The repository is lockstep at package version `0.5.2`.
+**`0.5.2` was published on 2026-12-13** and is the current npm **`latest`**. npm
+**`next`** still points at `0.5.1`; moving that dist-tag and deprecating `0.5.1`
+remain owner credential actions (see [docs/RELEASING.md](docs/RELEASING.md) §13).
+The repository is lockstep at package version `0.5.2`.
 `0.5.2` is a safety-claim patch on 0.5.1: it wires the fail-closed managed safety
 backup announced in 0.5.0 into `purge`, `kb purge`, `mail purge` and `client merge`
 (a backup failure aborts with the existing `E_BACKUP_*` code and leaves the ledger
@@ -251,15 +253,16 @@ figure.
     stays `null`.
 
 ```sh
-# 0.5.2 was published on 2026-12-13 (npm `latest` = 0.5.2; `next` also points at 0.5.2).
+# 0.5.2 was published on 2026-12-13 (npm `latest` = 0.5.2). The `next` dist-tag
+# still points at 0.5.1 pending an owner credential action.
 # Run from the checkout (development; the same 0.5.2 version):
 git clone https://github.com/PerryLink/advisers.git
 cd advisers && corepack pnpm install && corepack pnpm -r build
 ADVISERS_OFFICE_LOCAL=1 node packages/advisers/bin/advisers.js status
 # From npm (stable channel = default `latest`, now 0.5.2):
 #   npm i -g --registry=https://registry.npmjs.org advisers@latest advisers-office@latest
-# The `next` channel also points at 0.5.2:
-#   npm i -g --registry=https://registry.npmjs.org advisers@next advisers-office@next
+# Pin the current release instead of relying on `next`:
+#   npm i -g --registry=https://registry.npmjs.org advisers@0.5.2 advisers-office@0.5.2
 advisers
 # or one-shot:
 advisers chat "做一份 Q4 汇报 PPT，放到 out/q4.pptx"
@@ -279,7 +282,8 @@ advisers bridge --dir "$BRIDGE_DIR"   # Hermes gateway bridge
 Local interaction: `advisers` starts an interactive shell (REPL); `/help` lists the commands, and the shell keeps confirmations, a bounded queue and paste protection. With an API key the model can call local Office/file tools and report the generated paths. File writes are confined to the working directory, overwrites require confirmation unless `ADVISERS_FORCE=1`, and local tools do not send file contents to the model unless you attach/read them.
 
 npm tags: **`latest`** is the stable channel (**`0.5.2`**, published 2026-12-13),
-**`next`** is the pre-release channel (also `0.5.2`). `0.2.4` was a
+**`next`** is the pre-release channel and **still points at `0.5.1`** (moving it
+and deprecating 0.5.1 need owner credentials). `0.2.4` was a
 never-published candidate superseded by the 0.3.0 line — it is not installable from npm.
 `0.5.2` supersedes `0.5.1`/`0.5.0`/`0.4.3`/`0.4.2`/`0.4.1`/`0.4.0`/`0.3.2`/`0.3.1`/`0.3.0`: earlier tarballs stay
 installable by pinning but ship stale docs and cannot be repaired in place (npm unpublish

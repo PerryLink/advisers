@@ -45,7 +45,7 @@
 ## 1. The shape
 
 ```
-                 ┌──────────── Core (pure cordis) ────────────┐
+                 ┌──────────── Core (standalone TypeScript) ──┐
                  │ Matter / FocusFrame / user ledger /        │
                  │ commitment ledger / routine ledger /       │
                  │ recall / curator / redaction               │
@@ -55,7 +55,7 @@
    link-email   link-satori   link-dsh-im   link-openclaw  link-hermes
                                  │
         ┌────────────────────────┴────────────────────────┐
-   advisers (cordis-only)                     dsh-advisers (DSH)
+   advisers (standalone CLI)                  dsh-advisers (DSH)
    own minimal host + CLI                     DSH session/agent/llm/tools
 ```
 

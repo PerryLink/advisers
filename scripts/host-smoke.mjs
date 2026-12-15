@@ -385,7 +385,9 @@ function checkDsh(options) {
   check('dsh', 'dsh.dependency-advisers', deps.advisers === advisersPkg.version, 'advisers dep pinned to ' + String(advisersPkg.version), 'advisers dep mismatch: ' + String(deps.advisers))
   check('dsh', 'dsh.dependency-core', deps['advisers-core'] === corePkg.version, 'advisers-core dep pinned to ' + String(corePkg.version), 'advisers-core dep mismatch: ' + String(deps['advisers-core']))
   check('dsh', 'dsh.dependency-office', deps['advisers-office'] === officePkg.version, 'advisers-office dep pinned to ' + String(officePkg.version), 'advisers-office dep mismatch: ' + String(deps['advisers-office']))
-  check('dsh', 'dsh.dependency-dsh-tools', Boolean(deps['@deepseek-ai/dsh-tools']), 'dsh-tools dependency pin present', 'dsh-tools dependency pin missing')
+  const devDeps = pkg.devDependencies || {}
+  check('dsh', 'dsh.dev-dependency-dsh-tools', Boolean(devDeps['@deepseek-ai/dsh-tools']), 'dsh-tools devDependency pin present', 'dsh-tools devDependency pin missing')
+  check('dsh', 'dsh.no-runtime-dsh-tools', !deps['@deepseek-ai/dsh-tools'], 'dsh-tools is peer+dev, not a runtime dependency', 'dsh-tools must not be a runtime dependency (host-shared package)')
   const peer = pkg.peerDependencies || {}
   check('dsh', 'dsh.peer-deps', Boolean(peer['@deepseek-ai/cordis']) && Boolean(peer['@deepseek-ai/dsh-tools']), 'cordis/dsh-tools peer deps present', 'peer deps missing')
   const files = Array.isArray(pkg.files) ? pkg.files : []

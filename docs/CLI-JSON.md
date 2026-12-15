@@ -6,7 +6,7 @@ stderr and `--json` must not require a TTY. Shapes are additive: new optional ke
 appear, existing keys keep their meaning.
 
 > Status: **0.5.2 (schema v23)**, published 2026-12-13 (npm `latest` = `0.5.2`;
-> `next` is also `0.5.2`; the repository is lockstep at package version `0.5.2`).
+> `next` still points at `0.5.1`; the repository is lockstep at package version `0.5.2`).
 > 0.5.2 adds the real-`sync pull --json` success document; all 0.5.1 shapes stay additive
 > and unchanged.
 > Every 0.4.x, 0.5.0 and 0.5.1 change in this document is additive inside the v1 contract: new
