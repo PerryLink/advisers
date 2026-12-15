@@ -7,9 +7,10 @@ Hermes owns the platform adapters (Telegram, Feishu, WeCom, Slack, Discord,
 Email, …), allowlists/pairing, slash commands, threads, approvals and delivery
 ledger. Advisers only exchanges JSON files.
 
-`0.5.2` is the current lockstep release (published 2026-12-13; a safety-claim patch on
-the 0.5.1 tree: fail-closed safety backup and `sync pull --json` in `advisers`); the
-bridge JSON-file contract is unchanged from 0.3.2.
+`0.5.3` is the current lockstep release (published 2026-12-15; a release-metadata patch
+on 0.5.2); the bridge JSON-file contract is unchanged from 0.3.2. `0.5.2` (2026-12-13)
+was a safety-claim patch on the 0.5.1 tree (fail-closed safety backup and
+`sync pull --json` in `advisers`).
 
 ```
 Hermes gateway  <->  bridge-adapter  <->  inbox/outbox JSON  <->  advisers bridge

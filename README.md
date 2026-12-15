@@ -49,21 +49,28 @@ on any link package; adapters load one only when configured.
 "Secretary" in older text means the local ledger/Office/reminder loop, not
 always-on recording or meeting transcription, not a companion mobile app, and not
 automatic sending or rescheduling — those are explicit product non-goals, not
-missing buttons (see [docs/POSITIONING.md](docs/POSITIONING.md)). In the 0.4.3–0.5.2
+missing buttons (see [docs/POSITIONING.md](docs/POSITIONING.md)). In the 0.4.3–0.5.3
 line there is no background daemon and no inbox IDLE watch; `mail sync --watch` is an
 explicit foreground poll you start and stop, mail is read-only IMAP, and IM is
-reachable only through the optional, externally installed Hermes bridge. 0.5.2 adds
+reachable only through the optional, externally installed Hermes bridge. 0.5.3 adds
 **no new network path** and no new runtime dependency; the 0.5.1 release added the one
 database schema jump (**v22 -> v23**) for mail follow-up state, and new artifacts stay
 local (bundle `FORMAT.md`, follow-up rows, release evidence).
 
 ## Status
 
-**`0.5.2` was published on 2026-12-13** and is the current npm **`latest`**. npm
+**`0.5.3` was published on 2026-12-15** and is the current npm **`latest`**. npm
 **`next`** still points at `0.5.1`; moving that dist-tag and deprecating `0.5.1`
 remain owner credential actions (see [docs/RELEASING.md](docs/RELEASING.md) §13).
-The repository is lockstep at package version `0.5.2`.
-`0.5.2` is a safety-claim patch on 0.5.1: it wires the fail-closed managed safety
+The repository is lockstep at package version `0.5.3`.
+`0.5.3` is a release-metadata/documentation patch on 0.5.2: the published tarballs
+now carry current-version package READMEs and the full `dsh-advisers` tool list,
+`@deepseek-ai/dsh-tools` is only a peer/dev dependency of `dsh-advisers` (not a
+runtime dependency), the misleading cordis metadata is gone, and the channel docs
+say plainly that `next` is still 0.5.1. The CLI behaviour, schema (v23), contracts
+and legal texts are unchanged from 0.5.2; no new network path or runtime
+dependency, MCP 8/5 and DSH 6 unchanged. `0.5.2` (2026-12-13) was a safety-claim
+patch on 0.5.1: it wires the fail-closed managed safety
 backup announced in 0.5.0 into `purge`, `kb purge`, `mail purge` and `client merge`
 (a backup failure aborts with the existing `E_BACKUP_*` code and leaves the ledger
 untouched) and makes a successful real `sync pull --json` emit one machine-readable
@@ -98,29 +105,29 @@ and DSH 6 tools. Read [MAIL-FOLLOWUP.md](docs/MAIL-FOLLOWUP.md),
 and the [0.5.0 errata](docs/ERRATA-0.5.0.md).
 **Schema v23 is a one-way migration**: the CLI writes
 `state.db.before-migrate-v22-*` before upgrading, a 0.5.0 binary opening a v23 database
-fails with `E_SCHEMA_NEWER`, and downgrading means restoring that backup. `0.5.1`,
-`0.5.0`, `0.4.3`, `0.4.2`, `0.4.1`, `0.4.0`, `0.3.2`, `0.3.1` and `0.3.0` remain
-installable by pinning but are superseded — use `0.5.2`. The earlier `0.2.4` was an **unpublished
+fails with `E_SCHEMA_NEWER`, and downgrading means restoring that backup. `0.5.2`,
+`0.5.1`, `0.5.0`, `0.4.3`, `0.4.2`, `0.4.1`, `0.4.0`, `0.3.2`, `0.3.1` and `0.3.0` remain
+installable by pinning but are superseded — use `0.5.3`. The earlier `0.2.4` was an **unpublished
 release candidate** superseded by the 0.3.0 line (its `v0.2.4` tag points at an older
 commit and there is no 0.2.4 tarball on npm; do not try to install it). The six
 published packages are `advisers`, `advisers-core`, `advisers-office`,
 `advisers-policy-strict`, `advisers-bridge-hermes` and `dsh-advisers`; the two private
 `advisers-link-*` packages are held at the same version but are not published. The
-`0.5.2` tarballs are published from GitHub Actions OIDC/Trusted Publishing (no
+`0.5.3` tarballs are published from GitHub Actions OIDC/Trusted Publishing (no
 long-lived npm token) with SLSA provenance (`https://slsa.dev/provenance/v1`), and the
 attestation names the release tag ref rather than a branch. Release notes (with the
 CycloneDX SBOM, `SHA256SUMS` and the release-quality report attached):
-<https://github.com/PerryLink/advisers/releases/tag/v0.5.2>. Verify the published
+<https://github.com/PerryLink/advisers/releases/tag/v0.5.3>. Verify the published
 release yourself:
 
 ```sh
-npm view advisers@0.5.2 dist.attestations --json --registry=https://registry.npmjs.org/
+npm view advisers@0.5.3 dist.attestations --json --registry=https://registry.npmjs.org/
 corepack pnpm install && corepack pnpm run sbom   # writes artifacts/sbom.cdx.json (gitignored)
-node scripts/verify-release.mjs --version 0.5.2 --tag latest \
+node scripts/verify-release.mjs --version 0.5.3 --tag latest \
   --sbom artifacts/sbom.cdx.json --require-sbom
 ```
 
-0.5.2 builds on the **"trustworthy delivery"** line (0.3.0: evidence that resolves or
+0.5.3 builds on the **"trustworthy delivery"** line (0.3.0: evidence that resolves or
 is honestly marked missing/unverifiable, recoverable data, 200k-row ledgers, verifiable
 provenance) and the 0.3.2 customer/performance closeout. The 0.4/0.5 additions are
 documented per topic: [Windows support matrix](docs/WINDOWS.md), [MCP output caps +
@@ -216,6 +223,12 @@ figure.
     backup before `import --replace` (the purge/merge wiring announced here only
     landed in 0.5.2), and `doctor --check-db --json` backup freshness. No
     background daemon, no new network path.
+- **0.5.3** — release-metadata and channel-documentation patch: the published
+  tarballs carry current-version package READMEs (not `0.5.1`), the full six-tool
+  `dsh-advisers` description, no misleading cordis metadata, and
+  `@deepseek-ai/dsh-tools` as a peer/dev dependency of `dsh-advisers` rather than a
+  runtime dependency; the docs state that `next` is still 0.5.1. No CLI, schema,
+  contract or legal change.
 - **0.5.2** — safety-claim patch: fail-closed managed backup before
   `purge`/`kb purge`/`mail purge`/`client merge` (aborts and leaves data untouched
   when the backup cannot be written), a machine-readable real `sync pull --json`
@@ -253,16 +266,16 @@ figure.
     stays `null`.
 
 ```sh
-# 0.5.2 was published on 2026-12-13 (npm `latest` = 0.5.2). The `next` dist-tag
+# 0.5.3 was published on 2026-12-15 (npm `latest` = 0.5.3). The `next` dist-tag
 # still points at 0.5.1 pending an owner credential action.
-# Run from the checkout (development; the same 0.5.2 version):
+# Run from the checkout (development; the same 0.5.3 version):
 git clone https://github.com/PerryLink/advisers.git
 cd advisers && corepack pnpm install && corepack pnpm -r build
 ADVISERS_OFFICE_LOCAL=1 node packages/advisers/bin/advisers.js status
-# From npm (stable channel = default `latest`, now 0.5.2):
+# From npm (stable channel = default `latest`, now 0.5.3):
 #   npm i -g --registry=https://registry.npmjs.org advisers@latest advisers-office@latest
 # Pin the current release instead of relying on `next`:
-#   npm i -g --registry=https://registry.npmjs.org advisers@0.5.2 advisers-office@0.5.2
+#   npm i -g --registry=https://registry.npmjs.org advisers@0.5.3 advisers-office@0.5.3
 advisers
 # or one-shot:
 advisers chat "做一份 Q4 汇报 PPT，放到 out/q4.pptx"
@@ -270,7 +283,7 @@ advisers brief "做一份 Q4 预算 Excel，周五前给老板"
 advisers template weekly data.json weekly.docx
 advisers office docx spec.json out.docx
 advisers bridge --dir "$BRIDGE_DIR"   # Hermes gateway bridge
-# 0.5.2 evidence chains (run from the checkout with a temp HOME):
+# 0.5.3 evidence chains (run from the checkout with a temp HOME):
 #   ADVISERS_HOME=$(mktemp -d) ADVISERS_ACCEPT_TOS=1 \
 #     node packages/advisers/bin/advisers.js export --bundle /tmp/bundle --json
 #   node packages/advisers/bin/advisers.js import --bundle /tmp/bundle --verify \
@@ -281,14 +294,14 @@ advisers bridge --dir "$BRIDGE_DIR"   # Hermes gateway bridge
 
 Local interaction: `advisers` starts an interactive shell (REPL); `/help` lists the commands, and the shell keeps confirmations, a bounded queue and paste protection. With an API key the model can call local Office/file tools and report the generated paths. File writes are confined to the working directory, overwrites require confirmation unless `ADVISERS_FORCE=1`, and local tools do not send file contents to the model unless you attach/read them.
 
-npm tags: **`latest`** is the stable channel (**`0.5.2`**, published 2026-12-13),
+npm tags: **`latest`** is the stable channel (**`0.5.3`**, published 2026-12-15),
 **`next`** is the pre-release channel and **still points at `0.5.1`** (moving it
 and deprecating 0.5.1 need owner credentials). `0.2.4` was a
 never-published candidate superseded by the 0.3.0 line — it is not installable from npm.
-`0.5.2` supersedes `0.5.1`/`0.5.0`/`0.4.3`/`0.4.2`/`0.4.1`/`0.4.0`/`0.3.2`/`0.3.1`/`0.3.0`: earlier tarballs stay
+`0.5.3` supersedes `0.5.2`/`0.5.1`/`0.5.0`/`0.4.3`/`0.4.2`/`0.4.1`/`0.4.0`/`0.3.2`/`0.3.1`/`0.3.0`: earlier tarballs stay
 installable by pinning but ship stale docs and cannot be repaired in place (npm unpublish
-needs the owner's 2FA). `0.5.2` is the current feature release.
-Pin an exact version (`advisers@0.5.2` today) when you need a reproducible install, and
+needs the owner's 2FA). `0.5.3` is the current feature release.
+Pin an exact version (`advisers@0.5.3` today) when you need a reproducible install, and
 query the official registry directly
 (`npm view advisers dist-tags --registry=https://registry.npmjs.org/`) — mirrors can lag
 behind.
@@ -303,7 +316,7 @@ behind.
 - Mail follow-up state is **local header evidence only**: "no reply found" means no provable reply in the messages this home has synced, not that the other person did not reply, and it is never proof that mail was sent (an unsynced Sent mailbox is reported as a warning).
 - Portable bundles are **plaintext** (checksum-only, `verificationBasis: local-checksums-only`)
   and contain customer/mail/money PII from the source home; store them on an encrypted
-  disk and do not share them. Encryption is not part of bundle v1 in 0.5.2 either.
+  disk and do not share them. Encryption is not part of bundle v1 in 0.5.3 either.
 - Snapshot sync is different: snapshots are AES-256-GCM encrypted with a passphrase you
   supply (`ADVISERS_SYNC_PASSPHRASE`); the sync directory itself is whatever storage you
   already replicate, and the whole database transfers (last-writer-wins).

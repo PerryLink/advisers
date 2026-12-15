@@ -2,7 +2,7 @@
 
 Private, **unpublished** Link provider library for Advisers: read-only IMAP ingestion
 and draft-only email transport. It implements the LinkProvider surface, but it is
-**not wired into the `advisers` CLI** in 0.5.2: the CLI's `capture --from-imap` uses
+**not wired into the `advisers` CLI** in 0.5.3: the CLI's `capture --from-imap` uses
 its built-in `lib/mail-imap.js` path and no CLI or `dsh-advisers` module imports this
 package. Treat it as a library for future or external consumers; the package has no
 CLI of its own and is not published to npm.

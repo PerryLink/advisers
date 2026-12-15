@@ -2,6 +2,61 @@
 
 > Workspace compatibility note (not a release): verified against DeepSeek Harness `0.3.0-rc.1` on 2026-12-12; `devDependencies` and peer ranges are aligned to that release. The section below is the current published release.
 
+## 0.5.3 (2026-12-15)
+
+"Release-metadata and channel-documentation patch": the 0.5.2 tarballs shipped
+stale package metadata and README text; 0.5.3 publishes the same CLI behaviour
+with those corrections. No schema change (stays v23), no migration, no new
+network path and no new runtime dependency; MCP stays 8 tools / 5 resources and
+DSH stays 6 tools; legal texts stay **v2026.11.4**.
+
+Status: **published 2026-12-15.** npm `latest` = `0.5.3` for the six published
+packages (`advisers`, `advisers-core`, `advisers-office`,
+`advisers-policy-strict`, `advisers-bridge-hermes`, `dsh-advisers`); `next` still
+points at `0.5.1`, and moving that dist-tag or deprecating older versions remain
+owner credential actions. The eight workspace packages are lockstep at `0.5.3`.
+The six tarballs are published from `refs/tags/v0.5.3` with OIDC/Trusted
+Publishing provenance; the tag object, publish run and `verify-release` result
+are recorded in [docs/RELEASING.md](docs/RELEASING.md) §13.
+
+### Fixes
+
+- **Tarball docs now describe the release**: the 0.5.2 tarballs still contained
+  package READMEs that called `0.5.1` the current release. The package READMEs
+  now name the current version, and `check-docs` rejects a package README that
+  calls a superseded version the current release.
+- **`dsh-advisers` metadata**: the npm description now names all six tools
+  (`advisers_brief`, `advisers_office`, `advisers_today`, `advisers_who`,
+  `advisers_evidence`, `advisers_clients`) and the README `engines.dsh` range
+  matches `package.json`. The six DSH tool names themselves are unchanged.
+- **`@deepseek-ai/dsh-tools` dependency placement**: in `dsh-advisers` it is now
+  only a `devDependency` (alongside the existing `peerDependency` range), not a
+  runtime `dependency`, so installing the bundle cannot shadow the host's shared
+  instance. `pnpm-lock.yaml`, the shipped `THIRD-PARTY-NOTICES.md` and
+  `scripts/host-smoke.mjs` follow; the notice no longer lists a peer/dev-only
+  package as part of the production closure.
+- **Standalone metadata**: the `cordis-native`/`cordis-only`/"built on cordis"
+  keywords and claims are removed from the root and `advisers` package metadata
+  and `docs/ARCHITECTURE.md`; the root package is described as a standalone CLI
+  and `packages/advisers/index.js` reports `distribution: standalone`,
+  `status: published`.
+- **Channel documentation**: `README.md`/`README-zh.md`, the package READMEs and
+  the 0.5.x docs now say plainly that npm `next` still points at `0.5.1` (an
+  owner-credential step), instead of implying it advanced with 0.5.2; install
+  examples pin `0.5.3`.
+- **`link-email` docs**: the package README now states it is not wired into the
+  CLI (`capture --from-imap` uses the built-in `lib/mail-imap.js`); it is a
+  library for future/external consumers.
+- **`docs/RELEASING.md`**: the stale "0.5.1 §13 TBD" note is removed (the 0.5.1
+  record is complete; publish run 45439065673).
+
+### Compatibility
+
+- No CLI, MCP, DSH, contract, schema, legal or runtime-dependency addition
+  beyond removing `dsh-advisers`'s runtime dependency on `@deepseek-ai/dsh-tools`
+  (it stays a host-provided peer range); no new error codes and no new network
+  path.
+
 ## 0.5.2 (2026-12-13)
 
 "Safety-claim patch": the fail-closed managed backup announced in 0.5.0 is now

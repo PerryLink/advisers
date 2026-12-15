@@ -10,9 +10,14 @@ versions, how a release is built and published, what provenance exists today,
 and how to verify what you install. It describes the current state; "not yet
 implemented" is written as such.
 
-Status: 2026-12-13, covering the **0.5.2 line** (the repository is lockstep at package
-version `0.5.2`). **0.5.2 was published on 2026-12-13**: npm `latest` = `0.5.2` and
-`next` still points at `0.5.1`. 0.5.2 is a safety-claim patch on 0.5.1: it wires the fail-closed
+Status: 2026-12-15, covering the **0.5.3 line** (the repository is lockstep at package
+version `0.5.3`). **0.5.3 was published on 2026-12-15**: npm `latest` = `0.5.3` and
+`next` still points at `0.5.1`. 0.5.3 is a release-metadata/documentation patch on
+0.5.2 (current-version package READMEs, the full `dsh-advisers` six-tool description,
+`@deepseek-ai/dsh-tools` as a peer/dev-only dependency of `dsh-advisers`, no misleading
+cordis metadata, truthful `next` documentation); no schema, CLI, contract, legal or
+network change; MCP 8 tools / 5 resources and DSH 6 tools unchanged. `0.5.2`
+(2026-12-13) was a safety-claim patch on 0.5.1: it wires the fail-closed
 managed safety backup announced in 0.5.0 into `purge`, `kb purge`, `mail purge` and
 `client merge` (a checkpoint/WAL check and a tagged managed backup before the first
 write; any backup failure exits non-zero and leaves the ledger untouched) and makes a
@@ -604,3 +609,11 @@ and check-js gates are blocking.
   5 resources and DSH 6 tools unchanged; legal texts stay v2026.11.4. The
   announced-but-unwired 0.5.0/0.5.1 claim is recorded in
   [ERRATA-0.5.0.md](ERRATA-0.5.0.md) §6.
+- 2026-12-15 (0.5.3 published): release-metadata/documentation patch on 0.5.2 —
+  current-version package READMEs, the full `dsh-advisers` six-tool description,
+  `@deepseek-ai/dsh-tools` moved from a runtime dependency to peer/dev-only in
+  `dsh-advisers`, misleading cordis metadata removed and truthful `next`
+  documentation. No schema migration, no new network path, no new runtime
+  dependency (the `dsh-advisers` runtime closure loses the host-provided
+  `dsh-tools` entry), MCP 8 tools / 5 resources and DSH 6 tools unchanged;
+  legal texts stay v2026.11.4.

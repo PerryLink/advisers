@@ -1,13 +1,18 @@
 # Quickstart (Windows + PowerShell)
 
-> Current status: **`0.5.2` was published on 2026-12-13** and is the npm `latest`
+> Current status: **`0.5.3` was published on 2026-12-15** and is the npm `latest`
 > (`next` still points at `0.5.1`; moving that dist-tag needs owner credentials).
-> The repository is lockstep at package version `0.5.2`.
-> `0.5.2` is a safety-claim patch on 0.5.1: it wires the fail-closed managed backup
+> The repository is lockstep at package version `0.5.3`.
+> `0.5.3` is a release-metadata/documentation patch on 0.5.2: the published tarballs
+> carry current-version package READMEs, the full `dsh-advisers` six-tool description
+> and `@deepseek-ai/dsh-tools` as a peer/dev-only dependency (not a runtime dependency);
+> misleading cordis metadata is gone and the docs state that `next` is still 0.5.1. The
+> CLI, schema (v23), contracts and legal texts are unchanged from 0.5.2; no new network
+> path or runtime dependency; MCP 8/5 and DSH 6 unchanged. `0.5.2` (2026-12-13) was a
+> safety-claim patch on 0.5.1: it wires the fail-closed managed backup
 > announced in 0.5.0 into `purge`/`kb purge`/`mail purge`/`client merge` (a backup
 > failure aborts with the existing `E_BACKUP_*` code and leaves the ledger untouched)
-> and makes a real `sync pull --json` machine-readable; no schema change (stays v23),
-> no new network path, no new runtime dependency; MCP 8/5 and DSH 6 unchanged.
+> and makes a real `sync pull --json` machine-readable; no schema change (stays v23).
 > `0.5.1` (2026-11-24) was a follow-up patch on the 0.5.0 tree: **one** database schema jump
 > (**v22 -> v23**: facts claim/evidence columns, mail thread columns, `waiting_replies`
 > and the handoff tables), read-only **mail follow-up** (`mail followup
@@ -154,15 +159,15 @@ node $A memory candidates
 node $A chat "做一份 Q4 汇报 PPT，放到 out\q4.pptx"
 ```
 
-## B. Installed CLI (stable channel = 0.5.2, published 2026-12-13)
+## B. Installed CLI (stable channel = 0.5.3, published 2026-12-15)
 
 ```powershell
-# Stable channel: npm @latest resolves to 0.5.2 (published 2026-12-13).
+# Stable channel: npm @latest resolves to 0.5.3 (published 2026-12-15).
 npm i -g --registry=https://registry.npmjs.org advisers@latest advisers-office@latest
 # Pre-release channel: `next` still resolves to 0.5.1 (owner credential action).
 # Pin the current release instead:
-# npm i -g --registry=https://registry.npmjs.org advisers@0.5.2 advisers-office@0.5.2
-advisers --version    # expect 0.5.2
+# npm i -g --registry=https://registry.npmjs.org advisers@0.5.3 advisers-office@0.5.3
+advisers --version    # expect 0.5.3
 advisers status
 advisers soul init
 advisers template weekly weekly.json out\weekly.docx

@@ -1,9 +1,15 @@
 # Advisers architecture
 
-> Status: **0.5.2 release tree (schema v23)**. The repository package version is
-> `0.5.2`; `0.5.1` is the previous release, `0.5.0` the one before it, and
-> `0.4.3` the patch before that, and
-> `0.4.2`/`0.4.1`/`0.4.0`/`0.3.2` the earlier line. 0.5.2 is a safety-claim patch on
+> Status: **0.5.3 release tree (schema v23)**. The repository package version is
+> `0.5.3`; `0.5.2` is the previous release, `0.5.1` the one before it, and
+> `0.5.0`/`0.4.3`/`0.4.2`/`0.4.1`/`0.4.0`/`0.3.2` the earlier line. 0.5.3 is a
+> release-metadata/documentation patch on 0.5.2: the published tarballs carry
+> current-version package READMEs, the full `dsh-advisers` six-tool description,
+> `@deepseek-ai/dsh-tools` as a peer/dev-only dependency of `dsh-advisers`, no
+> misleading cordis metadata (`packages/advisers/index.js` reports
+> `distribution: standalone`, `status: published`), and channel docs that state `next`
+> is still 0.5.1. No schema, CLI, contract, legal or network change; MCP 8 tools / 5
+> resources and DSH 6 tools unchanged. 0.5.2 was a safety-claim patch on
 > 0.5.1 (fail-closed pre-write backups on `purge`/`kb purge`/`mail purge`/`client merge`
 > and a real-pull `sync pull --json`; no schema or network change). 0.5.1 is a follow-up
 > patch on the 0.5.0 tree: **one** schema jump (v22 -> v23: facts claim/evidence columns, mail

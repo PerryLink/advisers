@@ -1,18 +1,20 @@
 # Software Bill of Materials (SBOM)
 
-> Status: **0.5.2** was published on 2026-12-13 as the current release (npm `latest`;
-> `next` still points at `0.5.1`); it is a safety-claim patch on 0.5.1 whose local
-> database schema is **v23** (one
-> `fact-claim-fields-and-handoffs` migration). The workspace version is whatever
+> Status: **0.5.3** was published on 2026-12-15 as the current release (npm `latest`;
+> `next` still points at `0.5.1`); it is a release-metadata/documentation patch on
+> 0.5.2 whose local database schema remains **v23** (one
+> `fact-claim-fields-and-handoffs` migration). `0.5.2` was a safety-claim patch on
+> 0.5.1. The workspace version is whatever
 > `packages/advisers/package.json` records. This page documents a release-gate artifact,
 > not a claim that the build is reproducible — it describes the dependency set and says
 > nothing about the database schema. Provenance status lives in
-> [SECURITY.md](SECURITY.md). The 0.5.1 GitHub Release carries the generated CycloneDX
+> [SECURITY.md](SECURITY.md). The 0.5.3 GitHub Release carries the generated CycloneDX
 > SBOM (`sbom.cdx.json`), a `SHA256SUMS` file for the six tarballs and the release
 > quality report; the post-publish
-> `node scripts/verify-release.mjs --version 0.5.1 --tag latest --sbom artifacts/sbom.cdx.json --require-sbom`
-> check verifies the SBOM. 0.5.1 adds no runtime dependency: the lockfile diff from
-> 0.5.0 is the workspace version pins, so the component set has the same shape. Each
+> `node scripts/verify-release.mjs --version 0.5.3 --tag latest --sbom artifacts/sbom.cdx.json --require-sbom`
+> check verifies the SBOM. 0.5.3 adds no runtime dependency; it removes the `dsh-advisers`
+> runtime dependency on `@deepseek-ai/dsh-tools` (a host-provided peer kept as a dev
+> dependency), so the published component set is otherwise unchanged from 0.5.2. Each
 > release records its own `verify-release` check count instead of inheriting an older
 > figure; the 0.3.0 run passed 222 checks (historical record:
 > <https://github.com/PerryLink/advisers/releases/tag/v0.3.0>).

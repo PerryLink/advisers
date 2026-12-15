@@ -1,8 +1,10 @@
 # File-based E2EE snapshot sync (snapshot v2, conflict precheck)
 
-Status: **0.5.2, published 2026-12-13** (snapshot payload v2 + `sync.state.json` +
-conflict precheck introduced in 0.5.0; plan 121 §3 / 126 WF2 050-S2). 0.5.2 adds only
-the real-pull `--json` success document; the sync lib/payload/code path is unchanged. This is still
+Status: **0.5.3, published 2026-12-15** (snapshot payload v2 + `sync.state.json` +
+conflict precheck introduced in 0.5.0; plan 121 §3 / 126 WF2 050-S2). 0.5.3 is a
+release-metadata/documentation patch and changes no sync code path or payload; 0.5.2
+added only the real-pull `--json` success document and the sync lib/payload/code path
+was unchanged from 0.5.1. This is still
 the same P2 prototype: no sync server, no cloud account, no daemon. Advisers writes
 encrypted whole-database snapshots into a directory that your existing tool (OneDrive,
 Dropbox, Syncthing, rsync, a NAS) already replicates. 0.5.1 changes no sync code

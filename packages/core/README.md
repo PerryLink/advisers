@@ -12,11 +12,16 @@ SQLite/FTS persistence lives in the `advisers` distribution; this package has no
 
 ## Status
 
-`0.5.2` was published on 2026-12-13 (npm `latest` = `0.5.2`; `next` still points at
-`0.5.1`). 0.5.2 is the current release (lockstep version): a safety-claim patch on the
-0.5.1 tree — the fail-closed managed safety backup is wired into `purge`/`kb purge`/
-`mail purge`/`client merge`, and a real `sync pull --json` emits one machine-readable
-document; no schema change (stays v23). `0.5.1` (2026-11-24) was a follow-up patch on
+`0.5.3` was published on 2026-12-15 (npm `latest` = `0.5.3`; `next` still points at
+`0.5.1`). 0.5.3 is the current release (lockstep version): a release-metadata and
+channel-documentation patch on 0.5.2 (current-version package READMEs, the full
+`dsh-advisers` tool list, `@deepseek-ai/dsh-tools` as a peer/dev-only dependency of
+`dsh-advisers`, no misleading cordis metadata, and truthful `next` documentation); this
+package's code, schema (v23) and public surface are unchanged from 0.5.2. `0.5.2`
+(2026-12-13) was a safety-claim patch on the 0.5.1 tree — the fail-closed managed safety
+backup is wired into `purge`/`kb purge`/`mail purge`/`client merge`, and a real
+`sync pull --json` emits one machine-readable document; no schema change. `0.5.1`
+(2026-11-24) was a follow-up patch on
 the 0.5.0 tree — one schema jump (v22 -> v23: facts claim/evidence columns, mail thread columns,
 `waiting_replies` and the handoff tables), read-only `mail followup`, bundle
 drill/`--expect-dataDigest`/`FORMAT.md`, `context_pack.create` audit + MCP

@@ -1,15 +1,16 @@
-# CLI JSON contract v1 (E6-T1 + 0.2.0 data plane; 0.4.0/0.5.0/0.5.1/0.5.2 additive surfaces)
+# CLI JSON contract v1 (E6-T1 + 0.2.0 data plane; 0.4.0/0.5.0/0.5.1/0.5.2/0.5.3 additive surfaces)
 
 Advisers is CLI-first. Scripts should be able to consume every read-only view without
 parsing human text. JSON mode never mixes human prose into stdout; diagnostics go to
 stderr and `--json` must not require a TTY. Shapes are additive: new optional keys may
 appear, existing keys keep their meaning.
 
-> Status: **0.5.2 (schema v23)**, published 2026-12-13 (npm `latest` = `0.5.2`;
-> `next` still points at `0.5.1`; the repository is lockstep at package version `0.5.2`).
-> 0.5.2 adds the real-`sync pull --json` success document; all 0.5.1 shapes stay additive
+> Status: **0.5.3 (schema v23)**, published 2026-12-15 (npm `latest` = `0.5.3`;
+> `next` still points at `0.5.1`; the repository is lockstep at package version `0.5.3`).
+> 0.5.3 is a release-metadata/documentation patch with no CLI JSON shape change; 0.5.2
+> added the real-`sync pull --json` success document, and all 0.5.1 shapes stay additive
 > and unchanged.
-> Every 0.4.x, 0.5.0 and 0.5.1 change in this document is additive inside the v1 contract: new
+> Every 0.4.x, 0.5.0, 0.5.1 and 0.5.2 change in this document is additive inside the v1 contract: new
 > commands, new optional fields and new `--scope` values. Existing commands, keys,
 > ordering and exit codes are unchanged, so a 0.3.2 consumer keeps working without
 > modification — with the deliberate exceptions scripts must handle: keyless
