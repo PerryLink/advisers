@@ -20,7 +20,9 @@ was completed after the publish. **0.5.1 (published 2026-11-24)** is the follow-
 patch on the 0.5.0 tree (schema v23 single jump, read-only mail follow-up,
 release-level quality evidence, bundle exit drill/digest expectation and
 context-pack issuance audit); its §13 record is complete (tag object, publish run
-45439065673, verification and asset hashes). One runbook
+45439065673, verification and asset hashes). **0.5.3 (published 2026-12-15)** is the
+release-metadata/documentation patch on 0.5.2 and follows the same order; its §13
+record is complete. One runbook
 detail is easy to get wrong: the portable ZIP is assembled **after** the npm publish
 from the published tarballs, because
 `pack-portable.mjs` installs `advisers@<version>` and `advisers-office@<version>`
@@ -376,6 +378,51 @@ body or a log. CI publishing uses GitHub OIDC only.
 
 A short factual record per release; keep it terse and do not turn it into a
 changelog copy.
+
+### 0.5.3 (2026-12-15)
+
+- **Published:** npm `latest` = 0.5.3 for the six published packages; tag `v0.5.3`,
+  annotated object `79f0c077a03eb502cdc37b7518738a33f558c880` -> commit
+  `46e789fec5336a56fc9c67ee85a7e0ab5b28460f`, published from `refs/tags/v0.5.3`
+  (release-gate run 49524354140). `next` still points at 0.5.1 and 0.5.1 is not
+  deprecated: both remain owner credential actions; `latest` is 0.5.3.
+- **Release shape:** release-metadata/documentation patch on 0.5.2 — the published
+  tarballs carry current-version package READMEs, the full `dsh-advisers` six-tool
+  description, `@deepseek-ai/dsh-tools` as a peer/dev-only dependency of `dsh-advisers`
+  instead of a runtime dependency, no misleading cordis metadata, and truthful `next`
+  documentation. No schema change (v23), no migration, no CLI/MCP/DSH/contract/legal
+  change, no new network path, no new runtime dependency (the `dsh-advisers` runtime
+  closure drops the host-provided `dsh-tools` entry); MCP 8 tools / 5 resources, DSH 6
+  tools; legal texts v2026.11.4.
+- **Contracts:** unchanged; `check-contracts` PASS (90 checks) on this tree. No new
+  error codes.
+- **Tests/evidence:** full `pnpm -r test` 1,837 tests / 0 fail; frozen evidence on
+  clean `46e789f`: det 49/49 (367 checks, 0 network); KB 44 queries P@5 .9773,
+  MRR@10 .9682, 2-char hit@5 .9167, no-hit FPR 0; mail dev 90 P/R/F1 .9863,
+  due .9701, negFP .0455; held-out 30 P/R/F1/due 1.0, negFP 0 (small n);
+  model-contract 12/12, 0 sockets, autoConfirmed 0. `check-eval-report --release`
+  5/5; `check-release --eval-evidence --eval-commit 46e789f` PASS.
+- **Artifacts:** SBOM `sbom-0.5.3.cdx.json`
+  (`ddb0a44017fe6e25827de5e63d5ad6307fc13b57540b1ba658eb1ba0784d81e1`, 253,384 B);
+  six-tarball `SHA256SUMS-0.5.3.txt`
+  (`6b744d972bdf4c4621c471a670e545ac3ab40723bdfb924eae75465a7af3b2ce`, 554 B);
+  Windows portable `advisers-0.5.3-win-x64.zip`
+  (`36a7c5a5f46a5805e99d16b994d0221fd98ebbe5f36f92c1cad49d4148536d16`, 51,635,137 B);
+  `SHA256SUMS-0.5.3-portable.txt`
+  (`39367f681b4a33500caf48ead18d430d8e1968a9a13cec7765d84451e31d4072`, 93 B);
+  release-quality `quality-evidence-0.5.3.tar.gz`
+  (`d8fd8cf4cd04cd3b65f6c8938c8d64cde6079e87db7b77ce755fc9298b3f93b4`, 25,457 B).
+- **Verification:** `verify-release --version 0.5.3 --tag latest --sbom
+  artifacts/sbom.cdx.json --require-sbom` -> **228 checks PASS**;
+  `check-provenance --version 0.5.3 --expected-ref refs/tags/v0.5.3` -> **114 checks,
+  1 skipped, PASS**; CI 49523303537 success (Linux Node 22.16/24, `windows-smoke`,
+  blocking `windows-full` 22.16/24). Local drills: fault-injection 9 PASS, pack-smoke
+  PASS, bundle-drill 12 steps PASS, restore-drill PASS, host-smoke 30 PASS / 2 SKIP.
+  The Windows portable ZIP was built from the published tarballs on Windows and
+  verified with `pack-portable --verify --smoke` (CLI prints 0.5.3).
+- **Release notes/assets:** <https://github.com/PerryLink/advisers/releases/tag/v0.5.3>
+  (id 483127294, published 2026-12-15T11:36:54Z) with the five assets above.
+  `next` remains 0.5.1 and 0.5.1 is not deprecated (owner credential action).
 
 ### 0.5.2 (2026-12-13)
 
