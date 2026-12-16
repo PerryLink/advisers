@@ -23,7 +23,7 @@ Not covered here: D10 (AIGC labelling / reconciliation evidence pack), AIVS/Trac
 | D2 | Human gold / evaluation budget | `humanGold=null` in all five 0.6.0 reports; tooling exists; no human reviewers have labelled a packet. | Keep `humanGold=null`; no accuracy or human-gold claims. |
 | D9 | MCP write surface / handoff claim | MCP 8/5 and DSH 6 unchanged; handoff and acceptance are CLI-only; a claim is a read receipt, not authority. | Keep CLI-only; no new MCP/DSH tools. |
 | D13 | Encrypted handoff boundary | Handoffs are plaintext in local SQLite; opt-in encrypted bundle encrypts payload with plaintext outer metadata; opt-in whole-DB vault exists. | Keep current boundaries; no at-rest encryption claim. |
-| npm | token / `next` / deprecation | `latest=0.6.0`, `next=0.5.1` for all six; 0.5.1-0.5.3 not deprecated; local token returns 401. | No change; keep docs truthful. |
+| npm | token / `next` / deprecation | At the 0.6.0 snapshot: `latest=0.6.0`, `next=0.5.1` for all six; 0.5.1-0.5.3 not deprecated; local token returns 401. After 0.7.0 publish: `latest=0.7.0`, `next=0.5.1` (unchanged deprecation set). | No change; keep docs truthful. |
 
 ## 1. D1 — Pricing and licence terms
 
@@ -287,7 +287,7 @@ Current manifest hashes (manifest.json lines 10-30):
 **Current state (0.6.0 snapshot, verified 2026-12-16; 0.7.0 update below)**
 
 - **Canonical npm state:** all six published packages (`advisers`, `advisers-core`, `advisers-office`, `advisers-policy-strict`, `advisers-bridge-hermes`, `dsh-advisers`) had `latest=0.6.0` and `next=0.5.1` on `https://registry.npmjs.org/` at the 0.6.0 snapshot. **0.7.0 update (after publish):** `latest=0.7.0`, `next=0.5.1`; 0.5.1–0.5.3 remain un-deprecated; OIDC `Allow npm dist-tag` is supported by npm (owner opt-in on the six Trusted Publishers, npm CLI ≥ 11.21.0/12.2.0) but not wired in this repo; OIDC does not cover `npm deprecate`.
-- **Deprecation:** `0.5.1`, `0.5.2` and `0.5.3` are **not** deprecated; `0.6.0` is current. `0.3.0`-`0.5.0` are deprecated with `Superseded by ...` pointers (and `dsh-advisers@0.2.0` has a broken-package message); earlier pre-0.3 versions are also not deprecated. The README statement that `0.5.3` and earlier are superseded ([README.md](../README.md) lines 96-98; [README-zh.md](../README-zh.md) line 35 at the 0.6.0 snapshot) is therefore not yet reflected in npm deprecation warnings for 0.5.1-0.5.3.
+- **Deprecation:** `0.5.1`, `0.5.2` and `0.5.3` are **not** deprecated; `0.6.0` was current at the snapshot and `0.7.0` is current after publish. `0.3.0`-`0.5.0` are deprecated with `Superseded by ...` pointers (and `dsh-advisers@0.2.0` has a broken-package message); earlier pre-0.3 versions are also not deprecated. The README statement that `0.5.3` and earlier are superseded ([README.md](../README.md) lines 96-98; [README-zh.md](../README-zh.md) line 35 at the 0.6.0 snapshot) is therefore not yet reflected in npm deprecation warnings for 0.5.1-0.5.3.
 - **Mirror caveat:** this environment's default registry is `https://registry.npmmirror.com`; on 2026-12-16 it returned stale `latest` for `advisers-core` (0.5.2) and `advisers-office` (0.5.3). Use `registry.npmjs.org` as the release source of truth ([RELEASING.md](RELEASING.md) §6 lines 214-231); mirror lag is not a publish defect.
 - **Owner credential state:** a local npm token was present in the owner's credential file, but `GET https://registry.npmjs.org/-/whoami` returned HTTP 401 on 2026-12-16 (and `npm whoami --registry=https://registry.npmjs.org` failed with E401). The token was never printed. This matches the 0.6.0 release record (RELEASING.md lines 388-390, 440-441).
 - **Repo tooling does not manage dist-tags/deprecation:** [.github/workflows/publish.yml](../.github/workflows/publish.yml) exposes `release_tag=latest|next` for publish/stage; the OIDC trusted-publishing job only stages or publishes with provenance (lines 28-55, 119-232, 240-252); no dist-tag or deprecate step exists. [scripts/release.mjs](../scripts/release.mjs) accepts `RELEASE_TAG=next|latest` only for publish/stage (lines 5-9, 55-64, 267-268). [RELEASING.md](RELEASING.md) §7 says `dist-tag`/`deprecate` use owner npm credentials (lines 298-309); §10 marks them owner-only (lines 334-349); §0 forbids agents from deprecating or moving a tag without explicit owner approval (lines 32-34).
@@ -325,7 +325,7 @@ Current manifest hashes (manifest.json lines 10-30):
 **Impact on next work**
 
 - Both actions are owner credential/approval items; agents must not retry the 401 token blindly, publish, move tags or deprecate without explicit owner approval.
-- Leaving `next=0.5.1` is not a security defect; `latest=0.6.0` is correct. It is a channel-truthfulness and release-hygiene item.
+- Leaving `next=0.5.1` is not a security defect; `latest` = current release (0.6.0 at the snapshot; 0.7.0 after publish) is correct. It is a channel-truthfulness and release-hygiene item.
 - Moving `next` makes current truthful statements (`next` still 0.5.1) stale across README.md, README-zh.md, QUICKSTART files, PERFORMANCE.md, package READMEs, RELEASING §13 and this page (search `next` + `0.5.1` on 2026-12-16); plan a docs sweep and `verify-release --tag next`.
 - Deprecation messages must stay accurate (pointer to replacement; no removal claim). `npm unpublish` needs owner 2FA and is not a substitute.
 

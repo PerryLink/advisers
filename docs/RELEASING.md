@@ -407,6 +407,67 @@ blindly or substitute a long-lived token for OIDC publishing.
 A short factual record per release; keep it terse and do not turn it into a
 changelog copy.
 
+### 0.7.0 (2026-12-16)
+
+- **Published:** npm `latest` = 0.7.0 for the six published packages; tag `v0.7.0`,
+  annotated object `2534c3e6a1988781507efb13aac8a89a416449b3` -> commit
+  `bf8a9c91479b4b938793212ced7b1b46387a6c04`, published from `refs/tags/v0.7.0`
+  (release-gate run 49724118553: gate + trusted-publish-draft success; main CI run
+  49723017836 success on the release commit — Linux test 22.16/24, windows-smoke,
+  blocking windows-full 22.16/24). `next` still points at 0.5.1 and 0.5.1–0.5.3
+  remain un-deprecated (0.3.0–0.5.0 already carry deprecation notices); the local
+  `NPM_TOKEN` returns HTTP 401 when presented via npmrc. Release shape: additive
+  feature release on 0.6.0 — operator-recorded delivery acceptance in receipt packs
+  (`manifest.deliveries[].acceptance`, README/receipt display,
+  `acceptanceCount`), full Chinese fallback error hints (238/238), `verify.html`
+  parity strengthening, additional CSV combination tests and the owner decision
+  brief. No schema change (still **v23**), no new network path, no new runtime
+  dependency; MCP 8 tools / 5 resources, DSH 6 tools; legal texts **v2026.11.4**.
+  Owner decisions D1/D8/D10b/D2/D9/D13 and npm next/deprecation remain open; see
+  [OWNER-DECISIONS.md](OWNER-DECISIONS.md) and
+  [OWNER-DECISIONS-BRIEF.md](OWNER-DECISIONS-BRIEF.md).
+- **Contracts:** no new error codes and no contract artifact changes; 238 codes,
+  `check-contracts` PASS (90 checks). No frozen v1 envelope or existing read-model
+  bytes changed.
+- **Tests/evidence:** full `pnpm -r test` **1,926 tests / 0 fail** (advisers 1,738;
+  core 84; office 43; dsh-advisers 45; link-feishu 8; link-email 5; bridge 2;
+  policy-strict 1). Frozen evidence on clean `bf8a9c9`:
+  `eval/results/release-evidence-0.7.0` — det 49/49 (367 checks, 0 network);
+  KB 44 queries P@5 .9773, MRR@10 .9682, 2-char hit@5 .9167, no-hit FPR 0; mail
+  dev 90 P/R/F1 .9863, due .9701, author 1.0, negFP .0455; held-out 30
+  P/R/F1/due 1.0, negFP 0 (small n); model-contract 12/12, 0 sockets,
+  autoConfirmed 0; `check-eval-report --release` 5/5; `check-release
+  --eval-evidence --eval-commit bf8a9c9` PASS; `humanGold`=null.
+- **Local gates:** check-docs, check-release `--stable --require-tag`, check-contracts,
+  check-licenses (95 third-party packages), check-tos `--release` (v2026.11.4),
+  check-js (113 production files), check-sbom (26 checks), check-deps `--strict`,
+  security-suite, pack-smoke, verify-office, fault-injection 9 PASS, bundle-drill 12
+  steps PASS, restore-drill PASS, host-smoke 41 PASS / 4 SKIP; docs/provenance/
+  portable-zip/pack-portable self-tests PASS; `eval:det` 49/49.
+- **Artifacts:** SBOM `sbom-0.7.0.cdx.json`
+  (`29a39f04a37ea2974694cb383427d4a052970129749cffd4209997cb67978ee2`, 185,196 B);
+  six-tarball `SHA256SUMS-0.7.0.txt`
+  (`18e3a67f53df45ed5c613c2b6723ca56f784018eadb7b3f5230816a1c35f15d7`, 554 B; every
+  downloaded registry tarball sha256 matched); Windows portable
+  `advisers-0.7.0-win-x64.zip`
+  (`6b4537029282626b423d995acec8114f9324a5b466bfd3b4744f0296e54f7b56`, 51,737,427 B,
+  8,848 entries; built on Windows from the published tarballs and passed
+  `pack-portable --verify --smoke` printing 0.7.0);
+  `SHA256SUMS-0.7.0-portable.txt`
+  (`a4f1eb395dd477e54b3c8f0f9b0da1e077703a7f380d150faff6051444a0cb2d`, 93 B);
+  release-quality `quality-evidence-0.7.0.tar.gz`
+  (`a9943308935aacd69d86412c934b6857b15fac38726003db1fe7a94320d1261d`, 25,268 B).
+- **Verification:** `verify-release --version 0.7.0 --tag latest --sbom
+  artifacts/sbom.cdx.json --require-sbom` -> **228 checks PASS**;
+  `check-provenance --version 0.7.0 --expected-ref refs/tags/v0.7.0` -> **114
+  checks, 1 skipped, PASS**. Mirrors: main and tag pushed and verified on GitHub,
+  Gitee and GitCode (main `bf8a9c9`, tag object `2534c3e…49b3`).
+- **Release notes/assets:** <https://github.com/PerryLink/advisers/releases/tag/v0.7.0>
+  (id 484316286, published 2026-12-16T05:37:52Z) with the five assets above; the
+  Release was created as a draft, all five assets were uploaded and verified, then
+  it was published. The `v0.7.0` tree links §13 (no §14 drift); this record is
+  the post-tag main docs commit.
+
 ### 0.6.0 (2026-12-15)
 
 - **Published:** npm `latest` = 0.6.0 for the six published packages; tag `v0.6.0`,
