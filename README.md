@@ -44,74 +44,83 @@ on any link package; adapters load one only when configured.
 "Secretary" in older text means the local ledger/Office/reminder loop, not
 always-on recording or meeting transcription, not a companion mobile app, and not
 automatic sending or rescheduling — those are explicit product non-goals, not
-missing buttons (see [docs/POSITIONING.md](docs/POSITIONING.md)). In the 0.4.3–0.6.0
+missing buttons (see [docs/POSITIONING.md](docs/POSITIONING.md)). In the 0.4.3–0.7.0
 line there is no background daemon and no inbox IDLE watch; `mail sync --watch` is an
 explicit foreground poll you start and stop, mail is read-only IMAP, and IM is
-reachable only through the optional, externally installed Hermes bridge. 0.6.0 adds
+reachable only through the optional, externally installed Hermes bridge. 0.7.0 adds
 **no new network path** and no new runtime dependency; 0.5.1 added the one
 database schema jump (**v22 -> v23**) for mail follow-up state, and new artifacts stay
-local (bundle `FORMAT.md`, handoff/delivery-acceptance rows, CSV imports, receipt
-verifiers, release evidence).
+local (bundle `FORMAT.md`, handoff/delivery-acceptance rows, receipt acceptance
+metadata, CSV imports, receipt verifiers, release evidence).
 
 ## Status
 
-**`0.6.0` is the current release** (2026-12-15) and the npm **`latest`** for the
+**`0.7.0` is the current release** (2026-12-16) and the npm **`latest`** for the
 six published packages. npm **`next`** still points at `0.5.1`; moving that
-dist-tag and deprecating older versions remain owner credential actions (see
+dist-tag and deprecating the still-un-deprecated 0.5.1–0.5.3 versions remain owner credential actions (0.3.0–0.5.0 already carry deprecation notices; see
 [docs/RELEASING.md](docs/RELEASING.md) §13). The repository is lockstep at
-`0.6.0`. No schema migration (still **v23**), no new network path and no new
+`0.7.0`. No schema migration (still **v23**), no new network path and no new
 runtime dependency; MCP stays **8 tools / 5 resources**, DSH **6 tools**, and the
 legal texts stay **v2026.11.4**.
 
-`0.6.0` adds local continuation, delivery-acceptance and portability features:
-`handoff create|ls|show|claim|cancel` (schema-v23 continuation objects; a claim
-is a read receipt, **not** execution authority), `deliveries accept` (operator
-acceptance record; **not** an e-signature), a zero-install offline
-`verify.html` inside delivery receipt packs (with additive
-`manifest.verifier`), opt-in encrypted portable bundles
-(`--encrypted` + `ADVISERS_BUNDLE_PASSPHRASE`), `csv import` for
-clients/projects/commitments/receivables, `disclosures ls` (read-only issued
-context-pack view), `mcp print-config` for Claude Code/Cursor/Codex/Goose/OpenClaw,
-and a faster onboarding path (`demo --quick`; `setup` uses it by default).
-Safety fixes: `kb purge`/`mail purge` now reject `--dry-run --yes` together,
-`mail account rm --purge-messages` takes a fail-closed safety backup, the
-`ws`/`unzipper` high advisories are fixed via `pnpm.overrides` and
-`check-deps --strict` is blocking in CI/publish. See the
-[CHANGELOG](CHANGELOG.md) and [docs/HANDOFF.md](docs/HANDOFF.md),
-[docs/CSV-MIGRATION.md](docs/CSV-MIGRATION.md),
+`0.7.0` closes the delivery-acceptance loop in receipt packs: acceptance
+records written by `deliveries accept` are copied into additive
+`manifest.deliveries[].acceptance` by `deliveries --receipt` and shown in
+README.txt and receipt.docx (`acceptanceCount` joins the CLI JSON summary).
+Both the Node verifier and `verify.html` validate the object's shape and warn
+that it is operator-entered and unverified; v1 packs keep the old rules and
+older verifiers ignore the additive field while still checking checksums. The
+acceptance record remains **not** an e-signature, trusted timestamp or proof of
+receipt, and `acceptedBy`/`evidenceRef` are plaintext pack metadata. Chinese
+fallback error hints now cover every registered CLI error code (explicit hints
+still win). No new schema, network path, runtime dependency, MCP/DSH tool or
+legal-text change. See the [CHANGELOG](CHANGELOG.md),
 [docs/DELIVERY-RECEIPT.md](docs/DELIVERY-RECEIPT.md),
-[docs/PORTABILITY.md](docs/PORTABILITY.md), [docs/CLI-JSON.md](docs/CLI-JSON.md)
-and [docs/AGENT-INTEROP.md](docs/AGENT-INTEROP.md).
+[docs/OWNER-DECISIONS-BRIEF.md](docs/OWNER-DECISIONS-BRIEF.md),
+[docs/CLI-JSON.md](docs/CLI-JSON.md) and [docs/OWNER-DECISIONS.md](docs/OWNER-DECISIONS.md).
+
+`0.6.0` introduced local continuation (`handoff`), write-once operator delivery
+acceptance (`deliveries accept`), zero-install `verify.html` receipt
+verification (additive `manifest.verifier`), opt-in encrypted portable bundles,
+CSV migration, `disclosures ls`, `mcp print-config`, `demo --quick`/
+`setup` quick demo, and the safety fixes (`kb purge`/`mail purge`
+`--dry-run --yes` rejection, `mail account rm --purge-messages` safety backup,
+dependency overrides and `check-deps --strict`). See
+[docs/HANDOFF.md](docs/HANDOFF.md), [docs/CSV-MIGRATION.md](docs/CSV-MIGRATION.md),
+[docs/PORTABILITY.md](docs/PORTABILITY.md) and
+[docs/AGENT-INTEROP.md](docs/AGENT-INTEROP.md) for those features.
 
 Owner decisions remain open and are not invented here: **D1/D8** pricing and
 commercial licensing, **D10b** legal texts v2026.11.5, **D2** human-gold budget,
 **D9** MCP write/handoff-claim surface (no MCP claim tool was added), and **D13**
 encrypted-handoff boundary beyond the opt-in bundle transport encryption. The
 npm `next` dist-tag/deprecations are also owner-credential actions. See
-[docs/OWNER-DECISIONS.md](docs/OWNER-DECISIONS.md).
+[docs/OWNER-DECISIONS.md](docs/OWNER-DECISIONS.md) and the new
+[docs/OWNER-DECISIONS-BRIEF.md](docs/OWNER-DECISIONS-BRIEF.md), which sets out
+facts, options and impacts without deciding anything for the owner.
 
 **Schema v23 is a one-way migration** introduced in 0.5.1: the CLI writes
 `state.db.before-migrate-v22-*` before upgrading, a 0.5.0 binary opening a v23
 database fails with `E_SCHEMA_NEWER`, and downgrading means restoring that
-backup. 0.6.0 itself makes no schema change. `0.5.3`, `0.5.2`, `0.5.1` and
+backup. 0.6.0 and 0.7.0 make no schema change. `0.6.0`, `0.5.3`, `0.5.2`, `0.5.1` and
 earlier releases remain installable by pinning but are superseded — use
-`0.6.0`. The six published packages are `advisers`, `advisers-core`,
+`0.7.0`. The six published packages are `advisers`, `advisers-core`,
 `advisers-office`, `advisers-policy-strict`, `advisers-bridge-hermes` and
 `dsh-advisers`; the two private `advisers-link-*` packages are held at the same
-version but are not published. The `0.6.0` tarballs are published from GitHub
+version but are not published. The `0.7.0` tarballs are published from GitHub
 Actions OIDC/Trusted Publishing with SLSA provenance; Release notes (SBOM,
 `SHA256SUMS` and the release-quality report attached):
-<https://github.com/PerryLink/advisers/releases/tag/v0.6.0>. Verify the published
+<https://github.com/PerryLink/advisers/releases/tag/v0.7.0>. Verify the published
 release yourself:
 
 ```sh
-npm view advisers@0.6.0 dist.attestations --json --registry=https://registry.npmjs.org/
+npm view advisers@0.7.0 dist.attestations --json --registry=https://registry.npmjs.org/
 corepack pnpm install && corepack pnpm run sbom   # writes artifacts/sbom.cdx.json (gitignored)
-node scripts/verify-release.mjs --version 0.6.0 --tag latest \
+node scripts/verify-release.mjs --version 0.7.0 --tag latest \
   --sbom artifacts/sbom.cdx.json --require-sbom
 ```
 
-0.6.0 builds on the 0.5 "trustworthy delivery" line and earlier topics:
+0.7.0 builds on the 0.6.0 and 0.5 "trustworthy delivery" lines and earlier topics:
 [Windows support matrix](docs/WINDOWS.md), [MCP output caps + protocol
 negotiation](docs/MCP.md), [200k read A/B and the write-amplification
 fix](docs/PERFORMANCE.md), [read-only ledger facade](docs/LEDGER-READ-API.md),
@@ -138,6 +147,10 @@ evidence](docs/QUALITY.md), [reachability](docs/REACH.md) and the
 - Bundle/context-pack checksums prove internal consistency only — not a signature, a
   trusted timestamp, proof of authorship or compliance certification. Treat
   `verified` as "the local evidence pointer resolved", never as "the record is true".
+- Receipt-pack delivery acceptance is an operator-entered record validated for
+  shape only (not an e-signature, trusted timestamp or proof of receipt).
+  `acceptedBy` and `evidenceRef` appear in plain text in manifest.json,
+  README.txt and receipt.docx; older verifiers ignore the additive field.
 
 ## License
 

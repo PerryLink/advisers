@@ -1,6 +1,6 @@
 # Portability: portable home bundle v1
 
-Status: **0.6.0.** The bundle format shipped in 0.5.0; 0.5.1 added the
+Status: **0.7.0** (0.6.0 feature; unchanged in 0.7.0). The bundle format shipped in 0.5.0; 0.5.1 added the
 self-describing contract and one-command acceptance (`FORMAT.md`, `import --bundle
 --verify --expect-dataDigest`, `scripts/bundle-drill.mjs`); 0.6.0 adds an
 **opt-in encrypted bundle layout** (`--encrypted` + `ADVISERS_BUNDLE_PASSPHRASE`).

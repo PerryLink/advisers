@@ -1,6 +1,6 @@
 # Encrypted handoff / whole-home export
 
-> Status: **0.6.0** ships the `advisers handoff` CLI (local continuation
+> Status: **0.6.0 feature (released; unchanged in 0.7.0)** ships the `advisers handoff` CLI (local continuation
 > objects; see [HANDOFF.md](HANDOFF.md)). It does **not** encrypt handoffs at
 > rest. This page documents the older encrypted whole-home export
 > (`export --all --encrypted`), which is unrelated to handoff claim and is

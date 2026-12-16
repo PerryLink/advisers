@@ -1,6 +1,6 @@
 # CSV migration (0.6.0)
 
-Status: **0.6.0.** `advisers csv import <dir>` imports existing consultant data
+Status: **0.6.0 feature (released; unchanged in 0.7.0).** `advisers csv import <dir>` imports existing consultant data
 from four optional UTF-8 CSV files into the local SQLite ledger. It is a local
 file read only: no network, no model, no new dependency. Named `csv import` to
 keep it separate from `import` (whole-ledger export / portable bundle).

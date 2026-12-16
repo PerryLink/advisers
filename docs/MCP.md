@@ -1,6 +1,6 @@
 # MCP 接入（stdio；legacy 协商 2024-11-05 / 2025-06-18 / 2025-11-25 + modern 2026-07-28 dual-era）
 
-状态（2026-11-22，**0.5.0 已发布**；npm `latest` = `0.5.0`，`next` 也为 `0.5.0`）：0.4.0 把 MCP 从“仅 legacy”升级为 **dual-era** 服务器——同一进程既服务 legacy `initialize` 生命周期，也服务无状态的 modern `2026-07-28` 请求（`server/discover` + 每请求 `_meta` + `resultType` envelope）；**工具面不变**（8 工具 / 5 resources），KB 与邮件仍**不暴露**给 MCP/DSH。legacy 面的名字、参数、payload 形状与 0.3.2 逐字节一致；`ADVISERS_MCP_MODERN=off` 可一键退回 0.3.2 行为。
+状态（2026-12-16，**0.7.0 已发布**；npm `latest` = `0.7.0`，`next` 仍为 `0.5.1`）：0.6.0/0.7.0 均未改变 MCP 工具面（仍 **8 工具 / 5 resources**）或 DSH 工具数（6）；0.7.0 的回执验收字段与全量中文错误 hint 属于 CLI/本地能力，不新增 MCP/DSH tool。回顾 0.5.0 状态：0.4.0 把 MCP 从“仅 legacy”升级为 **dual-era** 服务器——同一进程既服务 legacy `initialize` 生命周期，也服务无状态的 modern `2026-07-28` 请求（`server/discover` + 每请求 `_meta` + `resultType` envelope）；**工具面不变**（8 工具 / 5 resources），KB 与邮件仍**不暴露**给 MCP/DSH。legacy 面的名字、参数、payload 形状与 0.3.2 逐字节一致；`ADVISERS_MCP_MODERN=off` 可一键退回 0.3.2 行为。
 
 0.5.0 只加**披露元数据**、不改工具/资源数量：五个只读工具与五个 resources 的成功结果多一个 additive `disclosure` 块和逐行 `view` 标签（§3.5），MCP 写入的审计行 `mcp.call` 的 reason 带上 callId/计数/字段名/digest；DSH 适配器不写本地审计链，因此 DSH 的 `audited` 恒为 `false`。剥掉 `disclosure` 与 `view` 后，0.4.3 的 payload 逐字节复现（测试断言）。
 

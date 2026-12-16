@@ -13563,6 +13563,12 @@ async function receiptPack(args) {
       templateVersion: row.templateVersion ?? undefined,
       quoteNo: row.quoteNo ?? undefined,
       dataSha256: row.dataSha256 ?? undefined,
+      // v23 delivery acceptance (0.6.0): operator-recorded only; mapped into
+      // additive manifest.deliveries[].acceptance by buildReceiptPack (0.7.0).
+      acceptedAt: row.acceptedAt ?? undefined,
+      acceptedBy: row.acceptedBy ?? undefined,
+      acceptMethod: row.acceptMethod ?? undefined,
+      acceptEvidenceRef: row.acceptEvidenceRef ?? undefined,
     })
   }
   if (!deliveries.length) {
@@ -13704,6 +13710,7 @@ async function receiptPack(args) {
     out: summary.outDir,
     replaced: summary.replaced ?? null,
     deliveryCount: summary.deliveryCount,
+    acceptanceCount: summary.acceptanceCount ?? 0,
     deliveriesTotal: deliveriesTotal,
     deliveriesTruncated: deliveriesTruncated,
     fileCount: summary.fileCount,

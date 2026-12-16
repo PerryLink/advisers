@@ -54,6 +54,13 @@ import { dirname, join, resolve } from 'node:path'
 import { secrecyLevel } from './egress.js'
 import { canonicalSourceType, describeSourcePointer } from './source.js'
 import { buildReceiptVerifyHtml, RECEIPT_VERIFY_HTML_FILE } from './receipt-verify-html.js'
+import {
+  ACCEPTANCE_ABSOLUTE_PATH_RE,
+  ACCEPTANCE_CONTROL_RE,
+  DELIVERY_ACCEPT_LIMITS,
+  DELIVERY_ACCEPT_METHODS,
+  acceptanceCodePointLength,
+} from './acceptance-contract.js'
 
 export { RECEIPT_VERIFY_HTML_FILE, RECEIPT_VERIFY_HTML_VERSION } from './receipt-verify-html.js'
 
@@ -1869,6 +1876,95 @@ function receiptDeliveryTemplate(delivery, deliveryId) {
   return template
 }
 
+// --- optional delivery acceptance (additive manifest v2, 0.7.0) ------------
+
+/**
+ * Normalize one operator-recorded acceptance object. Every field is required:
+ * the CLI writes all four v23 columns together, so a partial record is a
+ * corrupt/forged input and is rejected instead of silently dropped. The values
+ * are operator-entered records, never verified as signatures or receipt proof.
+ */
+function receiptAcceptanceText(deliveryId, field, value, max, { forbidAbsolutePath = false } = {}) {
+  if (typeof value !== 'string') {
+    throw new TypeError('delivery ' + deliveryId + ' acceptance.' + field + ' must be a non-empty string')
+  }
+  const text = value.trim()
+  if (!text) throw new TypeError('delivery ' + deliveryId + ' acceptance.' + field + ' must be a non-empty string')
+  if (ACCEPTANCE_CONTROL_RE.test(text)) {
+    throw new TypeError('delivery ' + deliveryId + ' acceptance.' + field + ' must be a single line without control characters')
+  }
+  if (acceptanceCodePointLength(text) > max) {
+    throw new TypeError('delivery ' + deliveryId + ' acceptance.' + field + ' is too long (' + max + ' characters max)')
+  }
+  if (forbidAbsolutePath && ACCEPTANCE_ABSOLUTE_PATH_RE.test(text)) {
+    throw new TypeError('delivery ' + deliveryId + ' acceptance.' + field + ' must not be an absolute file path')
+  }
+  return text
+}
+
+function normalizeReceiptAcceptance(value, deliveryId) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw new TypeError('delivery ' + deliveryId + ' acceptance must be an object')
+  }
+  if (value.acceptedAt === undefined || value.acceptedAt === null || value.acceptedAt === '') {
+    throw new TypeError('delivery ' + deliveryId + ' acceptance.acceptedAt is required')
+  }
+  let acceptedAt
+  try {
+    acceptedAt = isoDate(value.acceptedAt)
+  } catch {
+    throw new TypeError('delivery ' + deliveryId + ' acceptance.acceptedAt must be a valid ISO-8601 instant')
+  }
+  const acceptedBy = receiptAcceptanceText(deliveryId, 'acceptedBy', value.acceptedBy, DELIVERY_ACCEPT_LIMITS.acceptedBy)
+  if (typeof value.method !== 'string' || !DELIVERY_ACCEPT_METHODS.includes(value.method.trim())) {
+    throw new TypeError('delivery ' + deliveryId + ' acceptance.method must be one of ' + DELIVERY_ACCEPT_METHODS.join(', '))
+  }
+  const evidenceRef = receiptAcceptanceText(deliveryId, 'evidenceRef', value.evidenceRef, DELIVERY_ACCEPT_LIMITS.evidenceRef, {
+    forbidAbsolutePath: true,
+  })
+  return { acceptedAt, acceptedBy, method: value.method.trim(), evidenceRef }
+}
+
+/**
+ * Extract one delivery's optional acceptance record from either the row's flat
+ * v23 columns (acceptedAt/acceptedBy/acceptMethod/acceptEvidenceRef, as the
+ * SQLite row mapper exposes them) or the nested `acceptance` object. Providing
+ * both is accepted only when they agree; partial/conflicting input fails closed.
+ */
+function receiptDeliveryAcceptance(delivery, deliveryId) {
+  const flatKeys = ['acceptedAt', 'acceptedBy', 'acceptMethod', 'acceptEvidenceRef']
+  const flatPresent = flatKeys.some((key) => delivery[key] !== undefined && delivery[key] !== null && delivery[key] !== '')
+  const nestedPresent = delivery.acceptance !== undefined && delivery.acceptance !== null
+  if (!flatPresent && !nestedPresent) return null
+  const nested = nestedPresent ? normalizeReceiptAcceptance(delivery.acceptance, deliveryId) : null
+  if (!flatPresent) return nested
+  if (flatKeys.some((key) => delivery[key] === undefined || delivery[key] === null || delivery[key] === '')) {
+    throw new TypeError(
+      'delivery ' + deliveryId + ' acceptance requires all four of acceptedAt/acceptedBy/acceptMethod/acceptEvidenceRef' +
+        ' (partial acceptance input is rejected)',
+    )
+  }
+  const flat = normalizeReceiptAcceptance(
+    {
+      acceptedAt: delivery.acceptedAt,
+      acceptedBy: delivery.acceptedBy,
+      method: delivery.acceptMethod,
+      evidenceRef: delivery.acceptEvidenceRef,
+    },
+    deliveryId,
+  )
+  if (
+    nested &&
+    (nested.acceptedAt !== flat.acceptedAt ||
+      nested.acceptedBy !== flat.acceptedBy ||
+      nested.method !== flat.method ||
+      nested.evidenceRef !== flat.evidenceRef)
+  ) {
+    throw new TypeError('delivery ' + deliveryId + ' acceptance fields conflict with delivery.acceptance')
+  }
+  return nested || flat
+}
+
 function normalizeReceiptDeliveries(deliveries) {
   const input = Array.isArray(deliveries) ? deliveries : deliveries ? [deliveries] : []
   if (!input.length) {
@@ -1923,6 +2019,8 @@ function normalizeReceiptDeliveries(deliveries) {
       projectId: receiptLineageId(delivery.projectId, id, 'projectId'),
       matterId: receiptLineageId(delivery.matterId, id, 'matterId'),
       template: receiptDeliveryTemplate(delivery, id),
+      // Additive on manifest v2 (0.7.0): absent keys keep the 0.6.0 row shape.
+      acceptance: receiptDeliveryAcceptance(delivery, id),
       files,
     }
   })
@@ -1968,7 +2066,10 @@ function receiptSource(source) {
 function receiptMissing(item) {
   if (!item || typeof item !== 'object' || Array.isArray(item)) return { reason: 'unknown' }
   const out = { reason: typeof item.reason === 'string' ? item.reason : 'unknown' }
-  for (const key of ['id', 'kind', 'type', 'ref', 'sessionId', 'turnId', 'messageId', 'docId', 'pageId', 'url', 'tool']) {
+  // Validate `kind` against the evidence taxonomy: a missing row with an unknown
+  // kind would be rejected by the v2 verifier, so a pack must not copy it.
+  if (EVIDENCE_KINDS.includes(item.kind)) out.kind = item.kind
+  for (const key of ['id', 'type', 'ref', 'sessionId', 'turnId', 'messageId', 'docId', 'pageId', 'url', 'tool']) {
     if (typeof item[key] === 'string' && item[key]) out[key] = item[key]
   }
   if (typeof item.quote === 'string' && item.quote.length) {
@@ -2550,6 +2651,7 @@ function receiptDocxSpec(input) {
     scope,
   } = input
   const scopeLines = receiptScopeLines(subject, scope)
+  const acceptedDeliveries = deliveries.filter((delivery) => delivery.acceptance)
   const summary = [
     '包格式：' + RECEIPT_MANIFEST_FORMAT + ' v' + RECEIPT_MANIFEST_VERSION,
     '生成时间：' + createdAt,
@@ -2557,6 +2659,9 @@ function receiptDocxSpec(input) {
     '生成环境：Advisers ' + (generator.advisersVersion || 'unknown') + ' / Node ' + generator.nodeVersion + ' / ' + generator.platform,
     '模板：' + (generator.templateName ? generator.templateName + (generator.templateVersion ? '@' + generator.templateVersion : '') : '未记录'),
     '交付：' + deliveries.length + ' 项 / 文件 ' + deliveryFiles.length + ' 个',
+    ...(acceptedDeliveries.length
+      ? ['验收记录：' + acceptedDeliveries.length + ' 项（操作者填写；非电子签名/送达证明）']
+      : []),
     '数据范围：' + scopeLines.zh,
     'Scope: ' + scopeLines.en,
     '校验结果：' + (verifyStatus === 'passed' ? '通过' : verifyStatus === 'failed' ? '未通过' : '未记录'),
@@ -2579,6 +2684,25 @@ function receiptDocxSpec(input) {
   })
   if (deliveries.length > deliveryRows.length) {
     sections.push({ paragraphs: ['另有 ' + (deliveries.length - deliveryRows.length) + ' 项交付未在本回执中展开，见 manifest.json。'] })
+  }
+  if (acceptedDeliveries.length) {
+    const acceptanceRows = acceptedDeliveries.slice(0, RECEIPT_MAX_DELIVERY_ROWS).map((delivery) => [
+      delivery.id,
+      delivery.acceptance.acceptedAt,
+      delivery.acceptance.acceptedBy,
+      delivery.acceptance.method,
+      delivery.acceptance.evidenceRef,
+    ])
+    sections.push({
+      heading: '交付验收（操作者记录）',
+      table: { headers: ['交付ID', '验收时间', '验收人', '方式', '证据引用'], rows: acceptanceRows },
+      paragraphs: [
+        '验收记录由操作者填写，证据引用原样保存且未经验证；不是电子签名、公证、可信时间戳或送达证明。',
+        ...(acceptedDeliveries.length > acceptanceRows.length
+          ? ['另有 ' + (acceptedDeliveries.length - acceptanceRows.length) + ' 条验收记录未展开，见 manifest.json。']
+          : []),
+      ],
+    })
   }
   const fileRows = deliveryFiles
     .slice(0, RECEIPT_MAX_TABLE_ROWS)
@@ -2619,6 +2743,9 @@ function receiptDocxSpec(input) {
       '本回执包由 Advisers 在本地生成，生成与验证过程不访问网络。',
       'SHA-256 校验和用于检测生成后的改动；它不是电子签名、第三方时间戳、公证或司法存证。',
       '收件人字段只是操作者填写的记录，不代表对方签收、同意或已收到。',
+      ...(acceptedDeliveries.length
+        ? ['验收字段只是操作者填写的记录，不代表对方签收、同意或已收到；证据引用原样保存且未经验证，不是电子签名、公证或可信时间戳。']
+        : []),
       '未锚定时，包内时间只是本机时钟记录，可被重新打包者改写。',
     ],
   })
@@ -2644,6 +2771,7 @@ function buildReceiptSums(fileContents) {
 function buildReceiptReadme(input) {
   const { createdAt, generator, recipient, deliveries, evidence, verifyResults, verifyStatus, anchors, manifestDigest, subject, scope } = input
   const scopeLines = receiptScopeLines(subject, scope)
+  const acceptedDeliveries = deliveries.filter((delivery) => delivery.acceptance)
   const lines = [
     'Advisers delivery receipt pack',
     '==============================',
@@ -2655,6 +2783,9 @@ function buildReceiptReadme(input) {
     'template:    ' + (generator.templateName ? generator.templateName + (generator.templateVersion ? ' v' + generator.templateVersion : '') : 'not recorded'),
     'command:     ' + (generator.command || 'not recorded'),
     'deliveries:  ' + deliveries.length,
+    ...(acceptedDeliveries.length
+      ? ['acceptance:  ' + acceptedDeliveries.length + ' operator-recorded (unverified; not e-signatures)']
+      : []),
     'subject:     ' + (subject ? receiptSubjectLabel(subject) : 'none'),
     'scope:       ' + receiptScopeHeaderLine(subject, scope),
     'verification:' + ' ' + (verifyStatus === 'passed' ? 'passed' : verifyStatus === 'failed' ? 'FAILED' : 'not recorded') + (verifyResults.length ? ' (' + verifyResults.length + ' result(s))' : ''),
@@ -2673,6 +2804,19 @@ function buildReceiptReadme(input) {
     )
     for (const file of delivery.files) {
       lines.push('    ' + file.path + '  (' + formatBytesLabel(file.size) + ')  sha256 ' + file.sha256)
+    }
+    if (delivery.acceptance) {
+      lines.push(
+        '    acceptance: operator-recorded ' +
+          delivery.acceptance.acceptedAt +
+          ' by ' +
+          delivery.acceptance.acceptedBy +
+          ' via ' +
+          delivery.acceptance.method +
+          '; evidenceRef ' +
+          delivery.acceptance.evidenceRef +
+          ' (not verified; not an e-signature or proof of receipt)',
+      )
     }
   }
   if (!deliveries.length) lines.push('(none)')
@@ -2715,6 +2859,13 @@ function buildReceiptReadme(input) {
     '  evidence quotes capped at ' + MAX_QUOTE_CHARS + ' characters; no full turn bodies.',
     '- The recipient field is an operator-entered record. It is not an e-signature',
     '  and does not prove receipt, acceptance or agreement by the recipient.',
+    ...(acceptedDeliveries.length
+      ? [
+          '- Delivery acceptance fields are operator-entered records, stored verbatim and',
+          '  not verified by Advisers. They are not e-signatures, certificates, trusted',
+          '  timestamps or proof that the recipient received or agreed.',
+        ]
+      : []),
     '- Deleting this pack does not modify the local ledger or database.',
   )
   return lines.join('\n') + '\n'
@@ -2803,7 +2954,11 @@ function writeReceiptPackDir(targetDir, fileContents, { overwrite = false } = {}
  * @param {object} options
  * @param {Array|object} options.deliveries delivery record(s): {id, title, tool,
  *        createdAt, validation, files, clientId?, projectId?, matterId?,
- *        templateName?, templateVersion?, quoteNo?, dataSha256?}. Each file is
+ *        templateName?, templateVersion?, quoteNo?, dataSha256?,
+ *        acceptedAt?, acceptedBy?, acceptMethod?, acceptEvidenceRef?, acceptance?}.
+ *        Acceptance is operator-recorded only (see lib/delivery-accept.js); the
+ *        builder writes it as additive `manifest.deliveries[].acceptance` on
+ *        manifest v2 and refuses partial/conflicting records. Each file is
  *        a path string, a {sourcePath} object, or a {content, name} object with
  *        embedded bytes. Lineage fields are written only when present; a partial
  *        template identity (name without version) is rejected.
@@ -2922,6 +3077,8 @@ export async function buildReceiptPack(options = {}) {
         ...(delivery.projectId ? { projectId: delivery.projectId } : {}),
         ...(delivery.matterId ? { matterId: delivery.matterId } : {}),
         ...(delivery.template ? { template: delivery.template } : {}),
+        // Additive on manifest v2 (0.7.0): absent keys keep the 0.6.0 row shape.
+        ...(delivery.acceptance ? { acceptance: delivery.acceptance } : {}),
         files: delivery.files.map((file) => ({ path: file.path, name: file.name, size: file.size, sha256: file.sha256 })),
       })),
       receipt: receiptFile,
@@ -2968,6 +3125,7 @@ export async function buildReceiptPack(options = {}) {
     subject: subject || null,
     scope,
     deliveryCount: deliveries.length,
+    acceptanceCount: deliveries.filter((delivery) => delivery.acceptance).length,
     fileCount,
     verifyStatus,
     recipient: recipient || null,

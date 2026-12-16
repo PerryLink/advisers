@@ -1,20 +1,24 @@
 # Quickstart (Windows + PowerShell)
 
-> Current status: **`0.6.0` (2026-12-15) is the npm `latest`** (`next` still
-> points at `0.5.1`; moving it/deprecating old versions are owner-credential actions).
-> The repository is lockstep at `0.6.0`; **no schema change** (still v23), no new
+> Current status: **`0.7.0` (2026-12-16) is the npm `latest`** (`next` still
+> points at `0.5.1`; moving it/deprecating the un-deprecated 0.5.1–0.5.3 versions are owner-credential actions; 0.3.0–0.5.0 are already deprecated).
+> The repository is lockstep at `0.7.0`; **no schema change** (still v23), no new
 > network path, no new runtime dependency; MCP 8/5, DSH 6, legal texts v2026.11.4.
-> 0.6.0 adds handoff, delivery acceptance, CSV migration, disclosure listing,
-> offline receipt `verify.html`, opt-in encrypted bundles, `mcp print-config` and
-> `demo --quick` (used by `setup`). Safety: `kb purge`/`mail purge` reject
-> `--dry-run --yes`, `mail account rm --purge-messages` takes a fail-closed
-> backup, and `check-deps --strict` blocks CI/publish after `ws`/`unzipper`
-> overrides. Owner decisions D1/D8/D10b/D2/D9/D13 are not claimed done. Schema v23
-> (0.5.1) is a one-way migration; 0.5.x remains installable but is superseded.
+> 0.7.0 carries operator-recorded delivery acceptance into receipt packs
+> (additive `manifest.deliveries[].acceptance`; README/receipt.docx display;
+> `acceptanceCount` in CLI JSON; both verifiers validate shape and warn that it
+> is unverified; never an e-signature) and expands Chinese fallback error hints to
+> every registered CLI error code. 0.6.0 added handoff, delivery acceptance, CSV
+> migration, disclosure listing, offline receipt `verify.html`, opt-in encrypted
+> bundles, `mcp print-config` and `demo --quick` (used by `setup`), plus the
+> safety fixes (`--dry-run --yes` rejection, mail purge safety backup,
+> `check-deps --strict` after `ws`/`unzipper` overrides). Owner decisions
+> D1/D8/D10b/D2/D9/D13 are not claimed done. Schema v23 (0.5.1) is a one-way
+> migration; 0.6.x and earlier remain installable but are superseded.
 > Stable-channel install: `npm i -g --registry=https://registry.npmjs.org advisers@latest advisers-office@latest`.
-> Release notes: <https://github.com/PerryLink/advisers/releases/tag/v0.6.0>.
+> Release notes: <https://github.com/PerryLink/advisers/releases/tag/v0.7.0>.
 > Verify from a checkout after `corepack pnpm run sbom`:
-> `node scripts/verify-release.mjs --version 0.6.0 --tag latest --sbom artifacts/sbom.cdx.json --require-sbom`.
+> `node scripts/verify-release.mjs --version 0.7.0 --tag latest --sbom artifacts/sbom.cdx.json --require-sbom`.
 > The Windows portable ZIP and its `SHA256SUMS` are attached to the GitHub Release.
 > Earlier release notes (<https://github.com/PerryLink/advisers/releases/tag/v0.5.1>)
 > remain the record for the 0.5 line. The checkout sections below remain the
@@ -121,41 +125,43 @@ node $A memory candidates
 node $A chat "做一份 Q4 汇报 PPT，放到 out\q4.pptx"
 ```
 
-## B. Installed CLI (stable channel = 0.6.0, published 2026-12-15)
+## B. Installed CLI (stable channel = 0.7.0, published 2026-12-16)
 
 ```powershell
-# Stable channel: npm @latest resolves to 0.6.0.
+# Stable channel: npm @latest resolves to 0.7.0.
 npm i -g --registry=https://registry.npmjs.org advisers@latest advisers-office@latest
 # `next` still resolves to 0.5.1 (owner credential action); pin instead if needed:
-# npm i -g --registry=https://registry.npmjs.org advisers@0.6.0 advisers-office@0.6.0
-advisers --version    # expect 0.6.0
+# npm i -g --registry=https://registry.npmjs.org advisers@0.7.0 advisers-office@0.7.0
+advisers --version    # expect 0.7.0
 advisers setup --yes --accept-tos   # quick demo; add --no-demo to skip
 advisers status
 advisers handoff create --summary "接续摘要" --open "待办" --json
 ```
 
-### Upgrade (no schema change in 0.6.0; schema v23 came from 0.5.1)
+### Upgrade (no schema change in 0.6.0/0.7.0; schema v23 came from 0.5.1)
 
 ```powershell
 npm i -g --registry=https://registry.npmjs.org advisers@latest advisers-office@latest
-advisers --version            # expect 0.6.0
+advisers --version            # expect 0.7.0
 advisers doctor               # first ledger open migrates an older schema if needed
 advisers doctor --check-db    # full DB / FTS / WAL checks
 ```
 
-0.6.0 makes **no** database schema change from 0.5.3/v23. If you are upgrading from
+0.7.0 makes **no** database schema change from 0.6.0/v23. If you are upgrading from
 0.5.0/v22, the 0.5.1 migration adds the facts claim/evidence columns, mail thread
 columns, `waiting_replies`, handoff tables and reserved acceptance columns, and
 writes a verified pre-migration copy (`state.db.before-migrate-v22-<ms>`). The
 0.4-line v21 -> v22 step is applied first when needed, one step at a time.
 **Downgrade is not supported**: a 0.5.0 binary opening a v23 database fails with
-`E_SCHEMA_NEWER`; restore the pre-migration copy or use a bundle. 0.6.0 receipt
-packs contain `verify.html` and should be verified with 0.6.0+; older v1/v2 packs
-without it still verify in 0.6.0. Plaintext 0.6.0 bundles remain readable by
+`E_SCHEMA_NEWER`; restore the pre-migration copy or use a bundle. 0.7.0 receipt
+packs carry additive `deliveries[].acceptance` and should be verified with 0.7.0+
+for acceptance-shape validation; checksums of older packs still verify in 0.7.0.
+0.6.0 receipt packs contain `verify.html` and should be verified with 0.6.0+; older
+v1/v2 packs without it still verify. Plaintext 0.6.0 bundles remain readable by
 0.5.3-era CLIs if they do not use the new encrypted layout; encrypted bundles need
 0.6.0+ and the passphrase.
 
-> `0.2.4` never reached npm and must not be presented as installable. `0.5.3` and
+> `0.2.4` never reached npm and must not be presented as installable. `0.6.0` and
 > earlier releases are superseded and remain installable by pinning.
 
 
@@ -587,3 +593,16 @@ historical status are not imported. Receipt packs now include `verify.html` and
 additive `manifest.verifier`; `fileCount` counts it. See [HANDOFF.md](HANDOFF.md),
 [CSV-MIGRATION.md](CSV-MIGRATION.md), [DELIVERY-RECEIPT.md](DELIVERY-RECEIPT.md),
 [PORTABILITY.md](PORTABILITY.md) and [CLI-JSON.md](CLI-JSON.md).
+
+## R.1 0.7.0 addition: acceptance in receipt packs and full Chinese error hints
+
+`deliveries accept` rows are now copied into receipt packs as additive
+`manifest.deliveries[].acceptance` and shown in README.txt/receipt.docx;
+`deliveries --receipt` adds `acceptanceCount` to its JSON. Both verifiers
+validate the object's shape and warn that it is operator-recorded and unverified
+(not an e-signature, trusted timestamp or proof of receipt; `acceptedBy` and
+`evidenceRef` are plaintext pack metadata). v1 packs keep the old rules and older
+verifiers ignore the additive field while still checking checksums — use 0.7.0+
+when acceptance validation matters. Chinese fallback hints now cover every
+registered CLI error code; explicit error hints still win. See
+[DELIVERY-RECEIPT.md](DELIVERY-RECEIPT.md) and [CLI-JSON.md](CLI-JSON.md).

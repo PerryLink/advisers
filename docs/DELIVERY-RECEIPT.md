@@ -1,9 +1,12 @@
 # Delivery receipt pack and evidence pack v2 (verifier accepts v1)
 
-> Status: **0.6.0.** The receipt-pack format is the 0.4.0 v1/v2 format (v1 and v2
-> still verify); 0.6.0 adds an optional-at-creation/required-when-present
-> `verify.html` browser verifier declared in `manifest.verifier` and the
-> `deliveries accept` CLI. `evidence verify` additionally dispatches an existing
+> Status: **0.7.0.** The receipt-pack format remains the 0.4.0 v1/v2 format
+> (v1 and v2 packs still verify). 0.6.0 added an optional-at-creation/
+> required-when-present `verify.html` browser verifier declared in
+> `manifest.verifier` and the `deliveries accept` CLI; **0.7.0** carries the
+> operator-recorded acceptance as additive `deliveries[].acceptance` on
+> manifest v2, validates its shape in both verifiers, and shows it in
+> README.txt/receipt.docx. `evidence verify` additionally dispatches an existing
 > context pack / client status pack first since 0.5.0, and 0.5.1 gives MCP
 > `advisers_pack_verify` the same context-pack format dispatch. Earlier
 > additions are audit/dispatch around it.
@@ -97,6 +100,12 @@ rejected as schema drift.
         "quoteNo": "Q-2026-001",
         "dataSha256": "7d1c...64 lowercase hex..."
       },
+      "acceptance": {
+        "acceptedAt": "2026-11-17T04:30:00.000Z",
+        "acceptedBy": "王工",
+        "method": "email",
+        "evidenceRef": "<reply@example.com>"
+      },
       "files": [
         {
           "path": "deliveries/del_alpha/quote.docx",
@@ -174,6 +183,21 @@ Field rules enforced by the verifier:
   non-empty strings, optional `quoteNo` a non-empty string and optional
   `dataSha256` 64 lowercase hex characters. Keys are absent when not recorded,
   so a v2 pack built without lineage keeps the v1 row shape.
+- Delivery acceptance (v2, optional, 0.7.0): `acceptance` is written only when
+  the delivery row has a complete operator-recorded acceptance
+  (`acceptedAt`/`acceptedBy`/`acceptMethod`/`acceptEvidenceRef` from the v23
+  columns). It is an object with `acceptedAt` (ISO-8601 UTC), `acceptedBy`
+  (non-empty single-line string, at most 200 code points), `method`
+  (`email`|`scan`|`quote`|`manual`), and `evidenceRef` (non-empty single-line
+  string, at most 500 code points, not an absolute local file path). Partial or
+  conflicting input fails the build; the verifier rejects malformed objects and
+  emits a warning that the record is operator-entered and unverified. The field
+  is additive on manifest v2 (no manifest version bump); v1 packs keep the old
+  validation rules (the field is ignored on v1), and 0.7.0+ verifiers validate
+  it. Older 0.5.x/0.6.x verifiers ignore it while still checking checksums, so
+  use 0.7.0+ when acceptance needs validation. It is **not** an e-signature,
+  notarization, trusted timestamp or proof of receipt; `evidenceRef` is stored
+  verbatim and not verified.
 - `receipt.path` is exactly `receipt.docx`; size/sha256 must agree with SHA256SUMS.
 - `verify` is an array; every entry has a boolean `ok`; `verifyStatus` is
   `passed` | `failed` | `not-recorded` and must agree with the array.
@@ -187,7 +211,8 @@ Field rules enforced by the verifier:
   `byKind`/`notCheckedCount`/`unverifiableCount`/`operatorEnteredCount`
   re-checked against the entries. Full turn/mail bodies are never embedded.
 - `fileCount` must equal `SHA256SUMS` entries and the number of files the
-  manifest lists (delivery files + manifest + README + receipt).
+  manifest lists (delivery files + manifest + README + receipt + optional
+  `verify.html`).
 
 ## Evidence pack v2 (0.4.0)
 
@@ -298,11 +323,22 @@ browser and select the **whole pack folder** (the page uses the directory picker
 so `deliveries/...` relative paths are preserved; flat file selection cannot keep
 nested folders). It recomputes SHA-256 in pure inline JavaScript, checks every
 file against SHA256SUMS and checks the manifest's format/version, file count,
-receipt/verifier digests, verify status, evidence structure and quote hashes. It
-embeds no external links, CDN scripts or network APIs (CSP `default-src 'none'`).
-The page cannot validate external anchors, does not replace the Node verifier's
-full v2 checks, and — like every local checksum verifier — cannot detect a
-rewrite of the whole pack with recomputed checksums.
+receipt/verifier digests, verify status, evidence structure (including the v2
+optional/typed source and missing/unverifiable/notChecked fields and the v1
+missing item types) and quote hashes. Since 0.7.0 it also runs the same
+`receipt.docx` ZIP/`word/document.xml` structural smoke check as the Node verifier
+when the page reads the selected bytes (the normal folder-picker path). It embeds
+no external links, CDN scripts or network APIs (CSP `default-src 'none'`).
+The page is still a convenience verifier and does not replace the Node verifier:
+it cannot detect symlinks/non-regular files or extra files outside the selection,
+it does not validate external anchors, its prehashed test hook skips the DOCX
+check (a warning is emitted when `receipt.docx` bytes are absent), and its
+limit-error result lacks the Node verifier's structured `limitViolation`; and
+— like every local checksum verifier — it cannot detect a rewrite of the whole
+pack with recomputed checksums.
+Both verifiers validate `deliveries[].acceptance` shape and warn that it is
+operator-entered and unverified; older verifiers that predate 0.7.0 still accept
+the pack's checksums but ignore the acceptance object.
 
 Coreutils fallback (also works on a clean machine with no Advisers installed):
 
@@ -346,9 +382,19 @@ execution permission. The audit reason contains only the delivery id and method,
 not the acceptor name or evidence reference.
 
 `advisers deliveries --json` now includes `acceptedAt`/`acceptedBy`/
-`acceptMethod`/`acceptEvidenceRef` on a delivery row when present. Other ledger
-and receipt-pack views do not yet show acceptance; it is not a legal
-signature workflow. See [CLI-JSON.md](CLI-JSON.md) and [SECURITY.md](SECURITY.md).
+`acceptMethod`/`acceptEvidenceRef` on a delivery row when present. Since 0.7.0,
+`deliveries --receipt` copies these four v23 fields into additive
+`manifest.deliveries[].acceptance` (only for deliveries with a complete
+acceptance record), prints a `交付验收（操作者记录）` table in receipt.docx and an
+`acceptance:` line per accepted delivery in README.txt, and adds
+`acceptanceCount` to the CLI JSON summary. `evidence verify` and `verify.html`
+validate the acceptance object's shape and emit a warning that it is
+operator-entered and unverified. `deliveries --pack` (evidence-only) has no
+delivery rows and therefore no acceptance field. Acceptance adds no MCP/DSH
+surface and is not a legal signature workflow. Because `acceptedBy` and
+`evidenceRef` are written in plain text into the pack, treat them as pack
+metadata when sharing the directory. See [CLI-JSON.md](CLI-JSON.md) and
+[SECURITY.md](SECURITY.md).
 
 ## Building one (library)
 
@@ -374,6 +420,10 @@ const pack = await buildReceiptPack({
 - `deliveries[].files` accepts a path string, `{sourcePath}`, or
   `{content, name}`. Missing source files fail the build instead of being
   silently recorded.
+- `deliveries[].acceptance` (0.7.0) or the flat v23 fields
+  `acceptedAt`/`acceptedBy`/`acceptMethod`/`acceptEvidenceRef` are normalized
+  into additive manifest `acceptance`; partial or conflicting input is
+  rejected, and `summary.acceptanceCount` reports how many rows carry it.
 - `subject`/`scope` (manifest v2) are optional at the API level: omit both and
   the pack is `local-all` with no subject key (the backwards-compatible path).
   `subject.kind:'none'` declares "no single subject" and forces `local-all`.
@@ -533,6 +583,13 @@ Output is machine-readable JSON (one object, see
 - `verifyReceiptPackDir(dir)` — sync, offline directory verifier.
 - `parseReceiptSums(text)` — strict SHA256SUMS parser.
 
+`packages/advisers/lib/acceptance-contract.js` (0.7.0)
+
+- `DELIVERY_ACCEPT_METHODS`, `DELIVERY_ACCEPT_LIMITS`,
+  `ACCEPTANCE_ABSOLUTE_PATH_RE`, `ACCEPTANCE_CONTROL_RE` — the shared
+  acceptance method enum and caps used by `delivery-accept.js`,
+  `evidence.js` and `receipt-verify.js` (the browser verifier mirrors them).
+
 ## Legal wording: what this pack is and is not
 
 This is **not** an e-signature, not a CA-issued certificate, not notarization and
@@ -546,6 +603,7 @@ whose checksums can be recomputed by anyone holding the directory.
 | Optional external timestamp anchor (RFC3161/OTS/custom adapter), verified separately | 可选外部时间锚（RFC3161/OTS/自定义适配器），需另行验证 | Trusted timestamp / TSA-certified time（可信时间戳/时间戳认证） |
 | SHA-256 proves input + output bytes match what was recorded at generation time | SHA-256 证明生成时的文件字节与记录一致 | Proves authorship, proves the recipient received/agreed | 
 | Recipient is an operator-entered record | 收件人是操作者填写的记录 | Signed receipt, proof of delivery, 送达回执（法律意义） |
+| Delivery acceptance is an operator-entered record, validated only for shape | 交付验收是操作者填写的记录，仅校验字段结构 | Verified acceptance, proof of receipt/agreement, e-signature（已验收/已签收/送达证明） |
 | Evidence entries reference the local ledger/session turns (and now mail/KB/web/tool sources) | 证据条目引用本地账本/会话来源（0.4 起含邮件/KB/网页/工具来源） | 司法存证 / 出证 / 公证 / 区块链存证 / 司法认可 |
 | `verificationBasis: "build-time"` means sources were resolved against the local ledger when the pack was built | `verificationBasis: "build-time"` 表示打包时已在本地解析来源 | 已核验 / 已认证 / 已取证 / externally verified |
 | Offline verification proves the pack is internally consistent and unchanged after generation | 离线校验只证明包内自洽、生成后未被改动（防篡改可检测） | 证明证据为真 / 证明已履行 / 不可伪造 |

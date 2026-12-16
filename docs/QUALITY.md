@@ -1,9 +1,13 @@
 # Quality and release evidence
 
-> Status: 0.6.0, 2026-12-15. 0.6.0 adds feature/safety tests (handoff, delivery
-> acceptance, CSV migration, encrypted bundles, disclosure listing, offline receipt
-> verifier) and makes `check-deps --strict` blocking; it runs the same quality gates
-> with no metric-definition change from 0.5.1–0.5.3. The quality gates described
+> Status: 0.7.0, 2026-12-16. 0.7.0 adds delivery-acceptance receipt-manifest tests
+> (builder, Node + browser verifiers, CLI round-trip), full Chinese error-hint
+> coverage tests and more CSV combination tests, and regenerates the frozen
+> release evidence for the 0.7.0 tag. It runs the same quality gates with **no
+> metric-definition change** from 0.5.1–0.6.0. 0.6.0 added feature/safety tests
+> (handoff, delivery acceptance, CSV migration, encrypted bundles, disclosure
+> listing, offline receipt verifier) and made `check-deps --strict` blocking. The
+> quality gates described
 > here exist in the 0.5.0 tag; the release-evidence workflow
 > (`eval/evidence.mjs`, `check-release --eval-evidence`) and this page are 0.5.1
 > additions. Nothing on this page is an accuracy, benchmark or compliance claim.

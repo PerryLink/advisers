@@ -35,36 +35,24 @@
  * - now is optional (Date or parseable ISO instant), stored as UTC ISO.
  */
 import { entityError } from './sqlite.js'
+import {
+  ACCEPTANCE_ABSOLUTE_PATH_RE,
+  ACCEPTANCE_CONTROL_RE,
+  DELIVERY_ACCEPT_LIMITS,
+  DELIVERY_ACCEPT_METHODS,
+  acceptanceCodePointLength,
+} from './acceptance-contract.js'
+
+export { DELIVERY_ACCEPT_LIMITS, DELIVERY_ACCEPT_METHODS } from './acceptance-contract.js'
 
 /** Audit action of one committed delivery acceptance. */
 export const DELIVERY_ACCEPT_ACTION = 'delivery.accept'
 /** Command label carried by acceptDelivery() results (per the 0.6 task). */
 export const DELIVERY_ACCEPT_COMMAND = 'deliveries accept'
-/**
- * How acceptance evidence was supplied (operator self-reported, never
- * inferred or verified):
- * - email: an email reply/confirmation; evidenceRef is normally the RFC
- *   Message-ID (id, not body);
- * - scan: a scanned/signed acceptance document; evidenceRef is normally its
- *   SHA-256 hash, not the file path;
- * - quote: a quoted acceptance statement from a message/document;
- * - manual: any other operator-recorded acceptance (e.g. phone/in person).
- */
-export const DELIVERY_ACCEPT_METHODS = Object.freeze(['email', 'scan', 'quote', 'manual'])
-/** Input caps (Unicode code points for text fields). */
-export const DELIVERY_ACCEPT_LIMITS = Object.freeze({
-  deliveryId: 200,
-  acceptedBy: 200,
-  evidenceRef: 500,
-  listLimit: 50,
-  maxListLimit: 500,
-})
 /** Wording callers may reuse when describing the record. */
 export const DELIVERY_ACCEPT_DISCLAIMER = 'Operator-recorded acceptance only: not an electronic signature, certificate, notarization, trusted timestamp, or proof that the recipient received or agreed.'
 
 const ACCEPTANCE_COLUMNS = ['accepted_at', 'accepted_by', 'accept_method', 'accept_evidence_ref']
-const ABSOLUTE_PATH_RE = /^(?:[A-Za-z]:[\\/]|\/|\\\\)/
-const CONTROL_RE = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/
 
 function invalid(message, hint) {
   return entityError('E_DELIVERY_INVALID', message, hint)
@@ -104,8 +92,8 @@ function normalizeDeliveryId(value) {
   if (typeof value !== 'string') throw invalid('deliveryId must be a string')
   const text = value.trim()
   if (!text) throw invalid('deliveryId is required')
-  if (CONTROL_RE.test(text)) throw invalid('deliveryId must be a single line without control characters')
-  const chars = Array.from(text).length
+  if (ACCEPTANCE_CONTROL_RE.test(text)) throw invalid('deliveryId must be a single line without control characters')
+  const chars = acceptanceCodePointLength(text)
   if (chars > DELIVERY_ACCEPT_LIMITS.deliveryId) {
     throw invalid('deliveryId is too long (' + chars + ' > ' + DELIVERY_ACCEPT_LIMITS.deliveryId + ' characters)')
   }
@@ -116,10 +104,10 @@ function normalizeSingleLine(field, value, max, { forbidAbsolutePath = false } =
   if (typeof value !== 'string') throw invalid(field + ' must be a string')
   const text = value.trim()
   if (!text) throw invalid(field + ' is required and must not be empty')
-  if (CONTROL_RE.test(text)) throw invalid(field + ' must be a single line without control characters')
-  const chars = Array.from(text).length
+  if (ACCEPTANCE_CONTROL_RE.test(text)) throw invalid(field + ' must be a single line without control characters')
+  const chars = acceptanceCodePointLength(text)
   if (chars > max) throw invalid(field + ' is too long (' + chars + ' > ' + max + ' characters)')
-  if (forbidAbsolutePath && ABSOLUTE_PATH_RE.test(text)) throw invalid(field + ' must not be an absolute file path')
+  if (forbidAbsolutePath && ACCEPTANCE_ABSOLUTE_PATH_RE.test(text)) throw invalid(field + ' must not be an absolute file path')
   return text
 }
 
@@ -308,7 +296,7 @@ export function listDeliveryAcceptances(store, options = {}) {
     const value = options[name]
     if (value === undefined || value === null || value === '') continue
     if (typeof value !== 'string' || !value.trim()) throw invalid(name + ' must be a non-empty string')
-    if (CONTROL_RE.test(value.trim())) throw invalid(name + ' must be a single line without control characters')
+    if (ACCEPTANCE_CONTROL_RE.test(value.trim())) throw invalid(name + ' must be a single line without control characters')
     where.push(column + ' = ?')
     params.push(value.trim())
   }

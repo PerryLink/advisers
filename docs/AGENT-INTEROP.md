@@ -1,9 +1,13 @@
 # Agent interop — calling Advisers from another agent host
 
-Status: **0.6.0.** Distribution stance (plan 125 §C8):
+Status: **0.7.0.** Distribution stance (plan 125 §C8):
 Advisers is **called by hosts** — it is a local ledger/verification backend, not an
 agent, not a connector platform and not a plugin marketplace. This page lists the
 supported channels, one config per host, and the read-only boundary every host gets.
+0.7.0 adds no host, MCP or DSH surface: the receipt-pack delivery-acceptance field
+and full Chinese error hints are CLI/local surfaces. The host/version table below
+records where the 0.6.0 print-config work landed; no host was newly verified in
+0.7.0.
 
 Two channels exist:
 

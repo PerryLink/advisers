@@ -1,11 +1,6 @@
 # File-based E2EE snapshot sync (snapshot v2, conflict precheck)
 
-Status: **0.6.0** (2026-12-15) — snapshot payload v2 + `sync.state.json` + conflict precheck (introduced in 0.5.0; plan 121 §3 / 126 WF2 050-S2). 0.6.0 changes no sync code path or payload; 0.5.2 added the real-pull `--json` success document and 0.5.3 was metadata-only. This is still the same P2 prototype: no sync server, no cloud account, no daemon. Advisers writes encrypted whole-database snapshots into a directory that your existing tool (OneDrive, Dropbox, Syncthing, rsync, a NAS) already replicates.
-the same P2 prototype: no sync server, no cloud account, no daemon. Advisers writes
-encrypted whole-database snapshots into a directory that your existing tool (OneDrive,
-Dropbox, Syncthing, rsync, a NAS) already replicates. 0.5.1 changes no sync code
-path or payload byte; the local database it snapshots is schema v23 instead of v22
-and the new `waiting_replies`/handoff tables travel with the whole database.
+Status: **0.7.0** (2026-12-16) — snapshot payload v2 + `sync.state.json` + conflict precheck (introduced in 0.5.0; plan 121 §3 / 126 WF2 050-S2). 0.7.0 changes no sync code path or payload; 0.6.0 also changed no sync code path or payload; 0.5.2 added the real-pull `--json` success document and 0.5.3 was metadata-only. This is still the same P2 prototype: no sync server, no cloud account, no daemon. Advisers writes encrypted whole-database snapshots into a directory that your existing tool (OneDrive, Dropbox, Syncthing, rsync, a NAS) already replicates. 0.5.1 changed no sync code path or payload byte; the local database it snapshots is schema v23 instead of v22 and the new `waiting_replies`/handoff tables travel with the whole database.
 
 **The transfer semantics are still last-writer-wins on the whole database.** 0.5.0
 added a *refusal guard* (a proven stale overwrite is rejected unless `--force`),

@@ -5,13 +5,13 @@
 ## 安装
 
 ```sh
-# 0.6.0 是当前版本（2026-12-15）；npm @latest 现为 0.6.0（稳定渠道 = 默认 `latest`）：
+# 0.7.0 是当前版本（2026-12-16）；npm @latest 现为 0.7.0（稳定渠道 = 默认 `latest`）：
 #   npm i -g --registry=https://registry.npmjs.org advisers@latest advisers-office@latest
 # 从 checkout 运行：
 #   corepack pnpm install && corepack pnpm -r build
 #   ADVISERS_OFFICE_LOCAL=1 node packages/advisers/bin/advisers.js status
 # `next` dist-tag 仍指向 0.5.1（需 owner 凭据）；建议固定版本：
-#   npm i -g --registry=https://registry.npmjs.org advisers@0.6.0 advisers-office@0.6.0
+#   npm i -g --registry=https://registry.npmjs.org advisers@0.7.0 advisers-office@0.7.0
 advisers soul init
 advisers brief "做一份 Q4 预算 Excel，周五前给老板"
 advisers chat "周五前把报价发给王工"
@@ -36,8 +36,9 @@ CLI 是**本地优先的可验证交付与承诺账本**：一个 REPL、用户�
 
 ## 状态
 
-`0.6.0` 是当前版本（2026-12-15）。它新增本地接续、验收与可携带能力：`handoff create|ls|show|claim|cancel`、`deliveries accept`（操作者验收记录，不是电子签名）、交付回执包内的零安装离线 `verify.html`、可选加密便携 bundle（`export --bundle --encrypted` + `ADVISERS_BUNDLE_PASSPHRASE`）、`csv import`、`disclosures ls`、`mcp print-config` 与 `demo --quick`（`setup` 默认使用）。安全修复：`kb purge`/`mail purge` 拒绝同时传 `--dry-run --yes`；`mail account rm --purge-messages` 接入 fail-closed 安全备份；`ws`/`unzipper` 高危通过 `pnpm.overrides` 修复且 `check-deps --strict` 阻断 CI/发布。无 schema 变化（仍为 v23）、无新增出网路径、无新增运行时依赖；MCP 8/5、DSH 6 不变，法务文本仍为 v2026.11.4。npm `next` 仍指向 `0.5.1`；推进 dist-tag 与弃用旧版本需 owner 凭据。D1/D8 价格与商业许可、D10b 法务 v2026.11.5、D2 人工金标、D9 MCP 写面/handoff claim（未新增）与 D13 加密 handoff 边界（只做 opt-in bundle 传输加密）仍未落地。`0.5.3` 及更早版本可按版本号安装但已被取代，请使用 `0.6.0`。schema v23（0.5.1 引入）是单向迁移，0.6.0 本身无 schema 变化。六个发布包由 GitHub Actions OIDC/Trusted Publishing 发布，带 SLSA provenance；Release notes（SBOM、`SHA256SUMS`、发布质量报告）：<https://github.com/PerryLink/advisers/releases/tag/v0.6.0>。
+`0.7.0` 是当前版本（2026-12-16）。它把 `deliveries accept` 写入的操作者验收记录带入交付回执包：由 `deliveries --receipt` 写入 additive `manifest.deliveries[].acceptance`，在 README.txt 与 receipt.docx 展示（CLI JSON 增加 `acceptanceCount`）；Node 校验器与 `verify.html` 校验其结构并提示“操作者填写、未经验证”，仍不是电子签名、可信时间戳或送达证明。中文错误 fallback hint 现覆盖全部已注册 CLI 错误码（显式 hint 仍优先）。无 schema 变化（仍为 v23）、无新增出网路径、无新增运行时依赖；MCP 8/5、DSH 6 不变，法务文本仍为 v2026.11.4。npm `next` 仍指向 `0.5.1`；推进 dist-tag 与弃用尚未 deprecate 的 0.5.1–0.5.3 需 owner 凭据（0.3.0–0.5.0 已有 deprecation 提示）。D1/D8 价格与商业许可、D10b 法务 v2026.11.5、D2 人工金标、D9 MCP 写面/handoff claim（未新增）与 D13 加密 handoff 边界（只做 opt-in bundle 传输加密）仍未落地。`0.6.0` 及更早版本可按版本号安装但已被取代，请使用 `0.7.0`。schema v23（0.5.1 引入）是单向迁移，0.6.0/0.7.0 均无 schema 变化。六个发布包由 GitHub Actions OIDC/Trusted Publishing 发布，带 SLSA provenance；Release notes（SBOM、`SHA256SUMS`、发布质量报告）：<https://github.com/PerryLink/advisers/releases/tag/v0.7.0>。
 
+- **0.7.0 新增**：交付验收进入回执 manifest/README/receipt.docx（additive `deliveries[].acceptance`；结构校验+未验证警告；旧校验器忽略但校验和仍核对）；中文错误 fallback hint 覆盖全部已注册 CLI 错误码。
 - **0.6.0 新功能**：handoff（schema v23 接续对象；claim 是阅读回执，不是授权）、deliveries accept（不是电子签名）、回执包 `verify.html`（manifest.verifier additive；旧 v1/v2 包仍可验）、加密 bundle（opt-in，外 metadata 仍明文）、CSV 迁移（dry-run 零写、冲突策略、单事务+审计）、disclosures ls（只读披露签发视图）、mcp print-config、demo --quick。
 
 - SQLite 账本 `~/.advisers/state.db`（JSON fallback；schema v23 —— 0.4.0 一次迁移加入 KB/邮件/回款对象，0.5.1 一次迁移加入邮件线程/跟进与 handoff 表；无锁只读快照、增量写）；

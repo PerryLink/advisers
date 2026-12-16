@@ -59,6 +59,13 @@ import {
   isUnsafePackPath,
   sha256Hex,
 } from './evidence.js'
+import {
+  ACCEPTANCE_ABSOLUTE_PATH_RE,
+  ACCEPTANCE_CONTROL_RE,
+  DELIVERY_ACCEPT_LIMITS,
+  DELIVERY_ACCEPT_METHODS,
+  acceptanceCodePointLength,
+} from './acceptance-contract.js'
 
 const MAX_ERRORS = 300
 const SUMS_LINE_RE = /^([0-9a-f]{64})  (.+)$/
@@ -400,6 +407,49 @@ function validateDeliveryLineage(delivery, where, errors) {
   }
 }
 
+/**
+ * Additive manifest v2 field `deliveries[].acceptance` (0.7.0): an
+ * operator-recorded acceptance, validated for shape only. It is NOT an
+ * e-signature, trusted timestamp or proof of receipt, and evidenceRef is
+ * stored verbatim without verification. v1 packs keep the old validation rules
+ * (the field is only checked on manifest v2).
+ */
+function validateDeliveryAcceptance(acceptance, where, errors) {
+  if (!isPlainObject(acceptance)) {
+    addError(errors, 'schema: ' + where + ' must be an object')
+    return
+  }
+  if (!isIsoDate(acceptance.acceptedAt)) {
+    addError(errors, 'schema: ' + where + '.acceptedAt must be an ISO-8601 UTC timestamp')
+  }
+  for (const [field, max, forbidAbsolutePath] of [
+    ['acceptedBy', DELIVERY_ACCEPT_LIMITS.acceptedBy, false],
+    ['evidenceRef', DELIVERY_ACCEPT_LIMITS.evidenceRef, true],
+  ]) {
+    const value = acceptance[field]
+    if (typeof value !== 'string' || !value || value.trim().length === 0) {
+      addError(errors, 'schema: ' + where + '.' + field + ' must be a non-empty string')
+      continue
+    }
+    if (value !== value.trim()) {
+      addError(errors, 'schema: ' + where + '.' + field + ' must not have leading or trailing whitespace')
+      continue
+    }
+    if (ACCEPTANCE_CONTROL_RE.test(value)) {
+      addError(errors, 'schema: ' + where + '.' + field + ' must be a single line without control characters')
+    }
+    if (acceptanceCodePointLength(value) > max) {
+      addError(errors, 'schema: ' + where + '.' + field + ' is too long (' + max + ' characters max)')
+    }
+    if (forbidAbsolutePath && ACCEPTANCE_ABSOLUTE_PATH_RE.test(value)) {
+      addError(errors, 'schema: ' + where + '.' + field + ' must not be an absolute file path')
+    }
+  }
+  if (typeof acceptance.method !== 'string' || !DELIVERY_ACCEPT_METHODS.includes(acceptance.method)) {
+    addError(errors, 'schema: ' + where + '.method must be one of ' + DELIVERY_ACCEPT_METHODS.map((value) => '"' + value + '"').join(', '))
+  }
+}
+
 function validateDelivery(delivery, index, sums, deliveryFiles, errors, version) {
   const where = 'manifest.deliveries[' + index + ']'
   if (!isPlainObject(delivery)) {
@@ -407,6 +457,7 @@ function validateDelivery(delivery, index, sums, deliveryFiles, errors, version)
     return
   }
   if (version === 2) validateDeliveryLineage(delivery, where, errors)
+  if (version === 2 && 'acceptance' in delivery) validateDeliveryAcceptance(delivery.acceptance, where + '.acceptance', errors)
   if (typeof delivery.id !== 'string' || !delivery.id) addError(errors, 'schema: ' + where + '.id must be a non-empty string')
   if (!('title' in delivery) || !(delivery.title === null || typeof delivery.title === 'string')) {
     addError(errors, 'schema: ' + where + '.title must be a string or null')
@@ -842,6 +893,7 @@ function validateReceiptManifest(manifest, sums, errors, result) {
   }
 
   const deliveryFiles = new Map()
+  let acceptancesRecorded = 0
   if (!Array.isArray(manifest.deliveries) || manifest.deliveries.length === 0) {
     addError(errors, 'schema: manifest.deliveries must be a non-empty array')
   } else {
@@ -851,8 +903,17 @@ function validateReceiptManifest(manifest, sums, errors, result) {
         if (ids.has(delivery.id)) addError(errors, 'schema: manifest.deliveries[' + index + '].id is duplicated: ' + delivery.id)
         else ids.add(delivery.id)
       }
+      if (version === 2 && isPlainObject(delivery) && isPlainObject(delivery.acceptance)) acceptancesRecorded += 1
       validateDelivery(delivery, index, sums, deliveryFiles, errors, version)
     })
+  }
+  if (version === 2) {
+    result.acceptancesRecorded = acceptancesRecorded
+    if (acceptancesRecorded > 0) {
+      result.warnings.push(
+        'pack contains ' + acceptancesRecorded + ' operator-recorded delivery acceptance record(s); they are NOT verified as signatures or proof of receipt and the evidence references are unverified',
+      )
+    }
   }
 
   if (!isPlainObject(manifest.receipt)) {
@@ -930,6 +991,7 @@ function validateReceiptManifest(manifest, sums, errors, result) {
  *            fileCount: number, checksumCount: number, files: string[],
  *            checksums: Record<string, string>, manifest: object|null,
  *            anchorsRecorded: number, anchorsVerified: boolean, anchored: boolean,
+ *            acceptancesRecorded: number,
  *            limits: object, totalBytes: number, limitViolation: object|null,
  *            code: string|null}}
  *   `code` is 'E_RECEIPT_LIMIT' when a resource cap was hit (with metadata in
@@ -957,6 +1019,7 @@ export function verifyReceiptPackDir(dir, options = {}) {
     anchorsRecorded: 0,
     anchorsVerified: false,
     anchored: false,
+    acceptancesRecorded: 0,
     limits: { ...limits },
     totalBytes: 0,
     limitViolation: null,

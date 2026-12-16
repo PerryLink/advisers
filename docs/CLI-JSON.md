@@ -1,16 +1,16 @@
-# CLI JSON contract v1 (E6-T1 + 0.2.0 data plane; 0.4.0/0.5.0/0.5.1/0.5.2/0.5.3 additive surfaces)
+# CLI JSON contract v1 (E6-T1 + 0.2.0 data plane; 0.4.0/0.5.0/0.5.1/0.5.2/0.5.3/0.6.0/0.7.0 additive surfaces)
 
 Advisers is CLI-first. Scripts should be able to consume every read-only view without
 parsing human text. JSON mode never mixes human prose into stdout; diagnostics go to
 stderr and `--json` must not require a TTY. Shapes are additive: new optional keys may
 appear, existing keys keep their meaning.
 
-> Status: **0.5.3 (schema v23)**, published 2026-12-15 (npm `latest` = `0.5.3`;
-> `next` still points at `0.5.1`; the repository is lockstep at package version `0.5.3`).
-> 0.5.3 is a release-metadata/documentation patch with no CLI JSON shape change; 0.5.2
-> added the real-`sync pull --json` success document, and all 0.5.1 shapes stay additive
-> and unchanged.
-> Every 0.4.x, 0.5.0, 0.5.1 and 0.5.2 change in this document is additive inside the v1 contract: new
+> Status: **0.7.0 (schema v23)**, published 2026-12-16 (npm `latest` = `0.7.0`;
+> `next` still points at `0.5.1`; the repository is lockstep at package version `0.7.0`).
+> 0.7.0 adds additive receipt-acceptance fields (`deliveries --receipt` `acceptanceCount`,
+> `evidence verify` `acceptancesRecorded` and warnings) and full Chinese fallback error
+> hints; 0.6.0 added the handoff/CSV/disclosures/acceptance commands. No frozen v1
+> shape was removed. Every 0.4.x, 0.5.x, 0.6.0 and 0.7.0 change in this document is additive inside the v1 contract: new
 > commands, new optional fields and new `--scope` values. Existing commands, keys,
 > ordering and exit codes are unchanged, so a 0.3.2 consumer keeps working without
 > modification — with the deliberate exceptions scripts must handle: keyless
@@ -186,6 +186,7 @@ verify.
   "out": "/home/me/.advisers/receipts/receipt-2026-11-17T...",
   "replaced": null,
   "deliveryCount": 1,
+  "acceptanceCount": 1,
   "deliveriesTotal": 1,
   "deliveriesTruncated": false,
   "fileCount": 5,
@@ -226,6 +227,14 @@ verify.
   2000-entry default (`--ids` narrows, `--all` lifts the cap).
 - `--recipient` accepts `"Name <mail>"`, a bare address or a bare name; it is an
   operator-entered record, not a signed/legal receipt.
+- 0.7.0: delivery acceptance rows (the v23 `acceptedAt`/`acceptedBy`/
+  `acceptMethod`/`acceptEvidenceRef` columns) are written into additive
+  `manifest.deliveries[].acceptance` only when complete, and
+  `acceptanceCount` reports how many deliveries carry one. README.txt and
+  receipt.docx show the acceptance with an "operator-recorded / unverified"
+  disclosure; the verifier validates its shape and warns. It is not an
+  e-signature, trusted timestamp or proof of receipt, and older verifiers ignore
+  the additive field (checksums still verify).
 - Compatibility: a pre-0.3.2 verifier rejects a v2 pack, but
   `sha256sum -c SHA256SUMS` always works; use 0.3.2+ for full receipt
   verification.
@@ -233,7 +242,9 @@ verify.
 ### `evidence verify <dir>`
 
 Offline verifier result, identical to the library's `verifyReceiptPackDir`:
-`{ok,errors[],warnings[],dir,fileCount,checksumCount,files[],checksums{},manifest}`.
+`{ok,errors[],warnings[],dir,fileCount,checksumCount,files[],checksums{},manifest}`
+plus additive 0.6.0/0.7.0 fields such as `anchorsRecorded`,
+`acceptancesRecorded` and `anchorsVerified`.
 Exit `0` when `ok === true`, `1` otherwise. It reads only `<dir>` (no
 `~/.advisers`, no network) and is exempt from the TOS gate, so it works on a
 clean machine.
@@ -959,6 +970,27 @@ registered in [ERROR-CODES.md](ERROR-CODES.md) under the `0.6.0` layer.
 New command names are known to the TOS gate unless explicitly exempt above:
 `handoff`, `csv`, `disclosures`, `deliveries` and `mcp --stdio` remain TOS-gated;
 `mcp print-config` and the existing offline verification/dry-run paths are exempt.
+
+## 0.7.0 additive surfaces (2026-12-16)
+
+No frozen v1 shape is removed; schema stays **v23** and MCP/DSH counts are
+unchanged (8 tools / 5 resources; DSH 6). New fields are additive:
+
+- **Delivery receipt acceptance.** `deliveries --receipt` adds
+  `acceptanceCount` to its JSON output and writes additive
+  `manifest.deliveries[].acceptance {acceptedAt,acceptedBy,method,evidenceRef}`
+  only for deliveries with a complete operator-recorded acceptance. README.txt
+  and receipt.docx display the acceptance with an explicit operator-recorded/
+  unverified disclosure. `evidence verify` gains
+  `acceptancesRecorded` and a warning; both verifiers validate the object
+  (ISO-8601 UTC `acceptedAt`, `method` in email|scan|quote|manual,
+  non-empty single-line `acceptedBy`/`evidenceRef` within the 200/500
+  code-point caps, no absolute-path `evidenceRef`). v1 packs keep the old
+  rules; older 0.5.x/0.6.x verifiers ignore the field while still checking
+  checksums — use 0.7.0+ for acceptance validation. Acceptance remains an
+  operator-entered record, not an e-signature, trusted timestamp, notarization
+  or proof of receipt; `acceptedBy` and `evidenceRef` appear in plain text in
+  the pack. Full format: [DELIVERY-RECEIPT.md](DELIVERY-RECEIPT.md).
 
 ## Exit codes
 

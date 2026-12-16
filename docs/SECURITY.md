@@ -10,27 +10,32 @@ versions, how a release is built and published, what provenance exists today,
 and how to verify what you install. It describes the current state; "not yet
 implemented" is written as such.
 
-Status: 2026-12-15, covering the **0.6.0 line** (the repository is lockstep at package
-version `0.6.0`). 0.6.0 adds local handoff objects, write-once delivery
-acceptance, CSV migration, disclosure listing, an offline browser receipt verifier
-and opt-in encrypted portable bundles. **No schema change (stays v23), no new
-network path and no new runtime dependency**; MCP stays 8 tools / 5 resources and
-DSH 6 tools. Security-relevant changes: `kb purge`/`mail purge` reject the
-conflicting `--dry-run --yes` pair; `mail account rm --purge-messages` now takes
-the fail-closed managed safety backup; `check-deps --strict` is blocking in CI and
-the publish gate; the two unwaived high advisories are fixed with root
-`pnpm.overrides` (`ws@8.23.0`, `unzipper@0.12.5`), while the whitelisted
-image-size/uuid advisories keep their review date. Delivery acceptance is an
-operator record (not an e-signature); a handoff claim is a read receipt (not
-execution authority); `verify.html` is offline-only (CSP `default-src 'none'`);
-encrypted bundles keep manifest metadata/file names in plaintext and read the
-passphrase only from `ADVISERS_BUNDLE_PASSPHRASE`. Owner decisions D1/D8/D10b/
-D2/D9/D13 and the npm `next`/deprecation actions remain open and are not claimed.
-0.5.3 (2026-12-15) was a metadata/documentation patch on 0.5.2; 0.5.2 wired the
-fail-closed managed safety backup and `sync pull --json`; 0.5.1 (2026-11-24) was
-the schema v22 -> v23 jump plus read-only `mail followup`, bundle drill/
-`--expect-dataDigest`/`FORMAT.md`, `context_pack.create` audit and release
-quality evidence.
+Status: 2026-12-16, covering the **0.7.0 line** (the repository is lockstep at package
+version `0.7.0`). 0.7.0 carries operator-recorded delivery acceptance into the
+delivery receipt manifest as additive `deliveries[].acceptance`
+(shape-validated only, never verified as a signature; `acceptedBy` and
+`evidenceRef` are plaintext pack metadata), strengthens `verify.html` schema
+parity with the Node verifier (evidence v2 optional/typed fields, v1 missing
+item types, and the `receipt.docx` ZIP/document check when selected bytes are
+available), and expands the Chinese fallback error hints to every registered CLI
+error code. **No schema change (stays v23),
+no new network path and no new runtime dependency**; MCP stays 8 tools / 5
+resources and DSH 6 tools. The 0.6.0 safety changes remain in force:
+`kb purge`/`mail purge` reject the conflicting `--dry-run --yes` pair;
+`mail account rm --purge-messages` takes the fail-closed managed safety backup;
+`check-deps --strict` is blocking in CI and the publish gate; the two unwaived
+high advisories are fixed with root `pnpm.overrides` (`ws@8.23.0`,
+`unzipper@0.12.5`), while the whitelisted image-size/uuid advisories keep their
+review date. Delivery acceptance remains an operator record (not an e-signature);
+a handoff claim is a read receipt (not execution authority); `verify.html` is
+offline-only (CSP `default-src 'none'`); encrypted bundles keep manifest metadata/
+file names in plaintext and read the passphrase only from
+`ADVISERS_BUNDLE_PASSPHRASE`. Owner decisions D1/D8/D10b/D2/D9/D13 and the npm
+`next`/deprecation actions remain open and are not claimed. 0.5.3 (2026-12-15)
+was a metadata/documentation patch on 0.5.2; 0.5.2 wired the fail-closed managed
+safety backup and `sync pull --json`; 0.5.1 (2026-11-24) was the schema v22 ->
+v23 jump plus read-only `mail followup`, bundle drill/`--expect-dataDigest`/
+`FORMAT.md`, `context_pack.create` audit and release quality evidence.
 
 ## 1. Reporting a vulnerability
 
@@ -239,6 +244,25 @@ of them as unbypassable, unforgeable, "certified" or "zero-knowledge".
   web/tool sources or prove authorship/recipient receipt**. A pack with no external
   anchor is local self-attestation only; anyone able to rewrite the whole pack can
   recompute the checksums.
+- **Browser verifier limits remain (0.7.0).** `verify.html` now mirrors more
+  Node schema checks, but it is still a convenience verifier: it cannot detect
+  symlinks/non-regular files or extra files outside the selection, does not
+  validate external anchors, skips the `receipt.docx` structure check for its
+  prehashed test hook (warns when bytes are absent), and reports limit failures
+  without the Node verifier's structured `limitViolation`. Like every local
+  checksum verifier it cannot detect a whole-pack rewrite with recomputed
+  checksums. Use the Node `advisers evidence verify` for the full contract.
+- **Receipt-pack delivery acceptance (0.7.0).** `manifest.deliveries[].acceptance`
+  is copied from the v23 operator-recorded acceptance columns only when a
+  complete record exists. The verifier validates its shape (ISO-8601 UTC time,
+  method enum, non-empty single-line `acceptedBy`/`evidenceRef` within the
+  200/500 code-point caps, no absolute-path `evidenceRef`) and emits a warning
+  that the record is operator-entered and unverified. It is **not** an
+  e-signature, certificate, notarization, trusted timestamp or proof of receipt;
+  `acceptedBy` and `evidenceRef` appear in plain text in the manifest/README/
+  receipt.docx, so treat them as pack metadata. v1 packs keep the old rules;
+  older (0.5.x/0.6.x) verifiers ignore the additive field while still checking
+  checksums — use 0.7.0+ for acceptance validation. No MCP/DSH surface was added.
 - **Interactive shell.** The 0.4.0 shell sanitises every human line (ANSI/OSC/C0/C1/bidi
   stripped by the output kernel), never auto-executes a multi-line paste, and keeps
   business writes in the CLI behind the same TOS/policy gates. It is not a separate

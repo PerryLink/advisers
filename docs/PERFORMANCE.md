@@ -1,6 +1,6 @@
 # Performance
 
-> Status: `0.6.0` (2026-12-15) is the current npm `latest` (`next` still points at `0.5.1`) and the repository is at package version `0.6.0`. 0.6.0 adds no hot-path change; new features are local handoff/delivery-acceptance/CSV/disclosure surfaces, encrypted bundle payload handling, and receipt `verify.html`. The root `pnpm.overrides` pin `ws@8.23.0`/`unzipper@0.12.5`. Historical 0.5.2/0.5.3 measurements remain valid; no metric definition changed.
+> Status: `0.7.0` (2026-12-16) is the current npm `latest` (`next` still points at `0.5.1`) and the repository is at package version `0.7.0`. 0.7.0 adds no hot-path change: the new receipt-acceptance mapping/validation touches only pack build/verify, and the expanded Chinese error-hint lookup is a single frozen-map O(1) lookup on error paths. 0.6.0 added no hot-path change either; its features are local handoff/delivery-acceptance/CSV/disclosure surfaces, encrypted bundle payload handling, and receipt `verify.html`. The root `pnpm.overrides` pin `ws@8.23.0`/`unzipper@0.12.5`. Historical 0.5.2/0.5.3 measurements remain valid; no metric definition changed.
 
 How Advisers performs on the hot paths, how to reproduce the numbers, and which
 behaviour the regression tests pin. This is a developer/operator reference, not

@@ -1,6 +1,6 @@
 {
   "name": "dsh-advisers",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "DSH bundle for Advisers (local-first verifiable delivery and commitment layer): registers six read/office tools for the local ledger.",
   "keywords": [
     "dsh",
@@ -56,9 +56,9 @@
   },
   "peerDependenciesMeta": {},
   "dependencies": {
-    "advisers": "0.6.0",
-    "advisers-core": "0.6.0",
-    "advisers-office": "0.6.0"
+    "advisers": "0.7.0",
+    "advisers-core": "0.7.0",
+    "advisers-office": "0.7.0"
   },
   "devDependencies": {
     "@deepseek-ai/cordis": "4.2.0",

@@ -152,11 +152,11 @@ it must link to that text and must not restate its terms.
 
 ## 6. Timeline and gates
 
-| Date | Item | Status on 2026-11-24 |
+| Date | Item | Status on 2026-12-16 |
 |---|---|---|
 | 2026-11-29 | D1: entity/invoicing, evaluation text, private channel, contributor rights, refund policy | **not decided** |
 | 2026-12-06 | D8: 30-day evaluation decision | **not decided** |
-| release evidence | `check-eval-report --release` 0 FAIL on the release tag | **not yet green**; any external pack use waits for this |
+| release evidence | `check-eval-report --release` 0 FAIL on the release tag | **green** for 0.6.0 (5/5) and regenerated on the 0.7.0 release commit; any external pack use still waits for D1/D8 and the legal gate (D10b) |
 | after D1/D8 | price numbers may appear in [PRICING.md](PRICING.md) only; purchase/invoice claims may appear only then | blocked |
 
 ## 7. Do not say

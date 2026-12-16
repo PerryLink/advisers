@@ -33,7 +33,7 @@ const check = await validateOffice(buffer, 'docx')
 ## CLI
 
 ```sh
-# stable channel: advisers@latest / advisers-office@latest (0.6.0, published 2026-12-15)
+# stable channel: advisers@latest / advisers-office@latest (0.7.0, published 2026-12-16)
 # pre-release channel: advisers@next / advisers-office@next (still 0.5.1; owner credential action)
 npm i -g advisers@latest advisers-office@latest
 advisers office docx spec.json out.docx
@@ -48,10 +48,11 @@ templates. CJK fonts default to Microsoft YaHei, with a system fallback.
 
 ## Status
 
-`0.6.0` is the current lockstep release (2026-12-15). The 0.6.0 features (handoff,
-delivery acceptance, CSV migration, encrypted bundles, offline receipt
-`verify.html`, disclosure listing) live in `advisers`, not in this builder
-package; the 0.6.0 root overrides pin `unzipper@0.12.5` and `ws@8.23.0` (the
+`0.7.0` is the current lockstep release (2026-12-16). The 0.7.0 delivery-acceptance
+receipt-manifest feature and full Chinese error hints live in `advisers`, not in
+this builder package; the 0.6.0 features (handoff, delivery acceptance, CSV
+migration, encrypted bundles, offline receipt `verify.html`, disclosure listing)
+also live in `advisers`. The root overrides pin `unzipper@0.12.5` and `ws@8.23.0` (the
 Excel/office regression suite passes with them). This package's builder surface is
 unchanged from 0.3.2: DOCX/XLSX/PPTX/Mermaid/draw.io/XMind builders, 7 templates,
 `readOffice`/`editOffice`/`verifyOffice`, deterministic quote/proposal templates

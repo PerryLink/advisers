@@ -1,10 +1,11 @@
 # Handoff (0.6.0)
 
-Status: **0.6.0 (unreleased at the time of writing).** Handoffs are continuation
+Status: **0.6.0 feature (released; unchanged in 0.7.0).** Handoffs are continuation
 objects stored in the local SQLite ledger (schema v23 tables `handoffs` and
 `handoff_claims`). They are **not** a new agent loop, not an authorization grant
-and not an MCP/DSH tool: 0.6.0 ships the CLI only, and the MCP surface stays at
-8 tools / 5 resources.
+and not an MCP/DSH tool: 0.6.0 shipped the CLI only, and the MCP surface stays at
+8 tools / 5 resources (0.7.0 adds no MCP/DSH tool; receipt-pack acceptance is a
+separate CLI/local surface).
 
 > **A claim is a read receipt, not permission to act.** Every JSON result carries
 > `confersExecutionAuthority: false`. Claiming a handoff changes no commitments,

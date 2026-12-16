@@ -17,7 +17,7 @@
  */
 
 export const RECEIPT_VERIFY_HTML_FILE = 'verify.html'
-export const RECEIPT_VERIFY_HTML_VERSION = 'advisers-receipt-verifier-1'
+export const RECEIPT_VERIFY_HTML_VERSION = 'advisers-receipt-verifier-2'
 
 /**
  * The complete browser runtime. It is deliberately self-contained: the HTML
@@ -36,6 +36,12 @@ export function receiptVerifyPageRuntime(env) {
   var VERIFY_FILE = 'verify.html'
   var SCOPES = ['subject', 'local-all']
   var SUBJECT_KINDS = ['client', 'project', 'matter', 'none']
+  var ACCEPT_METHODS = ['email', 'scan', 'quote', 'manual']
+  var ACCEPT_LIMITS = { acceptedBy: 200, evidenceRef: 500 }
+  var ACCEPT_CONTROL_RE = /[\u0000-\u001f\u007f-\u009f\u2028\u2029]/
+  var ACCEPT_ABS_PATH_RE = /^(?:[A-Za-z]:[\\/]|\/|\\\\)/
+  var TYPED_ITEM_STRING_FIELDS = ['ref', 'sessionId', 'turnId', 'messageId', 'subject', 'docId', 'pageId', 'url', 'tool', 'chunkId']
+  var EVIDENCE_RESOLUTIONS = ['verified', 'missing', 'unverifiable', 'not_checked']
   var EVIDENCE_KINDS = ['observed', 'derived', 'inferred', 'manual']
   var EVIDENCE_PACK_VERSIONS = [1, 2]
   var MAX_QUOTE_CHARS = 500
@@ -231,6 +237,9 @@ export function receiptVerifyPageRuntime(env) {
     for (var i = 0; i < parts.length; i += 1) if (parts[i] === '..') return true
     return false
   }
+  function codePointLength(text) {
+    return Array.from(String(text)).length
+  }
   function addError(errors, message) {
     if (errors.length < 300) errors.push(message)
     else if (errors.length === 300) errors.push('... too many errors; further details suppressed')
@@ -294,24 +303,61 @@ export function receiptVerifyPageRuntime(env) {
     }
   }
 
+  function validateTypedItem(item, where, errors, requireKind) {
+    if (!isPlainObject(item)) { addError(errors, 'schema: ' + where + ' must be an object'); return false }
+    if (typeof item.reason !== 'string' || !item.reason) addError(errors, 'schema: ' + where + '.reason must be a non-empty string')
+    if (requireKind && EVIDENCE_KINDS.indexOf(item.kind) === -1) addError(errors, 'schema: ' + where + '.kind must be one of observed, derived, inferred, manual')
+    else if (hasOwn(item, 'kind') && EVIDENCE_KINDS.indexOf(item.kind) === -1) addError(errors, 'schema: ' + where + '.kind must be one of observed, derived, inferred, manual')
+    if (hasOwn(item, 'type') && (typeof item.type !== 'string' || !item.type)) addError(errors, 'schema: ' + where + '.type must be a non-empty string')
+    for (var i = 0; i < TYPED_ITEM_STRING_FIELDS.length; i += 1) {
+      var key = TYPED_ITEM_STRING_FIELDS[i]
+      if (hasOwn(item, key) && typeof item[key] !== 'string') addError(errors, 'schema: ' + where + '.' + key + ' must be a string')
+    }
+    if (hasOwn(item, 'retained') && typeof item.retained !== 'boolean') addError(errors, 'schema: ' + where + '.retained must be a boolean')
+    if (hasOwn(item, 'chunkIndex') && !isNonNegativeInteger(item.chunkIndex)) addError(errors, 'schema: ' + where + '.chunkIndex must be a non-negative integer')
+    if (hasOwn(item, 'quote')) {
+      if (typeof item.quote !== 'string') addError(errors, 'schema: ' + where + '.quote must be a string')
+      else {
+        if (Array.from(item.quote).length > MAX_QUOTE_CHARS) addError(errors, 'schema: ' + where + '.quote is longer than ' + MAX_QUOTE_CHARS + ' characters')
+        if (!isHex64(item.quoteSha256) || sha256HexText(item.quote) !== item.quoteSha256) addError(errors, 'evidence quoteSha256 mismatch at ' + where)
+      }
+    }
+    return true
+  }
+
   function validateSource(source, where, errors, version) {
     if (!isPlainObject(source)) { addError(errors, 'schema: ' + where + ' must be an object'); return }
     if (version >= 2) {
       if (EVIDENCE_KINDS.indexOf(source.kind) === -1) addError(errors, 'schema: ' + where + '.kind must be one of observed, derived, inferred, manual')
       if (typeof source.type !== 'string' || !source.type) addError(errors, 'schema: ' + where + '.type must be a non-empty string')
-      var resolutions = ['verified', 'missing', 'unverifiable', 'not_checked']
-      if (resolutions.indexOf(source.resolution) === -1) addError(errors, 'schema: ' + where + '.resolution must be one of verified, missing, unverifiable, not_checked')
+      if (EVIDENCE_RESOLUTIONS.indexOf(source.resolution) === -1) addError(errors, 'schema: ' + where + '.resolution must be one of verified, missing, unverifiable, not_checked')
       else if (source.resolution !== 'verified') addError(errors, 'schema: ' + where + '.resolution must be "verified" for entries in sources[]')
       if ((source.kind === 'manual' || source.type === 'manual') && source.resolution === 'verified') addError(errors, 'manual evidence must not be marked verified: ' + where)
       if (source.type === 'conversation') {
         if (typeof source.sessionId !== 'string') addError(errors, 'schema: ' + where + '.sessionId must be a string')
         if (typeof source.turnId !== 'string') addError(errors, 'schema: ' + where + '.turnId must be a string')
+      } else {
+        if (hasOwn(source, 'sessionId') && typeof source.sessionId !== 'string') addError(errors, 'schema: ' + where + '.sessionId must be a string')
+        if (hasOwn(source, 'turnId') && typeof source.turnId !== 'string') addError(errors, 'schema: ' + where + '.turnId must be a string')
       }
+      validateQuote(source, where, errors, true)
+      if (hasOwn(source, 'quoteVerified') && typeof source.quoteVerified !== 'boolean') addError(errors, 'schema: ' + where + '.quoteVerified must be a boolean')
+      for (var ti = 0; ti < TYPED_ITEM_STRING_FIELDS.length; ti += 1) {
+        var tkey = TYPED_ITEM_STRING_FIELDS[ti]
+        if (hasOwn(source, tkey) && typeof source[tkey] !== 'string') addError(errors, 'schema: ' + where + '.' + tkey + ' must be a string')
+      }
+      if (hasOwn(source, 'retained') && typeof source.retained !== 'boolean') addError(errors, 'schema: ' + where + '.retained must be a boolean')
+      if (hasOwn(source, 'chunkIndex') && !isNonNegativeInteger(source.chunkIndex)) addError(errors, 'schema: ' + where + '.chunkIndex must be a non-negative integer')
+      if (hasOwn(source, 'sourceDigest') && !isHex64(source.sourceDigest)) addError(errors, 'schema: ' + where + '.sourceDigest must be 64 lowercase hex characters')
+      if (hasOwn(source, 'turnSeq') && !Number.isInteger(source.turnSeq)) addError(errors, 'schema: ' + where + '.turnSeq must be an integer')
+      if (hasOwn(source, 'turnRole') && typeof source.turnRole !== 'string') addError(errors, 'schema: ' + where + '.turnRole must be a string')
     } else {
       if (typeof source.sessionId !== 'string') addError(errors, 'schema: ' + where + '.sessionId must be a string')
       if (typeof source.turnId !== 'string') addError(errors, 'schema: ' + where + '.turnId must be a string')
+      validateQuote(source, where, errors, true)
+      if (hasOwn(source, 'turnSeq') && !Number.isInteger(source.turnSeq)) addError(errors, 'schema: ' + where + '.turnSeq must be an integer')
+      if (hasOwn(source, 'turnRole') && typeof source.turnRole !== 'string') addError(errors, 'schema: ' + where + '.turnRole must be a string')
     }
-    validateQuote(source, where, errors, true)
   }
 
   function tallyEvidence(entries) {
@@ -401,8 +447,13 @@ export function receiptVerifyPageRuntime(env) {
         for (var m = 0; m < entry.missing.length; m += 1) {
           var mw = where + '.missing[' + m + ']'
           var mitem = entry.missing[m]
+          if (version >= 2) { validateTypedItem(mitem, mw, errors, false); continue }
           if (!isPlainObject(mitem)) { addError(errors, 'schema: ' + mw + ' must be an object'); continue }
           if (typeof mitem.reason !== 'string' || !mitem.reason) addError(errors, 'schema: ' + mw + '.reason must be a non-empty string')
+          var missingKeys = ['id', 'ref', 'sessionId', 'turnId']
+          for (var mk = 0; mk < missingKeys.length; mk += 1) {
+            if (hasOwn(mitem, missingKeys[mk]) && typeof mitem[missingKeys[mk]] !== 'string') addError(errors, 'schema: ' + mw + '.' + missingKeys[mk] + ' must be a string')
+          }
           validateQuote(mitem, mw, errors, false)
         }
       }
@@ -414,11 +465,7 @@ export function receiptVerifyPageRuntime(env) {
         for (var it = 0; it < entry[key].length; it += 1) {
           var item = entry[key][it]
           var iw = where + '.' + key + '[' + it + ']'
-          if (!isPlainObject(item)) { addError(errors, 'schema: ' + iw + ' must be an object'); continue }
-          if (typeof item.reason !== 'string' || !item.reason) addError(errors, 'schema: ' + iw + '.reason must be a non-empty string')
-          if (key === 'notChecked' && EVIDENCE_KINDS.indexOf(item.kind) === -1) addError(errors, 'schema: ' + iw + '.kind must be one of observed, derived, inferred, manual')
-          else if (hasOwn(item, 'kind') && EVIDENCE_KINDS.indexOf(item.kind) === -1) addError(errors, 'schema: ' + iw + '.kind must be one of observed, derived, inferred, manual')
-          validateQuote(item, iw, errors, false)
+          validateTypedItem(item, iw, errors, key === 'notChecked')
         }
       }
     }
@@ -500,6 +547,27 @@ export function receiptVerifyPageRuntime(env) {
     if (hasOwn(template, 'dataSha256') && !isHex64(template.dataSha256)) addError(errors, 'schema: ' + where + '.template.dataSha256 must be 64 lowercase hex characters')
   }
 
+  // Additive manifest v2 field deliveries[].acceptance (0.7.0). Shape only:
+  // this is an operator-entered record, NOT a signature/receipt proof, and the
+  // evidence reference is stored verbatim without verification.
+  function validateDeliveryAcceptance(acceptance, where, errors) {
+    if (!isPlainObject(acceptance)) { addError(errors, 'schema: ' + where + ' must be an object'); return }
+    if (!isIsoDate(acceptance.acceptedAt)) addError(errors, 'schema: ' + where + '.acceptedAt must be an ISO-8601 UTC timestamp')
+    var fields = [['acceptedBy', ACCEPT_LIMITS.acceptedBy, false], ['evidenceRef', ACCEPT_LIMITS.evidenceRef, true]]
+    for (var i = 0; i < fields.length; i += 1) {
+      var field = fields[i][0]
+      var max = fields[i][1]
+      var forbidAbsolutePath = fields[i][2]
+      var value = acceptance[field]
+      if (!(typeof value === 'string' && value.length > 0 && value.trim().length > 0)) { addError(errors, 'schema: ' + where + '.' + field + ' must be a non-empty string'); continue }
+      if (value !== value.trim()) { addError(errors, 'schema: ' + where + '.' + field + ' must not have leading or trailing whitespace'); continue }
+      if (ACCEPT_CONTROL_RE.test(value)) addError(errors, 'schema: ' + where + '.' + field + ' must be a single line without control characters')
+      if (codePointLength(value) > max) addError(errors, 'schema: ' + where + '.' + field + ' is too long (' + max + ' characters max)')
+      if (forbidAbsolutePath && ACCEPT_ABS_PATH_RE.test(value)) addError(errors, 'schema: ' + where + '.' + field + ' must not be an absolute file path')
+    }
+    if (typeof acceptance.method !== 'string' || ACCEPT_METHODS.indexOf(acceptance.method) === -1) addError(errors, 'schema: ' + where + '.method must be one of ' + ACCEPT_METHODS.map(function (value) { return '"' + value + '"' }).join(', '))
+  }
+
   function validateVerifier(verifier, sums, fileMap, errors) {
     var where = 'manifest.verifier'
     if (!isPlainObject(verifier)) { addError(errors, 'schema: ' + where + ' must be an object'); return }
@@ -548,6 +616,7 @@ export function receiptVerifyPageRuntime(env) {
     }
     var deliveryFiles = Object.create(null)
     var deliveryFileCount = 0
+    var acceptancesRecorded = 0
     if (!Array.isArray(manifest.deliveries) || manifest.deliveries.length === 0) addError(errors, 'schema: manifest.deliveries must be a non-empty array')
     else {
       var ids = Object.create(null)
@@ -556,6 +625,10 @@ export function receiptVerifyPageRuntime(env) {
         var where = 'manifest.deliveries[' + di + ']'
         if (!isPlainObject(delivery)) { addError(errors, 'schema: ' + where + ' must be an object'); continue }
         if (version === 2) validateDeliveryLineage(delivery, where, errors)
+        if (version === 2 && hasOwn(delivery, 'acceptance')) {
+          validateDeliveryAcceptance(delivery.acceptance, where + '.acceptance', errors)
+          if (isPlainObject(delivery.acceptance)) acceptancesRecorded += 1
+        }
         if (typeof delivery.id !== 'string' || !delivery.id) addError(errors, 'schema: ' + where + '.id must be a non-empty string')
         else if (hasOwn(ids, delivery.id)) addError(errors, 'schema: ' + where + '.id is duplicated: ' + delivery.id)
         else ids[delivery.id] = true
@@ -584,6 +657,10 @@ export function receiptVerifyPageRuntime(env) {
           if (selectedFile && isNonNegativeInteger(file.size) && selectedFile.size !== file.size) addError(errors, 'schema: manifest size disagrees with the file on disk for ' + file.path)
         }
       }
+    }
+    if (version === 2) {
+      result.acceptancesRecorded = acceptancesRecorded
+      if (acceptancesRecorded > 0) warnings.push('pack contains ' + acceptancesRecorded + ' operator-recorded delivery acceptance record(s); they are NOT verified as signatures or proof of receipt and the evidence references are unverified')
     }
     if (!isPlainObject(manifest.receipt)) addError(errors, 'schema: manifest.receipt must be an object')
     else {
@@ -659,14 +736,16 @@ export function receiptVerifyPageRuntime(env) {
       anchorsRecorded: 0,
       anchorsVerified: false,
       anchored: false,
+      acceptancesRecorded: 0,
       totalBytes: 0,
       limits: limits,
-      pageVersion: 'advisers-receipt-verifier-1',
+      pageVersion: 'advisers-receipt-verifier-2',
     }
     if (!Array.isArray(input.files)) { addError(errors, 'no files selected'); return result }
     if (input.files.length > limits.maxEntries) { addError(errors, 'E_RECEIPT_LIMIT: receipt pack entry count exceeded the limit ' + limits.maxEntries + ' (actual ' + input.files.length + ')'); return result }
     var fileMap = Object.create(null)
     var rawTextBytes = Object.create(null)
+    var receiptBytes = null
     var paths = []
     var totalBytes = 0
     for (var i = 0; i < input.files.length; i += 1) {
@@ -697,6 +776,7 @@ export function receiptVerifyPageRuntime(env) {
       fileMap[path] = { size: size, sha256: sha256 }
       paths.push(path)
       if (bytes && (path === 'manifest.json' || path === 'SHA256SUMS')) rawTextBytes[path] = bytes
+      if (bytes && path === 'receipt.docx') receiptBytes = bytes
     }
     result.files = paths.slice().sort()
     result.fileCount = paths.length
@@ -735,6 +815,13 @@ export function receiptVerifyPageRuntime(env) {
         addError(errors, 'file not covered by SHA256SUMS: ' + selectedPath)
         result.fileChecks.push({ path: selectedPath, size: fileMap[selectedPath].size, sha256: fileMap[selectedPath].sha256, expected: null, status: 'unlisted' })
       }
+    }
+    if (receiptBytes) {
+      var docxZip = receiptBytes.length >= 2 && receiptBytes[0] === 0x50 && receiptBytes[1] === 0x4b
+      if (!docxZip) addError(errors, 'receipt.docx is not a ZIP/DOCX file')
+      else if (bytesToText(receiptBytes).indexOf('word/document.xml') === -1) addError(errors, 'receipt.docx is missing word/document.xml')
+    } else if (hasOwn(fileMap, 'receipt.docx')) {
+      warnings.push('receipt.docx structure was not checked (prehashed input without bytes)')
     }
     if (typeof manifestText !== 'string') { addError(errors, 'manifest.json is not readable as text'); return result }
     var manifest
@@ -804,12 +891,12 @@ export function receiptVerifyPageRuntime(env) {
     }
     function hashFile(file, path) {
       var size = file.size
-      if (path === 'manifest.json' || path === 'SHA256SUMS') {
-        var cap = path === 'SHA256SUMS' ? LIMIT_DEFAULTS.maxSumsBytes : LIMIT_DEFAULTS.maxManifestBytes
+      if (path === 'manifest.json' || path === 'SHA256SUMS' || path === 'receipt.docx') {
+        var cap = path === 'SHA256SUMS' ? LIMIT_DEFAULTS.maxSumsBytes : path === 'manifest.json' ? LIMIT_DEFAULTS.maxManifestBytes : LIMIT_DEFAULTS.maxFileBytes
         if (size > cap) return Promise.reject(new Error('E_RECEIPT_LIMIT: ' + path + ' is larger than the page limit (' + cap + ' bytes)'))
         return readAsBuffer(file).then(function (buffer) {
           var bytes = new Uint8Array(buffer)
-          return { size: bytes.length, sha256: api.sha256HexBytes(bytes), text: api.bytesToText(bytes) }
+          return { size: bytes.length, sha256: api.sha256HexBytes(bytes), text: path === 'receipt.docx' ? null : api.bytesToText(bytes), bytes: path === 'receipt.docx' ? bytes : null }
         })
       }
       var hasher = api.createSha256()
@@ -838,6 +925,7 @@ export function receiptVerifyPageRuntime(env) {
           if (m.scope !== undefined) lines.push('范围：' + String(m.scope))
           if (m.subject && typeof m.subject === 'object') lines.push('主体：' + String(m.subject.kind) + ' ' + String(m.subject.id || m.subject.name || ''))
           if (Array.isArray(m.deliveries)) lines.push('交付项：' + m.deliveries.length)
+          if (result.acceptancesRecorded > 0) lines.push('交付验收记录：' + result.acceptancesRecorded + ' 条（操作者填写，本页只校验结构，不验证其真实性）')
           lines.push('生成时记录的校验状态：' + String(m.verifyStatus))
           lines.push('外部时间锚：' + (result.anchorsRecorded ? result.anchorsRecorded + ' 条（本页未验证锚证明）' : '无（仅本地自证）'))
         }
@@ -891,7 +979,9 @@ export function receiptVerifyPageRuntime(env) {
         sequence = sequence.then(function () {
           if (progressEl) progressEl.textContent = '读取 ' + (index + 1) + '/' + files.length + '：' + paths[index]
           return hashFile(file, paths[index]).then(function (info) {
-            entries.push({ path: paths[index], size: info.size, sha256: info.sha256 })
+            var entry = { path: paths[index], size: info.size, sha256: info.sha256 }
+            if (info.bytes) entry.bytes = info.bytes
+            entries.push(entry)
             if (paths[index] === 'manifest.json' || paths[index] === 'SHA256SUMS') texts[paths[index]] = info.text
           })
         })
@@ -909,7 +999,7 @@ export function receiptVerifyPageRuntime(env) {
   }
 
   var api = {
-    version: 'advisers-receipt-verifier-1',
+    version: 'advisers-receipt-verifier-2',
     verifyReceiptPack: verifyReceiptPack,
     parseReceiptSums: parseReceiptSums,
     sha256HexBytes: sha256HexBytes,

@@ -1,7 +1,9 @@
 # Deterministic eval suite (`pnpm eval:det`)
 
-> Status: introduced in the 0.3.0 line; this tree is the **published 0.5.1** release
-> (2026-11-24) on top of `advisers@0.5.0`. **0.5.0 WF4 added the quality-evidence
+> Status: introduced in the 0.3.0 line; this tree is the **published 0.7.0** release
+> (2026-12-16) on top of `advisers@0.6.0`; 0.6.0 and 0.7.0 change no deterministic
+> case or metric definition and regenerate the frozen release evidence for 0.7.0.
+> **0.5.0 WF4 added the quality-evidence
 > layer**: the shared schema-v2 quality report (all zero-model gates write it),
 > `scripts/check-eval-report.mjs`, the `memory` group (12 `fact as-of` cases) and the
 > `projection` group (5 CLI/MCP/DSH parity cases), plus two new fail-closed `policy`

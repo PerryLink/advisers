@@ -12,11 +12,13 @@ SQLite/FTS persistence lives in the `advisers` distribution; this package has no
 
 ## Status
 
-`0.6.0` is the current lockstep release (2026-12-15). The 0.6.0 features —
-handoff objects, delivery acceptance, CSV migration, encrypted portable bundles,
-offline receipt `verify.html`, disclosure listing and README/onboarding changes —
-live in the `advisers` package and/or `dsh-advisers`; this package's public
-TypeScript surface is unchanged from 0.3.2 (0.4/0.5 features such as the knowledge
+`0.7.0` is the current lockstep release (2026-12-16). The 0.7.0 feature — carrying
+delivery acceptance into the receipt manifest, validating it in the receipt
+verifiers, and full Chinese fallback error hints — lives in the `advisers`
+package; this package's public TypeScript surface is unchanged from 0.3.2. The
+0.6.0 features — handoff objects, delivery acceptance, CSV migration, encrypted
+portable bundles, offline receipt `verify.html`, disclosure listing and
+README/onboarding changes — also live in `advisers` and/or `dsh-advisers`. 0.4/0.5 features such as the knowledge
 base, mail entry, interactive shell, receivables, policy/evidence subset and
 portable/disclosure formats also live outside this package). `0.5.3` was a
 metadata-only release; `0.5.2` added fail-closed safety backups and a machine-readable

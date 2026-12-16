@@ -1,6 +1,6 @@
-# 快速上手（中文，0.6.0）
+# 快速上手（中文，0.7.0）
 
-> 当前版本 **0.6.0**（2026-12-15）；npm `latest` 为 0.6.0（`next` 仍为 0.5.1，需 owner 凭据操作）。无 schema 变化（仍为 v23）、无新增出网路径、无新增运行时依赖；MCP 8/5、DSH 6；法务文本 v2026.11.4。英文完整版见 [QUICKSTART.md](QUICKSTART.md)。
+> 当前版本 **0.7.0**（2026-12-16）；npm `latest` 为 0.7.0（`next` 仍为 0.5.1，需 owner 凭据操作）。无 schema 变化（仍为 v23）、无新增出网路径、无新增运行时依赖；MCP 8/5、DSH 6；法务文本 v2026.11.4。英文完整版见 [QUICKSTART.md](QUICKSTART.md)。
 
 ## 1. 安装与首次运行
 
@@ -8,7 +8,7 @@
 
 ```powershell
 npm i -g --registry=https://registry.npmjs.org advisers@latest advisers-office@latest
-advisers --version    # 应显示 0.6.0
+advisers --version    # 应显示 0.7.0
 advisers setup --yes --accept-tos   # 快速演示；加 --no-demo 可跳过
 advisers status
 ```
@@ -17,7 +17,14 @@ advisers status
 
 如果需要完整演示（8 步），运行 `advisers demo --json`；快速版 `advisers demo --quick`。
 
-## 2. 0.6.0 新增命令速查
+## 2. 0.7.0 与 0.6.0 新增命令速查
+
+**0.7.0 回执验收闭环**：`deliveries accept` 的验收记录会进入回执包 additive
+`manifest.deliveries[].acceptance`，并在 README.txt / receipt.docx 展示；CLI JSON 增加
+`acceptanceCount`。Node 校验器与 `verify.html` 校验其结构并提示“操作者填写、
+未经验证”，不是电子签名/送达证明；`acceptedBy`/`evidenceRef` 为包内明文元数据。
+中文 fallback hint 已覆盖全部已注册 CLI 错误码（显式 hint 优先）。旧校验器会忽略该
+additive 字段但仍核对校验和；需要校验验收字段时请用 0.7.0+。
 
 ```powershell
 # 交接：创建七段接续对象；claim 是阅读回执，不是执行授权
@@ -52,18 +59,19 @@ advisers mcp print-config --host claude-code --json
 
 手交限制：summary ≤2000 字符；每段数组 ≤20 项、每项 ≤500 字符；默认 24h 过期（5m–7d）；同一 `--request-id` 重试返回同一回执。CSV 仅 UTF-8，文件为 `clients.csv`/`projects.csv`/`commitments.csv`/`receivables.csv`；不导入付款与历史状态。详见 [HANDOFF.md](HANDOFF.md)、[CSV-MIGRATION.md](CSV-MIGRATION.md)、[DELIVERY-RECEIPT.md](DELIVERY-RECEIPT.md)、[PORTABILITY.md](PORTABILITY.md)。
 
-## 3. 安全与边界（0.6.0）
+## 3. 安全与边界（0.7.0）
 
 - `kb purge`/`mail purge` 同时传 `--dry-run --yes` 会直接报 `E_USAGE`，不会删除；`mail account rm --purge-messages` 先做 fail-closed 安全备份。
 - 交付验收只是记录操作者输入的事实，不验证收件人身份/证据真实性，也不授予执行权限。
+- 0.7.0 起验收字段进入回执包 manifest/README/receipt.docx；它仅做结构校验，不是电子签名、可信时间戳或送达证明，`acceptedBy`/`evidenceRef` 明文可见。
 - 回执包 `verify.html` 纯离线（CSP `default-src 'none'`、无外链/无网络），仍需客户选择整个包目录；它能校验包内自洽，不能发现“重写整包并重算校验和”。
 - 加密 bundle 的 manifest/文件名等外层元数据仍为明文；口令丢失不可恢复。数据库默认不加密。
 - 依赖门禁 `check-deps --strict` 已在 CI/发布流程阻断；`ws@8.23.0`、`unzipper@0.12.5` 通过根 `pnpm.overrides` 固定。
 
-## 4. 明确不在 0.6.0（owner 决策/阻塞）
+## 4. 明确不在 0.7.0（owner 决策/阻塞）
 
 - D1/D8 定价与商业许可、D10b 法务文本 v2026.11.5、D2 人工金标、D9 MCP 写面/handoff claim、D13 加密 handoff 边界仍待 owner 决定。
-- npm `next` dist-tag 与旧版本弃用需要 npm 凭据（本地 token 401），未完成。
+- npm `next` dist-tag 与 0.5.1–0.5.3 的弃用需要 npm 凭据（本地 token 401），未完成（0.3.0–0.5.0 已有 deprecation 提示）。
 - 不做云 SaaS、自动发信、CRM、发票、电子签名服务、法律意见或自动 AIGC 标注。
 
 ## 5. 更多文档

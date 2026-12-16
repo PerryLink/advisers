@@ -1,18 +1,20 @@
 # Software Bill of Materials (SBOM)
 
-> Status: **0.6.0** is the current release (npm `latest`; `next` still
-> points at `0.5.1`). 0.6.0 adds local handoff/delivery-acceptance/CSV/
-> disclosures features and opt-in encrypted bundles with **no new runtime
-> dependency**; the root `pnpm.overrides` pin `ws@8.23.0` and
-> `unzipper@0.12.5`. The SBOM metadata root component now records the product
-> version (`advisers-workspace@0.6.0`) instead of the private workspace
-> checkpoint version; the database schema remains **v23**. 0.5.3 was a
-> release-metadata patch on 0.5.2, which added the fail-closed safety backup and
-> `sync pull --json`. Provenance status lives in [SECURITY.md](SECURITY.md). The
-> GitHub Release carries the generated CycloneDX SBOM (`sbom.cdx.json`), a
+> Status: **0.7.0** is the current release (npm `latest`; `next` still
+> points at `0.5.1`). 0.7.0 adds receipt-pack delivery acceptance and full
+> Chinese error hints with **no new runtime dependency** and no change to the
+> dependency set; the root `pnpm.overrides` pin `ws@8.23.0` and
+> `unzipper@0.12.5`. The SBOM metadata root component records the product
+> version (`advisers-workspace@0.7.0`) instead of the private workspace
+> checkpoint version; the database schema remains **v23**. 0.6.0 added local
+> handoff/delivery-acceptance/CSV/disclosures features and opt-in encrypted
+> bundles; 0.5.3 was a release-metadata patch on 0.5.2, which added the
+> fail-closed safety backup and `sync pull --json`. Provenance status lives in
+> [SECURITY.md](SECURITY.md). The GitHub Release carries the generated CycloneDX
+> SBOM (`sbom.cdx.json`), a
 > `SHA256SUMS` file for the six tarballs and the release quality report; the
 > post-publish
-> `node scripts/verify-release.mjs --version 0.6.0 --tag latest --sbom artifacts/sbom.cdx.json --require-sbom`
+> `node scripts/verify-release.mjs --version 0.7.0 --tag latest --sbom artifacts/sbom.cdx.json --require-sbom`
 > check verifies the SBOM. Each release records its own `verify-release` check
 > count instead of inheriting an older figure; 0.3.0 passed 222 checks (historical
 > record: <https://github.com/PerryLink/advisers/releases/tag/v0.3.0>).

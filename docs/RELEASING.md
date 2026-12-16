@@ -23,7 +23,10 @@ context-pack issuance audit); its §13 record is complete (tag object, publish r
 45439065673, verification and asset hashes). **0.5.3 (published 2026-12-15)** is the
 release-metadata/documentation patch on 0.5.2 and follows the same order; its §13
 record is complete. **0.6.0 (published 2026-12-15)** is the feature + safety release on
-0.5.3 and follows the same order; its §13 record is complete. One runbook
+0.5.3 and follows the same order; its §13 record is complete. **0.7.0 (published
+2026-12-16)** is the additive feature release on 0.6.0 (receipt-pack delivery
+acceptance and full Chinese error hints) and follows the same order; its §13
+record is complete. One runbook
 detail is easy to get wrong: the portable ZIP is assembled **after** the npm publish
 from the published tarballs, because
 `pack-portable.mjs` installs `advisers@<version>` and `advisers-office@<version>`
@@ -308,6 +311,27 @@ npm deprecate advisers@OLD "Superseded by X.Y.Z; use advisers@X.Y.Z." \
 needs the owner's OTP; `npm unpublish` needs 2FA. Deprecation must point at the
 replacement and must not claim the old version was removed.
 
+- **Current registry state (checked 2026-12-16):** `latest` = `0.7.0` and
+  `next` = `0.5.1` for all six packages. npm already shows deprecation
+  messages for **0.3.0–0.5.0** (`dsh-advisers@0.2.0` has its own message); the open
+  deprecation set is **0.5.1, 0.5.2 and 0.5.3** (plus old pre-0.3 previews if the
+  owner chooses). Do not say "all old versions are un-deprecated".
+- **OIDC dist-tag (evaluated 2026-12-16, not wired here):** npm Trusted Publishing
+  has an opt-in **Allow npm dist-tag** permission (default off, independent of
+  publishing; npm CLI ≥ 11.21.0 or 12.2.0+). The owner can enable it on the six
+  existing `publish.yml` Trusted Publisher configs and approve a small
+  `id-token: write` dist-tag job, or run the CLI in their own terminal. Check the
+  runner's bundled npm version before relying on it (the publish workflow only
+  targets CLI ≥ 11.15.0 for staging). This path was not added in 0.7.0.
+- **OIDC deprecate (evaluated 2026-12-16):** not supported by npm trusted
+  publishing; it needs owner credentials/OTP or an npm web action. Single-version
+  deprecate only — deprecating the whole package would also mark the current
+  version. A long-lived token is not recommended just for deprecation.
+- The local `NPM_TOKEN` in the credential file is rejected with HTTP 401
+  Unauthorized when presented via a temporary npmrc (the earlier `ENEEDAUTH`
+  observation meant no credential was presented); it cannot write until the
+  owner rotates/provides a valid one.
+
 ## 8. Other remotes
 
 Gitee and GitCode are mirrors: push `main` and the annotated tag, then verify
@@ -342,7 +366,8 @@ or store the token.
 | Trusted Publisher configuration on npmjs.com | **owner** |
 | dispatch `publish.yml` | owner (or agent on explicit instruction) |
 | `npm stage approve` (OTP) | **owner** |
-| `npm dist-tag` / `npm deprecate` | **owner** (owner credentials) |
+| `npm dist-tag` | **owner** (owner credentials), or an owner-approved OIDC dist-tag job after the owner enables "Allow npm dist-tag" on the six Trusted Publishers |
+| `npm deprecate` | **owner** (owner credentials/OTP or npm web; OIDC does not cover it as of 2026-12-16) |
 | `npm unpublish` | **owner** (2FA) |
 | GitHub Release create/edit + assets | owner (or agent on explicit instruction) |
 | Windows portable ZIP build/verify + attach (after npm publish) | agent on a Windows release machine (owner reviews the assets) |
@@ -352,7 +377,9 @@ or store the token.
 
 The only credential source is the owner's local, git-ignored token file. Read it
 per process, never print or commit it, never paste it into a chat, an issue, a PR
-body or a log. CI publishing uses GitHub OIDC only.
+body or a log. CI publishing uses GitHub OIDC only. As of 2026-12-16 the local
+`NPM_TOKEN` fails `npm whoami` with HTTP 401 when presented; do not retry it
+blindly or substitute a long-lived token for OIDC publishing.
 
 ## 12. Related checks and docs
 
@@ -386,8 +413,9 @@ changelog copy.
   annotated object `882f172ba3f33a1eb55c368029d9c51fb0440298` -> commit
   `81cdcd62c7d4e6cc280fcd66dcf3e6a1e36a1132`, published from `refs/tags/v0.6.0`
   (release-gate run 49536952852: gate + trusted-publish-draft success). `next` still
-  points at 0.5.1 and old versions are not deprecated: the local `NPM_TOKEN`
-  still fails `npm whoami`; both remain owner credential actions. Release shape:
+  points at 0.5.1 and 0.5.1–0.5.3 remain un-deprecated (0.5.0 and earlier already
+  carry deprecation notices): the local `NPM_TOKEN` is rejected (HTTP 401 when
+  presented via npmrc); both remain owner credential actions. Release shape:
   feature + safety release on 0.5.3 — local handoff, delivery acceptance, CSV
   migration, disclosure listing, offline receipt `verify.html`, opt-in encrypted
   bundles, `mcp print-config`, `demo --quick`/`setup` quick demo, README/legal
@@ -437,8 +465,19 @@ changelog copy.
   checks, 1 skipped, PASS**. Mirrors: main and tag pushed to GitHub, Gitee and
   GitCode.
 - **Release notes/assets:** <https://github.com/PerryLink/advisers/releases/tag/v0.6.0>
-  (id 483209948) with the five assets above. `next` remains 0.5.1 and old
-  versions are not deprecated (owner credential action).
+  (id 483209948) with the five assets above. `next` remains 0.5.1 and 0.5.1–0.5.3
+  remain un-deprecated (owner credential/decision action; 0.5.0 and earlier were
+  already deprecated).
+- **Known tag-tree doc drift (recorded 2026-12-16; tag not moved):** at the tag
+  commit `81cdcd6`, README.md/README-zh.md/CHANGELOG.md link the release
+  record as §14 while the records live in §13; main docs commit `a1c9efd`
+  corrected those links to §13. `v0.6.0` stays on `81cdcd6`; no tag was
+  moved or recreated.
+- **Post-release corrections (2026-12-16):** the local `NPM_TOKEN` is rejected
+  with HTTP 401 Unauthorized when presented via a temporary npmrc (the earlier
+  `ENEEDAUTH` observation meant no credential was presented; both mean it
+  cannot write). Registry read-back shows 0.3.0–0.5.0 are already deprecated;
+  the open deprecation set is **0.5.1, 0.5.2 and 0.5.3** (not all old versions).
 
 ### 0.5.3 (2026-12-15)
 

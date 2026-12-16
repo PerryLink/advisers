@@ -2,6 +2,105 @@
 
 > Workspace compatibility note (not a release): verified against DeepSeek Harness `0.3.0-rc.1` on 2026-12-12; `devDependencies` and peer ranges are aligned to that release. The section below is the current published release.
 
+## 0.7.0 (2026-12-16)
+
+"Receipt acceptance and full Chinese error hints": 0.7.0 is a local-first
+additive feature release on 0.6.0. No schema change (still **v23**), no new
+runtime network path, no new runtime dependency; MCP stays **8 tools / 5
+resources**, DSH stays **6 tools**, and legal texts stay **v2026.11.4**.
+
+Status: **published 2026-12-16** — the tag/publish/evidence record is in
+[docs/RELEASING.md](docs/RELEASING.md) §13. npm `next` still points at `0.5.1`;
+moving that dist-tag and deprecating the un-deprecated 0.5.1–0.5.3 versions
+remain owner credential/approval actions (0.3.0–0.5.0 were already deprecated
+on npm before this release; 0.5.1–0.5.3 were not, and this release does not
+change that). Owner decisions below are not changed by this release.
+
+### Delivery acceptance in receipt packs
+
+- **`deliveries --receipt` carries operator acceptance** as additive
+  `manifest.deliveries[].acceptance {acceptedAt, acceptedBy, method, evidenceRef}`,
+  written only when the delivery has all four v23 acceptance columns
+  (`acceptedAt`/`acceptedBy`/`acceptMethod`/`acceptEvidenceRef`). The builder accepts
+  either the flat v23 row fields or a nested `acceptance` object; partial or
+  conflicting input fails closed. `summary.acceptanceCount` reports how many
+  rows carry a complete record.
+- **Visible and explicit:** README.txt and receipt.docx show each acceptance with
+  an "operator-recorded / unverified" disclosure, and `deliveries --receipt --json`
+  adds `acceptanceCount`. The acceptance record remains **not** an e-signature,
+  certificate, notarization, trusted timestamp or proof of receipt;
+  `acceptedBy` and `evidenceRef` are plaintext pack metadata, and `evidenceRef`
+  is stored verbatim without verification.
+- **Both offline verifiers validate shape and warn:** the Node verifier and
+  `verify.html` check ISO-8601 UTC `acceptedAt`, method in
+  email|scan|quote|manual, non-empty single-line `acceptedBy`/`evidenceRef` within
+  the 200/500 code-point caps, and no absolute-path `evidenceRef`; both emit an
+  "operator-recorded, unverified" warning and report `acceptancesRecorded`.
+  The browser verifier page version advances to `advisers-receipt-verifier-2`.
+- **Compatibility:** additive on manifest v2 (no manifest version bump); v1 packs
+  keep the old validation rules; packs without acceptance keep the 0.6.0 row
+  shape. Older 0.5.x/0.6.x verifiers ignore the additive field while still
+  checking checksums — use 0.7.0+ when acceptance validation matters. No MCP/DSH
+  tool was added and acceptance remains outside `deliveries --pack` (no delivery
+  rows in that evidence-only pack).
+- The shared method enum/caps live in `lib/acceptance-contract.js` and are
+  reused by `delivery-accept.js`, `evidence.js` and `receipt-verify.js` (the browser
+  verifier mirrors them; parity tests pin the shared behaviour).
+
+### Chinese error hints, tests and docs
+
+- **Full Chinese fallback hint coverage:** every registered CLI error code (238
+  codes at this release) now has a Chinese fallback hint; an explicit
+  `error.hint` always wins, and hints remain presentation-only data with no
+  secrets, URLs or placeholders. 0.6.0 shipped about 27 high-frequency hints.
+- **Tests:** new receipt-acceptance coverage (builder, Node + browser verifier
+  positive/negative resealed manifests, CLI round-trip), full error-hint
+  coverage/lookup/CLI-precedence tests, and additional CSV combination tests
+  (multi-file dependency order, BOM/CRLF/quoting, existing-data interactions).
+  Verifier parity: `verify.html` now mirrors the Node evidence v2 optional/typed
+  field checks, v1 missing item types and (when selected bytes are available)
+  the `receipt.docx` ZIP/document structure check; the builder no longer copies
+  an unknown missing `kind`; whitespace-only acceptance fields are rejected by
+  both verifiers. Remaining browser limits (symlinks/unselected files, anchors,
+  structured limit metadata, prehashed DOCX skip) are documented in
+  [DELIVERY-RECEIPT.md](docs/DELIVERY-RECEIPT.md). Full `pnpm -r test`:
+  **1,926 tests / 0 fail** (advisers 1,738; core 84; office 43; dsh-advisers 45;
+  link-feishu 8; link-email 5; bridge 2; policy-strict 1).
+- **Docs:** `DELIVERY-RECEIPT.md`, `CLI-JSON.md`, `SECURITY.md`, `QUALITY.md`,
+  `README.md`/`README-zh.md` and package READMEs updated; new
+  `docs/OWNER-DECISIONS-BRIEF.md` collects facts/options/impact for D1/D8/D10b/D2/
+  D9/D13/npm without deciding anything, and `docs/OWNER-DECISIONS.md` links it.
+  The 0.6.0 tag-tree §14→§13 link drift is recorded in RELEASING §13 without
+  moving the published tag. Research-only hub notes cover npm OIDC dist-tag /
+  deprecate feasibility, docs-in-npm-package evaluation, and AIVS/Tracekit
+  alignment; no AIVS/Tracekit implementation or interop is claimed.
+- **Contracts:** no new error codes and no contract artifact changes
+  (`check-contracts` stays at 90 checks / 238 codes). No schema migration, no
+  new dependency, no new MCP/DSH tool and no legal-text change.
+
+### Owner decisions / not shipped (unchanged)
+
+- **D1 pricing / D8 commercial licensing** and **D10b legal texts v2026.11.5**:
+  owner decisions; no prices, legal text or commercial terms were invented. The
+  v2026.11.4 legal texts remain unchanged; the 0.7.0 receipt-pack acceptance field
+  is now part of the D10b review scope.
+- **D2 humanGold** remains null; **D9 MCP write/handoff claim** remains denied
+  (no MCP/DSH handoff, acceptance or CSV tool added); **D13 encrypted-handoff
+  boundary** unchanged (opt-in transport encryption only, not at-rest handoff
+  encryption).
+- **npm `next`/deprecation:** `next` still points at `0.5.1`; moving it and
+  deprecating the still-un-deprecated 0.5.1–0.5.3 versions remain owner
+  credential/approval actions. The local npm token returns HTTP 401 when
+  presented via npmrc. npm now supports opt-in OIDC dist-tags (npm CLI ≥ 11.21.0
+  or 12.2.0, owner enables Allow npm dist-tag on the six Trusted Publishers), but
+  that path is not wired in this repository; OIDC does not cover `npm deprecate`.
+  Publishing itself goes through GitHub OIDC. Nothing here is claimed done.
+- **Research only, not product features:** npm OIDC/docs-in-package evaluation and
+  AIVS/Tracekit alignment were recorded as research notes. Advisers has **not**
+  implemented, adopted or interop-tested AIVS/Tracekit; do not claim otherwise.
+- No cloud SaaS, automatic sending, CRM, invoicing, e-signature service, legal
+  advice, MCP/DSH tool expansion, or automatic AIGC labelling.
+
 ## 0.6.0 (2026-12-15)
 
 "Local continuation, delivery acceptance and verified portability": 0.6.0 is a
