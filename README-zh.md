@@ -22,7 +22,7 @@ Office 交付、逐字证据与离线可验回执，围绕三本账：
 
 [中文快速上手](docs/QUICKSTART-zh.md) · **边界：本地账本与可验证交付层，不是常驻助手。** 旧文案里的「秘书」指上面的账本/Office/提醒闭环，不代表常驻录音或会议转写，不代表移动 App 或伴侣端，也不代表自动代发或自动改期——这些是明确的产品非目标，不是待补的按钮（见 [docs/POSITIONING.md](docs/POSITIONING.md)）。0.4.3–0.7.0 这条线没有后台常驻 daemon、没有收件箱 IDLE 监听；`mail sync --watch` 是你显式启动/停止的前台轮询，邮件是只读 IMAP，IM 只能经另装 Hermes 的 bridge 间接可达。0.7.0 **不新增任何出网路径**、不新增运行时依赖；0.5.1 做了一次 schema 跳变（**v22 -> v23**，用于邮件跟进状态），新增物都留在本地（bundle `FORMAT.md`、handoff/交付验收行、回执验收元数据、CSV 导入、回执校验器、发布证据）。
 
-最近一次核验：DeepSeek Harness `dsh-v0.3.0-rc.1`（2026-12-12）。
+最近一次核验：DeepSeek Harness `dsh-v0.3.0-rc.4`（2026-12-18）。
 
 ## 状态
 

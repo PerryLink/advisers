@@ -26,7 +26,7 @@ cordis-compatible host adapter (six tools: `advisers_brief`, `advisers_office`,
 `advisers_today`, `advisers_who`, `advisers_evidence`, `advisers_clients`), not a
 feature-complete second product:
 
-Last verified on DeepSeek Harness `dsh-v0.3.0-rc.1` (2026-12-12).
+Last verified on DeepSeek Harness `dsh-v0.3.0-rc.4` (2026-12-18).
 
 | Package | Role |
 |---|---|
