@@ -311,11 +311,18 @@ npm deprecate advisers@OLD "Superseded by X.Y.Z; use advisers@X.Y.Z." \
 needs the owner's OTP; `npm unpublish` needs 2FA. Deprecation must point at the
 replacement and must not claim the old version was removed.
 
-- **Current registry state (checked 2026-12-16):** `latest` = `0.7.0` and
-  `next` = `0.5.1` for all six packages. npm already shows deprecation
-  messages for **0.3.0–0.5.0** (`dsh-advisers@0.2.0` has its own message); the open
-  deprecation set is **0.5.1, 0.5.2 and 0.5.3** (plus old pre-0.3 previews if the
-  owner chooses). Do not say "all old versions are un-deprecated".
+- **Current registry state (checked 2026-12-19):** `latest` = `0.7.0` and
+  `next` = `0.7.0` for all six packages. npm shows deprecation messages for
+  **0.3.0–0.6.0** (0.3.0–0.5.0 from earlier releases; **0.5.1–0.6.0** added on
+  2026-12-19 with `Superseded by 0.7.0; use <pkg>@0.7.0.`); `0.7.0` is not
+  deprecated, and pre-0.3 previews remain un-deprecated by owner choice. Do not
+  say "all old versions are un-deprecated".
+- **Cleanup executed (2026-12-19):** with the rotated owner token
+  (`npm whoami` = `perrylink`), `next` was moved to `0.7.0` on all six packages
+  and 0.5.1–0.6.0 were deprecated with the per-package message above;
+  `verify-release --version 0.7.0 --tag next --sbom artifacts/sbom.cdx.json
+  --require-sbom` -> **228 checks PASS**. No `npm unpublish` and no workflow
+  change was needed for these owner-credential actions.
 - **OIDC dist-tag (evaluated 2026-12-16, not wired here):** npm Trusted Publishing
   has an opt-in **Allow npm dist-tag** permission (default off, independent of
   publishing; npm CLI ≥ 11.21.0 or 12.2.0+). The owner can enable it on the six
@@ -327,10 +334,11 @@ replacement and must not claim the old version was removed.
   publishing; it needs owner credentials/OTP or an npm web action. Single-version
   deprecate only — deprecating the whole package would also mark the current
   version. A long-lived token is not recommended just for deprecation.
-- The local `NPM_TOKEN` in the credential file is rejected with HTTP 401
-  Unauthorized when presented via a temporary npmrc (the earlier `ENEEDAUTH`
-  observation meant no credential was presented); it cannot write until the
-  owner rotates/provides a valid one.
+- **Credential state (2026-12-19):** the owner rotated the local npm token;
+  `npm whoami --registry=https://registry.npmjs.org/` now returns `perrylink` and
+  the `dist-tag`/`deprecate` writes succeeded. The token is read from the
+  credential file per process and never echoed. Earlier 0.6.0/0.7.0 snapshots
+  recorded HTTP 401; see the correction in the 0.6.0 record.
 
 ## 8. Other remotes
 
@@ -467,6 +475,21 @@ changelog copy.
   Release was created as a draft, all five assets were uploaded and verified, then
   it was published. The `v0.7.0` tree links §13 (no §14 drift); this record is
   the post-tag main docs commit.
+- **Post-release npm cleanup (2026-12-19):** with the rotated owner npm token
+  (`npm whoami` = `perrylink`), `next` was moved to `0.7.0` on all six packages
+  and **0.5.1–0.6.0** were deprecated with `Superseded by 0.7.0; use
+  <pkg>@0.7.0.` (`advisers`, `advisers-core`, `advisers-office`,
+  `advisers-policy-strict`, `advisers-bridge-hermes`, `dsh-advisers`; 0.3.0–0.5.0
+  were already deprecated, 0.7.0 remains un-deprecated). `verify-release
+  --version 0.7.0 --tag next --sbom artifacts/sbom.cdx.json --require-sbom` ->
+  **228 checks PASS**. No unpublish; no workflow change was needed.
+- **Release-hygiene correction (2026-12-19):** the root-workspace compat commit
+  `7cecdef` (root `0.0.4`, nested packages still `0.7.0`) created GitHub Release
+  `v0.0.4` without marking it prerelease, so `releases/latest` pointed at
+  `v0.0.4`. `v0.0.4` is now `prerelease=true` with a body clarifying that it is a
+  private workspace checkpoint; `releases/latest` is `v0.7.0` again. Workspace
+  checkpoint tags `v0.0.x` must always be marked prerelease (as v0.0.1–v0.0.3
+  are), never published as a non-prerelease product release.
 
 ### 0.6.0 (2026-12-15)
 

@@ -9,7 +9,7 @@
  */
 import { readFileSync, existsSync } from 'node:fs'
 import { createHash } from 'node:crypto'
-import { join } from 'node:path'
+import { join, sep } from 'node:path'
 
 import { fileURLToPath } from 'node:url'
 
@@ -314,6 +314,28 @@ for (const file of releaseStateDocs) {
     [...new Set(problems)].join('; '),
   )
   check(file + ' has no stale "npm @latest is still" line', !/npm @latest is still/i.test(text))
+}
+
+// Package README links must resolve inside their own package directory: docs/
+// and other repo paths are not shipped in npm tarballs, so package READMEs must
+// use absolute GitHub URLs for documentation (docs-in-npm evaluation 2026-12-16).
+const packageReadmes = [...new Set([...licensePackages.map((dir) => dir + '/README.md'), 'packages/advisers/README-zh.md'])]
+for (const file of packageReadmes) {
+  if (!existsSync(join(root, file))) continue
+  const text = read(file)
+  const dir = file.slice(0, file.lastIndexOf('/'))
+  const packageRoot = join(root, dir)
+  const broken = []
+  for (const match of text.matchAll(/\[([^\]]*)\]\(([^)]+)\)/g)) {
+    const target = match[2].trim()
+    if (/^(https?:|mailto:|#)/i.test(target)) continue
+    const clean = target.split('#')[0].split('?')[0]
+    if (!clean) continue
+    const resolved = join(packageRoot, clean)
+    const inside = resolved === packageRoot || resolved.startsWith(packageRoot + sep)
+    if (!inside || !existsSync(resolved)) broken.push(target)
+  }
+  check(file + ' relative links resolve inside the package', broken.length === 0, broken.join(', '))
 }
 
 // Offline fixture self-test: proves the detector still catches the real 0.3.0

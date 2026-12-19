@@ -1,6 +1,6 @@
 # 快速上手（中文，0.7.0）
 
-> 当前版本 **0.7.0**（2026-12-16）；npm `latest` 为 0.7.0（`next` 仍为 0.5.1，需 owner 凭据操作）。无 schema 变化（仍为 v23）、无新增出网路径、无新增运行时依赖；MCP 8/5、DSH 6；法务文本 v2026.11.4。英文完整版见 [QUICKSTART.md](QUICKSTART.md)。
+> 当前版本 **0.7.0**（2026-12-16）；npm `latest` 与 `next` 均为 0.7.0；0.5.1–0.6.0 已 deprecate（0.3.0–0.5.0 此前已 deprecate）。无 schema 变化（仍为 v23）、无新增出网路径、无新增运行时依赖；MCP 8/5、DSH 6；法务文本 v2026.11.4。英文完整版见 [QUICKSTART.md](QUICKSTART.md)。
 
 ## 1. 安装与首次运行
 
@@ -71,7 +71,7 @@ advisers mcp print-config --host claude-code --json
 ## 4. 明确不在 0.7.0（owner 决策/阻塞）
 
 - D1/D8 定价与商业许可、D10b 法务文本 v2026.11.5、D2 人工金标、D9 MCP 写面/handoff claim、D13 加密 handoff 边界仍待 owner 决定。
-- npm `next` dist-tag 与 0.5.1–0.5.3 的弃用需要 npm 凭据（本地 token 401），未完成（0.3.0–0.5.0 已有 deprecation 提示）。
+- npm `next` 与 0.5.1–0.6.0 deprecation 清理已于 2026-12-19 完成（`latest=next=0.7.0`，0.7.0 未 deprecate）。
 - 不做云 SaaS、自动发信、CRM、发票、电子签名服务、法律意见或自动 AIGC 标注。
 
 ## 5. 更多文档

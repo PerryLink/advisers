@@ -12,7 +12,7 @@ conversation, a user ledger, a commitment ledger, and reviewable routines.
 # From checkout:
 #   corepack pnpm install && corepack pnpm -r build
 #   ADVISERS_OFFICE_LOCAL=1 node packages/advisers/bin/advisers.js status
-# npm `next` still points at 0.5.1 (owner credential action); pin the release:
+# npm `next` also points at 0.7.0; pin the release if needed:
 #   advisers@0.7.0 advisers-office@0.7.0
 advisers soul init
 advisers brief "做一份 Q4 预算 Excel，周五前给老板"
@@ -52,8 +52,8 @@ delivery acceptance into delivery receipt packs as additive
 to every registered CLI error code. Acceptance remains **not** an e-signature,
 trusted timestamp or proof of receipt. No schema change (stays **v23**), no new
 network path and no new runtime dependency; MCP stays 8 tools / 5 resources and
-DSH 6 tools; legal texts stay v2026.11.4. npm `next` still points at `0.5.1`;
-moving it and deprecating the still-un-deprecated 0.5.1–0.5.3 versions are owner credential actions (0.3.0–0.5.0 already carry deprecation notices).
+DSH 6 tools; legal texts stay v2026.11.4. npm `next` also points at `0.7.0`;
+0.5.1–0.6.0 are deprecated with `Superseded by 0.7.0` pointers (0.3.0–0.5.0 already were).
 
 `0.6.0` introduced local continuation (`handoff`), write-once operator delivery
 acceptance (`deliveries accept`), a zero-install offline `verify.html` in
@@ -84,6 +84,16 @@ Model-backed KB compile/ask, embeddings, full PolicyGrant/exit 4–6 and DSH wri
 remain future work; see the repository CHANGELOG for the full not-delivered list
 and `docs/DELIVERY-RECEIPT.md`, `docs/HANDOFF.md`, `docs/CSV-MIGRATION.md`,
 `docs/PORTABILITY.md` and `docs/LEDGER-READ-API.md` for these surfaces.
+
+## Documentation
+
+The npm tarball ships the CLI, legal texts in `lib/tos/` and this README; the
+full documentation lives in the repository:
+
+- [Quickstart (English)](https://github.com/PerryLink/advisers/blob/v0.7.0/docs/QUICKSTART.md) · [快速上手（中文）](https://github.com/PerryLink/advisers/blob/v0.7.0/docs/QUICKSTART-zh.md)
+- [FAQ](https://github.com/PerryLink/advisers/blob/v0.7.0/docs/FAQ.md) · [Error codes](https://github.com/PerryLink/advisers/blob/v0.7.0/docs/ERROR-CODES.md) · [CLI JSON](https://github.com/PerryLink/advisers/blob/v0.7.0/docs/CLI-JSON.md)
+- [Delivery receipt and verify.html](https://github.com/PerryLink/advisers/blob/v0.7.0/docs/DELIVERY-RECEIPT.md) · [Handoff](https://github.com/PerryLink/advisers/blob/v0.7.0/docs/HANDOFF.md) · [CSV migration](https://github.com/PerryLink/advisers/blob/v0.7.0/docs/CSV-MIGRATION.md) · [Portability](https://github.com/PerryLink/advisers/blob/v0.7.0/docs/PORTABILITY.md)
+- [Security](https://github.com/PerryLink/advisers/blob/v0.7.0/docs/SECURITY.md) · [Quality evidence](https://github.com/PerryLink/advisers/blob/v0.7.0/docs/QUALITY.md) · [Windows](https://github.com/PerryLink/advisers/blob/v0.7.0/docs/WINDOWS.md) · [Owner decisions](https://github.com/PerryLink/advisers/blob/v0.7.0/docs/OWNER-DECISIONS.md)
 
 ## License
 

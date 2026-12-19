@@ -5,8 +5,8 @@ parsing human text. JSON mode never mixes human prose into stdout; diagnostics g
 stderr and `--json` must not require a TTY. Shapes are additive: new optional keys may
 appear, existing keys keep their meaning.
 
-> Status: **0.7.0 (schema v23)**, published 2026-12-16 (npm `latest` = `0.7.0`;
-> `next` still points at `0.5.1`; the repository is lockstep at package version `0.7.0`).
+> Status: **0.7.0 (schema v23)**, published 2026-12-16 (npm `latest` and `next` both
+> point at `0.7.0`; 0.5.1–0.6.0 deprecated; the repository is lockstep at package version `0.7.0`).
 > 0.7.0 adds additive receipt-acceptance fields (`deliveries --receipt` `acceptanceCount`,
 > `evidence verify` `acceptancesRecorded` and warnings) and full Chinese fallback error
 > hints; 0.6.0 added the handoff/CSV/disclosures/acceptance commands. No frozen v1

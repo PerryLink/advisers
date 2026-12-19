@@ -1,7 +1,7 @@
 # Quickstart (Windows + PowerShell)
 
-> Current status: **`0.7.0` (2026-12-16) is the npm `latest`** (`next` still
-> points at `0.5.1`; moving it/deprecating the un-deprecated 0.5.1–0.5.3 versions are owner-credential actions; 0.3.0–0.5.0 are already deprecated).
+> Current status: **`0.7.0` (2026-12-16) is the npm `latest`** (`next` also points
+> at `0.7.0`; 0.5.1–0.6.0 are deprecated with `Superseded by 0.7.0` pointers, and 0.3.0–0.5.0 were already deprecated).
 > The repository is lockstep at `0.7.0`; **no schema change** (still v23), no new
 > network path, no new runtime dependency; MCP 8/5, DSH 6, legal texts v2026.11.4.
 > 0.7.0 carries operator-recorded delivery acceptance into receipt packs
@@ -130,7 +130,7 @@ node $A chat "做一份 Q4 汇报 PPT，放到 out\q4.pptx"
 ```powershell
 # Stable channel: npm @latest resolves to 0.7.0.
 npm i -g --registry=https://registry.npmjs.org advisers@latest advisers-office@latest
-# `next` still resolves to 0.5.1 (owner credential action); pin instead if needed:
+# `next` also resolves to 0.7.0; pin the release if needed:
 # npm i -g --registry=https://registry.npmjs.org advisers@0.7.0 advisers-office@0.7.0
 advisers --version    # expect 0.7.0
 advisers setup --yes --accept-tos   # quick demo; add --no-demo to skip

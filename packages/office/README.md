@@ -34,7 +34,7 @@ const check = await validateOffice(buffer, 'docx')
 
 ```sh
 # stable channel: advisers@latest / advisers-office@latest (0.7.0, published 2026-12-16)
-# pre-release channel: advisers@next / advisers-office@next (still 0.5.1; owner credential action)
+# pre-release channel: advisers@next / advisers-office@next (0.7.0, same as latest since 2026-12-19)
 npm i -g advisers@latest advisers-office@latest
 advisers office docx spec.json out.docx
 advisers office xlsx spec.json out.xlsx

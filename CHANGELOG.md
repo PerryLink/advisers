@@ -10,11 +10,13 @@ runtime network path, no new runtime dependency; MCP stays **8 tools / 5
 resources**, DSH stays **6 tools**, and legal texts stay **v2026.11.4**.
 
 Status: **published 2026-12-16** — the tag/publish/evidence record is in
-[docs/RELEASING.md](docs/RELEASING.md) §13. npm `next` still points at `0.5.1`;
-moving that dist-tag and deprecating the un-deprecated 0.5.1–0.5.3 versions
-remain owner credential/approval actions (0.3.0–0.5.0 were already deprecated
-on npm before this release; 0.5.1–0.5.3 were not, and this release does not
-change that). Owner decisions below are not changed by this release.
+[docs/RELEASING.md](docs/RELEASING.md) §13.
+
+Post-release update (2026-12-19): with the rotated owner npm token, `next` was
+moved to `0.7.0` on all six packages and 0.5.1–0.6.0 were deprecated with
+`Superseded by 0.7.0; use <pkg>@0.7.0.` (0.3.0–0.5.0 were already deprecated;
+0.7.0 is not). `verify-release --version 0.7.0 --tag next` -> 228 checks PASS.
+Owner decisions below are not changed by this release.
 
 ### Delivery acceptance in receipt packs
 
@@ -88,13 +90,13 @@ change that). Owner decisions below are not changed by this release.
   (no MCP/DSH handoff, acceptance or CSV tool added); **D13 encrypted-handoff
   boundary** unchanged (opt-in transport encryption only, not at-rest handoff
   encryption).
-- **npm `next`/deprecation:** `next` still points at `0.5.1`; moving it and
-  deprecating the still-un-deprecated 0.5.1–0.5.3 versions remain owner
-  credential/approval actions. The local npm token returns HTTP 401 when
-  presented via npmrc. npm now supports opt-in OIDC dist-tags (npm CLI ≥ 11.21.0
-  or 12.2.0, owner enables Allow npm dist-tag on the six Trusted Publishers), but
-  that path is not wired in this repository; OIDC does not cover `npm deprecate`.
-  Publishing itself goes through GitHub OIDC. Nothing here is claimed done.
+- **npm `next`/deprecation:** completed on 2026-12-19 with the rotated owner npm
+  token — `next` moved to `0.7.0` and 0.5.1–0.6.0 deprecated with `Superseded by
+  0.7.0; use <pkg>@0.7.0.` (0.3.0–0.5.0 already were; 0.7.0 is not).
+  `verify-release --tag next` -> 228 checks PASS. Publishing itself still goes
+  through GitHub OIDC; OIDC dist-tag (owner opt-in) remains un-wired and OIDC
+  does not cover `npm deprecate`. Pre-0.3 previews remain un-deprecated by owner
+  choice; no `npm unpublish`.
 - **Research only, not product features:** npm OIDC/docs-in-package evaluation and
   AIVS/Tracekit alignment were recorded as research notes. Advisers has **not**
   implemented, adopted or interop-tested AIVS/Tracekit; do not claim otherwise.

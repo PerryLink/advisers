@@ -10,7 +10,7 @@
 # 从 checkout 运行：
 #   corepack pnpm install && corepack pnpm -r build
 #   ADVISERS_OFFICE_LOCAL=1 node packages/advisers/bin/advisers.js status
-# `next` dist-tag 仍指向 0.5.1（需 owner 凭据）；建议固定版本：
+# `next` dist-tag 也指向 0.7.0；建议固定版本：
 #   npm i -g --registry=https://registry.npmjs.org advisers@0.7.0 advisers-office@0.7.0
 advisers soul init
 advisers brief "做一份 Q4 预算 Excel，周五前给老板"
@@ -36,7 +36,7 @@ CLI 是**本地优先的可验证交付与承诺账本**：一个 REPL、用户�
 
 ## 状态
 
-`0.7.0` 是当前版本（2026-12-16）。它把 `deliveries accept` 写入的操作者验收记录带入交付回执包：由 `deliveries --receipt` 写入 additive `manifest.deliveries[].acceptance`，在 README.txt 与 receipt.docx 展示（CLI JSON 增加 `acceptanceCount`）；Node 校验器与 `verify.html` 校验其结构并提示“操作者填写、未经验证”，仍不是电子签名、可信时间戳或送达证明。中文错误 fallback hint 现覆盖全部已注册 CLI 错误码（显式 hint 仍优先）。无 schema 变化（仍为 v23）、无新增出网路径、无新增运行时依赖；MCP 8/5、DSH 6 不变，法务文本仍为 v2026.11.4。npm `next` 仍指向 `0.5.1`；推进 dist-tag 与弃用尚未 deprecate 的 0.5.1–0.5.3 需 owner 凭据（0.3.0–0.5.0 已有 deprecation 提示）。D1/D8 价格与商业许可、D10b 法务 v2026.11.5、D2 人工金标、D9 MCP 写面/handoff claim（未新增）与 D13 加密 handoff 边界（只做 opt-in bundle 传输加密）仍未落地。`0.6.0` 及更早版本可按版本号安装但已被取代，请使用 `0.7.0`。schema v23（0.5.1 引入）是单向迁移，0.6.0/0.7.0 均无 schema 变化。六个发布包由 GitHub Actions OIDC/Trusted Publishing 发布，带 SLSA provenance；Release notes（SBOM、`SHA256SUMS`、发布质量报告）：<https://github.com/PerryLink/advisers/releases/tag/v0.7.0>。
+`0.7.0` 是当前版本（2026-12-16）。它把 `deliveries accept` 写入的操作者验收记录带入交付回执包：由 `deliveries --receipt` 写入 additive `manifest.deliveries[].acceptance`，在 README.txt 与 receipt.docx 展示（CLI JSON 增加 `acceptanceCount`）；Node 校验器与 `verify.html` 校验其结构并提示“操作者填写、未经验证”，仍不是电子签名、可信时间戳或送达证明。中文错误 fallback hint 现覆盖全部已注册 CLI 错误码（显式 hint 仍优先）。无 schema 变化（仍为 v23）、无新增出网路径、无新增运行时依赖；MCP 8/5、DSH 6 不变，法务文本仍为 v2026.11.4。npm `next` 也指向 `0.7.0`；0.5.1–0.6.0 已 deprecate（0.3.0–0.5.0 此前已 deprecate）。D1/D8 价格与商业许可、D10b 法务 v2026.11.5、D2 人工金标、D9 MCP 写面/handoff claim（未新增）与 D13 加密 handoff 边界（只做 opt-in bundle 传输加密）仍未落地。`0.6.0` 及更早版本可按版本号安装但已被取代，请使用 `0.7.0`。schema v23（0.5.1 引入）是单向迁移，0.6.0/0.7.0 均无 schema 变化。六个发布包由 GitHub Actions OIDC/Trusted Publishing 发布，带 SLSA provenance；Release notes（SBOM、`SHA256SUMS`、发布质量报告）：<https://github.com/PerryLink/advisers/releases/tag/v0.7.0>。
 
 - **0.7.0 新增**：交付验收进入回执 manifest/README/receipt.docx（additive `deliveries[].acceptance`；结构校验+未验证警告；旧校验器忽略但校验和仍核对）；中文错误 fallback hint 覆盖全部已注册 CLI 错误码。
 - **0.6.0 新功能**：handoff（schema v23 接续对象；claim 是阅读回执，不是授权）、deliveries accept（不是电子签名）、回执包 `verify.html`（manifest.verifier additive；旧 v1/v2 包仍可验）、加密 bundle（opt-in，外 metadata 仍明文）、CSV 迁移（dry-run 零写、冲突策略、单事务+审计）、disclosures ls（只读披露签发视图）、mcp print-config、demo --quick。
@@ -66,6 +66,15 @@ CLI 是**本地优先的可验证交付与承诺账本**：一个 REPL、用户�
 核心与架构：
 
 https://github.com/PerryLink/advisers
+
+## 文档
+
+npm 包内随附 CLI、`lib/tos/` 下的法律文本和本 README；完整文档在仓库中：
+
+- [快速上手（中文）](https://github.com/PerryLink/advisers/blob/v0.7.0/docs/QUICKSTART-zh.md) · [Quickstart (English)](https://github.com/PerryLink/advisers/blob/v0.7.0/docs/QUICKSTART.md)
+- [FAQ](https://github.com/PerryLink/advisers/blob/v0.7.0/docs/FAQ.md) · [错误码](https://github.com/PerryLink/advisers/blob/v0.7.0/docs/ERROR-CODES.md) · [CLI JSON](https://github.com/PerryLink/advisers/blob/v0.7.0/docs/CLI-JSON.md)
+- [交付回执与 verify.html](https://github.com/PerryLink/advisers/blob/v0.7.0/docs/DELIVERY-RECEIPT.md) · [交接](https://github.com/PerryLink/advisers/blob/v0.7.0/docs/HANDOFF.md) · [CSV 迁移](https://github.com/PerryLink/advisers/blob/v0.7.0/docs/CSV-MIGRATION.md) · [可携带 bundle](https://github.com/PerryLink/advisers/blob/v0.7.0/docs/PORTABILITY.md)
+- [安全边界](https://github.com/PerryLink/advisers/blob/v0.7.0/docs/SECURITY.md) · [质量证据](https://github.com/PerryLink/advisers/blob/v0.7.0/docs/QUALITY.md) · [Windows](https://github.com/PerryLink/advisers/blob/v0.7.0/docs/WINDOWS.md) · [Owner 决策](https://github.com/PerryLink/advisers/blob/v0.7.0/docs/OWNER-DECISIONS.md)
 
 ## 许可
 

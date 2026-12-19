@@ -56,9 +56,9 @@ metadata, CSV imports, receipt verifiers, release evidence).
 ## Status
 
 **`0.7.0` is the current release** (2026-12-16) and the npm **`latest`** for the
-six published packages. npm **`next`** still points at `0.5.1`; moving that
-dist-tag and deprecating the still-un-deprecated 0.5.1–0.5.3 versions remain owner credential actions (0.3.0–0.5.0 already carry deprecation notices; see
-[docs/RELEASING.md](docs/RELEASING.md) §13). The repository is lockstep at
+six published packages. npm **`next`** now points at `0.7.0` as well; `0.5.1`–`0.6.0`
+are deprecated with `Superseded by 0.7.0` pointers (`0.3.0`–`0.5.0` already were;
+see [docs/RELEASING.md](docs/RELEASING.md) §7/§13). The repository is lockstep at
 `0.7.0`. No schema migration (still **v23**), no new network path and no new
 runtime dependency; MCP stays **8 tools / 5 resources**, DSH **6 tools**, and the
 legal texts stay **v2026.11.4**.
@@ -94,7 +94,7 @@ Owner decisions remain open and are not invented here: **D1/D8** pricing and
 commercial licensing, **D10b** legal texts v2026.11.5, **D2** human-gold budget,
 **D9** MCP write/handoff-claim surface (no MCP claim tool was added), and **D13**
 encrypted-handoff boundary beyond the opt-in bundle transport encryption. The
-npm `next` dist-tag/deprecations are also owner-credential actions. See
+npm `next`/deprecation cleanup was completed on 2026-12-19. See
 [docs/OWNER-DECISIONS.md](docs/OWNER-DECISIONS.md) and the new
 [docs/OWNER-DECISIONS-BRIEF.md](docs/OWNER-DECISIONS-BRIEF.md), which sets out
 facts, options and impacts without deciding anything for the owner.
