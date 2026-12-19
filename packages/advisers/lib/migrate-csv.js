@@ -912,7 +912,8 @@ function resolveMatterForRow(ctx, { client, project, matterValue, file, row, def
     const all = activeMattersForClient(ctx, client.id)
     if (project) {
       const matches = all.filter((matter) => matter.title === title && (matter.projectId ?? null) === project.id)
-      if (matches.length) return { matter: matches[0], projectId: project.id }
+      if (matches.length > 1) throw rowError('E_CSV_CONFLICT', 'matter: more than one active matter in this project has this title; specify a matter id', 'matter')
+      if (matches.length === 1) return { matter: matches[0], projectId: project.id }
       const created = createPlannedMatter(ctx, { client, projectId: project.id, title, file, row })
       return { matter: created, projectId: project.id }
     }
@@ -930,15 +931,17 @@ function resolveMatterForRow(ctx, { client, project, matterValue, file, row, def
       }
     }
     const all = activeMattersForClient(ctx, client.id)
-    const existing = all.find((matter) => matter.title === defaultTitle && (matter.projectId ?? null) === project.id)
-    if (existing) return { matter: existing, projectId: project.id }
+    const existingMatches = all.filter((matter) => matter.title === defaultTitle && (matter.projectId ?? null) === project.id)
+    if (existingMatches.length > 1) throw rowError('E_CSV_CONFLICT', 'matter: more than one active matter in this project has the default title; specify a matter id', 'matter')
+    if (existingMatches.length === 1) return { matter: existingMatches[0], projectId: project.id }
     const created = createPlannedMatter(ctx, { client, projectId: project.id, title: defaultTitle, file, row })
     return { matter: created, projectId: project.id }
   }
   const all = activeMattersForClient(ctx, client.id)
   if (all.length === 1) return { matter: all[0], projectId: all[0].projectId ?? null }
-  const existing = all.find((matter) => matter.title === defaultTitle && (matter.projectId ?? null) === null)
-  if (existing) return { matter: existing, projectId: null }
+  const existingMatches = all.filter((matter) => matter.title === defaultTitle && (matter.projectId ?? null) === null)
+  if (existingMatches.length > 1) throw rowError('E_CSV_CONFLICT', 'matter: more than one active matter has the default title; specify a matter id', 'matter')
+  if (existingMatches.length === 1) return { matter: existingMatches[0], projectId: null }
   const created = createPlannedMatter(ctx, { client, projectId: null, title: defaultTitle, file, row })
   return { matter: created, projectId: null }
 }

@@ -986,3 +986,95 @@ test('a commitments.csv row can match an existing receivable sidecar commitment 
     assert.equal(store.verifyAudit().ok, true)
   })
 })
+
+test('ambiguous duplicate matter titles fail closed instead of attaching to the first matter', () => {
+  // Project-scoped title with two active matches: fail closed, but a matter id
+  // disambiguates and imports normally.
+  withHome(({ root, store }) => {
+    store.mutate(() => {
+      store.addClient({ id: 'cl_wang', name: '王工' })
+      store.addProject({ id: 'prj_web', clientId: 'cl_wang', name: '官网改版' })
+      for (const id of ['m_dup1', 'm_dup2']) {
+        store.insertMatter({
+          id, title: '同名事项', status: 'active', domain: 'customer', secrecy: 0,
+          participants: [], deadlines: [], openQuestions: [], createdAt: NOW, updatedAt: NOW,
+          clientId: 'cl_wang', projectId: 'prj_web',
+        })
+      }
+    })
+    const before = snapshot(store)
+    const auditBefore = store.listAudit(20).length
+    const dir = csvDir(root, 'ambiguous-project-title', {
+      'commitments.csv': ['client,project,matter,action,due_at,debtor,creditor', '王工,官网改版,同名事项,跟进,2026-12-20,user,me', ''].join('\n'),
+    })
+    const result = importCsvMigration(store, { dir, now: NOW })
+    assert.equal(result.ok, false)
+    assert.equal(result.applied, false)
+    assert.ok(
+      result.errors.some((entry) => entry.code === 'E_CSV_CONFLICT' && /more than one active matter in this project has this title/.test(entry.message)),
+      JSON.stringify(result.errors),
+    )
+    assert.equal(snapshot(store), before)
+    assert.equal(store.listAudit(20).length, auditBefore)
+
+    const byIdDir = csvDir(root, 'ambiguous-project-by-id', {
+      'commitments.csv': ['client,project,matter,action,due_at,debtor,creditor', '王工,官网改版,m_dup2,跟进,2026-12-20,user,me', ''].join('\n'),
+    })
+    const byId = importCsvMigration(store, { dir: byIdDir, now: NOW })
+    assert.equal(byId.ok, true, JSON.stringify(byId.errors))
+    assert.equal(store.db.prepare('SELECT matter_id FROM commitments').get().matter_id, 'm_dup2')
+  })
+
+  // Root-level default title with two active matches: fail closed.
+  withHome(({ root, store }) => {
+    store.mutate(() => {
+      store.addClient({ id: 'cl_wang', name: '王工' })
+      for (const id of ['m_root1', 'm_root2']) {
+        store.insertMatter({
+          id, title: '迁移导入', status: 'active', domain: 'customer', secrecy: 0,
+          participants: [], deadlines: [], openQuestions: [], createdAt: NOW, updatedAt: NOW,
+          clientId: 'cl_wang',
+        })
+      }
+    })
+    const before = snapshot(store)
+    const dir = csvDir(root, 'ambiguous-root-default', {
+      'commitments.csv': ['client,project,matter,action,due_at,debtor,creditor', '王工,,,跟进,2026-12-20,user,me', ''].join('\n'),
+    })
+    const result = importCsvMigration(store, { dir, now: NOW })
+    assert.equal(result.ok, false)
+    assert.equal(result.applied, false)
+    assert.ok(
+      result.errors.some((entry) => entry.code === 'E_CSV_CONFLICT' && /more than one active matter has the default title/.test(entry.message)),
+      JSON.stringify(result.errors),
+    )
+    assert.equal(snapshot(store), before)
+  })
+
+  // Project default title with two active matches and no project defaultMatterId.
+  withHome(({ root, store }) => {
+    store.mutate(() => {
+      store.addClient({ id: 'cl_wang', name: '王工' })
+      store.addProject({ id: 'prj_web', clientId: 'cl_wang', name: '官网改版' })
+      for (const id of ['m_p1', 'm_p2']) {
+        store.insertMatter({
+          id, title: '迁移导入', status: 'active', domain: 'customer', secrecy: 0,
+          participants: [], deadlines: [], openQuestions: [], createdAt: NOW, updatedAt: NOW,
+          clientId: 'cl_wang', projectId: 'prj_web',
+        })
+      }
+    })
+    const before = snapshot(store)
+    const dir = csvDir(root, 'ambiguous-project-default', {
+      'commitments.csv': ['client,project,matter,action,due_at,debtor,creditor', '王工,官网改版,,跟进,2026-12-20,user,me', ''].join('\n'),
+    })
+    const result = importCsvMigration(store, { dir, now: NOW })
+    assert.equal(result.ok, false)
+    assert.equal(result.applied, false)
+    assert.ok(
+      result.errors.some((entry) => entry.code === 'E_CSV_CONFLICT' && /more than one active matter in this project has the default title/.test(entry.message)),
+      JSON.stringify(result.errors),
+    )
+    assert.equal(snapshot(store), before)
+  })
+})

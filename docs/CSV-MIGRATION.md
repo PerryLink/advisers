@@ -1,6 +1,6 @@
 # CSV migration (0.6.0)
 
-Status: **0.6.0 feature (released; unchanged in 0.7.0).** `advisers csv import <dir>` imports existing consultant data
+Status: **0.6.0 feature (released; 0.7.0 unchanged; 2026-12-19 hardening makes ambiguous duplicate matter titles fail closed).** `advisers csv import <dir>` imports existing consultant data
 from four optional UTF-8 CSV files into the local SQLite ledger. It is a local
 file read only: no network, no model, no new dependency. Named `csv import` to
 keep it separate from `import` (whole-ledger export / portable bundle).
@@ -39,6 +39,17 @@ library caller supplies a header map.
   batch. `project` resolves by id or by name under that client. `matter` resolves
   by id or title for that client, and a missing matter may be created (title
   `迁移导入` when no matter/project is named). Nothing is attached across clients.
+  **Ambiguous titles fail closed**: if more than one active matter matches the
+  given title in that project, or more than one root-level matter has the
+  default title `迁移导入`, or more than one project matter has the default title
+  (and the project has no `defaultMatterId`), the batch fails with
+  `E_CSV_CONFLICT`; pass the matter id to disambiguate.
+- **Sole-matter reuse:** when neither `project` nor `matter` is given and the
+  client has exactly one active matter (even if that matter belongs to a
+  project), the row attaches to that matter. With several active matters the row
+  uses/creates the root-level `迁移导入` matter, or fails closed if that default
+  title is ambiguous. A project row with `defaultMatterId` uses that default
+  matter when no `matter` is named.
 - Commitments always belong to a matter. Receivables create a follow-up
   commitment with `debtor=third:<client name>`, `creditor=me`,
   `capability=todo`; their counts are reported under
@@ -111,3 +122,11 @@ structured result's `errors[]` and exit 1.
 - It is not an invoice/reconciliation system and does not import payments. For
   the client/project/matter model see [CLIENTS.md](CLIENTS.md); for the command
   surface see [CLI-JSON.md](CLI-JSON.md).
+- **Cross-file duplicate limits:** duplicate natural-key detection is per input
+  file (`E_CSV_DUPLICATE` inside one file; existing-ledger matches follow
+  `--conflict`). A `commitments.csv` row and a receivable sidecar commitment, or
+  two receivables that differ only by amount, can create distinct commitments
+  with the same commitment natural key; reconcile after import. Receivable
+  conflict matching uses the receivable natural key (which includes amount).
+- **No external-id mapping:** natural keys are the only conflict identity; there
+  is no source-system id column and no dry-run persistence of created ids.
