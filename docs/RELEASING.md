@@ -490,6 +490,10 @@ changelog copy.
   private workspace checkpoint; `releases/latest` is `v0.7.0` again. Workspace
   checkpoint tags `v0.0.x` must always be marked prerelease (as v0.0.1–v0.0.3
   are), never published as a non-prerelease product release.
+- **Workspace checkpoint `v0.0.5` (2026-12-19):** root workspace version bumped to
+  `0.0.5`; tag `v0.0.5` and GitHub Release `v0.0.5` are marked **prerelease**
+  (`releases/latest` remains `v0.7.0`); includes `6736b22` (CSV fail-closed) and
+  `7586cbf` (docs/npm cleanup); nested packages remain `0.7.0`, no npm publish.
 
 ### 0.6.0 (2026-12-15)
 

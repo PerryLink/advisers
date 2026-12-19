@@ -1,7 +1,7 @@
 {
   "name": "advisers-workspace",
   "private": true,
-  "version": "0.0.4",
+  "version": "0.0.5",
   "description": "Monorepo for Advisers: a local-first verifiable delivery and commitment layer for independent consultants (standalone CLI plus a DSH adapter).",
   "license": "PolyForm-Noncommercial-1.0.0",
   "type": "module",

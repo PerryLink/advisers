@@ -1,6 +1,7 @@
 # Changelog
 
 > Workspace compatibility note (not a release): verified against DeepSeek Harness `0.3.0-rc.4` on 2026-12-18; `devDependencies` and peer ranges are aligned to that release. The section below is the current published release.
+> Workspace checkpoint `v0.0.5` (2026-12-19): root workspace version `0.0.5`; nested product packages remain `0.7.0` (not an npm release). Includes CSV fail-closed fix (`6736b22`), docs/npm-cleanup & release-hygiene record (`7586cbf`), and DSH `0.3.0-rc.4` compatibility (`7cecdefd`).
 
 ## 0.7.0 (2026-12-16)
 
