@@ -25,19 +25,17 @@ const link = new FeishuLink(new FeishuApiTransport({ appId, appSecret }), {
 
 ## License
 
-Software: [PolyForm Noncommercial License 1.0.0](LICENSE) (SPDX
-`PolyForm-Noncommercial-1.0.0`); see [LICENSE](LICENSE) and the repository
-[NOTICE](https://github.com/PerryLink/advisers/blob/main/NOTICE). This package is
-private and is not published to npm.
-Source-available, not open source and not an OSI-approved open source license;
-commercial use requires a separate commercial license (open an issue at
-<https://github.com/PerryLink/advisers/issues>).
+Software: [Apache License 2.0](LICENSE) (SPDX `Apache-2.0`); see [LICENSE](LICENSE) and
+the repository [NOTICE](https://github.com/PerryLink/advisers/blob/main/NOTICE). This
+package is private and is not published to npm. An OSI-approved open source license;
+commercial use, including paid client work, is permitted without a separate commercial
+license.
 
 Documentation, evaluation data and design materials of the repository are licensed under
 [CC BY-NC-SA 4.0](https://github.com/PerryLink/advisers/blob/main/LICENSE-DOCS); this
-package README ships with the software and is covered by PolyForm NC. Third-party
+package README ships with the software and is covered by Apache-2.0. Third-party
 components keep their own licenses: [THIRD-PARTY-NOTICES.md](https://github.com/PerryLink/advisers/blob/main/THIRD-PARTY-NOTICES.md).
 
-Versions published before 0.2.0 keep their original licenses (MIT; Apache-2.0 for
-`advisers@0.2.0-preview.71`); the change is not retroactive. See the repository
-LICENSING.md, LICENSE-DOCS and NOTICE.
+Versions published before 0.8.0 keep their original licenses (MIT; Apache-2.0 for
+`advisers@0.2.0-preview.71`; PolyForm Noncommercial 1.0.0 for 0.2.0 through 0.7.x); the
+change is not retroactive. See the repository LICENSING.md, LICENSE-DOCS and NOTICE.

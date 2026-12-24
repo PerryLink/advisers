@@ -15,10 +15,10 @@ CLI of its own and is not published to npm.
 
 ## License
 
-Software: [PolyForm Noncommercial License 1.0.0](https://github.com/PerryLink/advisers/blob/main/LICENSE)
-(SPDX `PolyForm-Noncommercial-1.0.0`); see the repository
+Software: [Apache License 2.0](https://github.com/PerryLink/advisers/blob/main/LICENSE)
+(SPDX `Apache-2.0`); see the repository
 [LICENSE](https://github.com/PerryLink/advisers/blob/main/LICENSE),
 [NOTICE](https://github.com/PerryLink/advisers/blob/main/NOTICE) and
 [THIRD-PARTY-NOTICES.md](https://github.com/PerryLink/advisers/blob/main/THIRD-PARTY-NOTICES.md).
-Source-available, not open source and not an OSI-approved open source license.
-This package is private and is not distributed on npm.
+An OSI-approved open source license; commercial use is permitted without a separate
+commercial license. This package is private and is not distributed on npm.

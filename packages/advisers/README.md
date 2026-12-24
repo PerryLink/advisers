@@ -26,9 +26,9 @@ advisers export
 > professional adviser. AI output can be wrong; verify before use. Illegal, infringing,
 > fraudulent, harassing, or unlabeled synthetic content is prohibited; distribute
 > AI-generated content only with the required labels. Minors need guardian consent.
-> Software licence: PolyForm Noncommercial 1.0.0 (source-available, not OSI open source;
-> commercial use requires a separate licence). Terms:
-> <https://github.com/PerryLink/advisers/blob/main/docs/TOS.md> (v2026.11.4) · Disclaimer:
+> Software licence: Apache License 2.0 (open source; commercial use, including paid client
+> work, requires no separate licence). Terms:
+> <https://github.com/PerryLink/advisers/blob/main/docs/TOS.md> (v2026.12.1) · Disclaimer:
 > <https://github.com/PerryLink/advisers/blob/main/docs/DISCLAIMER.md> · Safety:
 > <https://github.com/PerryLink/advisers/blob/main/docs/SAFETY.md> · Privacy & data-flow:
 > <https://github.com/PerryLink/advisers/blob/main/docs/PRIVACY.md>. The local database is
@@ -52,7 +52,7 @@ delivery acceptance into delivery receipt packs as additive
 to every registered CLI error code. Acceptance remains **not** an e-signature,
 trusted timestamp or proof of receipt. No schema change (stays **v23**), no new
 network path and no new runtime dependency; MCP stays 8 tools / 5 resources and
-DSH 6 tools; legal texts stay v2026.11.4. npm `next` also points at `0.7.0`;
+DSH 6 tools; legal texts stay v2026.12.1. npm `next` also points at `0.7.0`;
 0.5.1–0.6.0 are deprecated with `Superseded by 0.7.0` pointers (0.3.0–0.5.0 already were).
 
 `0.6.0` introduced local continuation (`handoff`), write-once operator delivery
@@ -97,17 +97,16 @@ full documentation lives in the repository:
 
 ## License
 
-Software: [PolyForm Noncommercial License 1.0.0](LICENSE) (SPDX
-`PolyForm-Noncommercial-1.0.0`); see [LICENSE](LICENSE) and [NOTICE](NOTICE).
-Source-available, not open source and not an OSI-approved open source license;
-commercial use requires a separate commercial license (open an issue at
-<https://github.com/PerryLink/advisers/issues>).
+Software: [Apache License 2.0](LICENSE) (SPDX `Apache-2.0`); see [LICENSE](LICENSE) and
+[NOTICE](NOTICE). An OSI-approved open source license; commercial use, including paid
+client work, is permitted without a separate commercial license.
 
 Documentation, evaluation data and design materials of the repository are licensed under
 [CC BY-NC-SA 4.0](https://github.com/PerryLink/advisers/blob/main/LICENSE-DOCS); this
-package README ships with the software and is covered by PolyForm NC. Third-party
+package README ships with the software and is covered by Apache-2.0. Third-party
 components keep their own licenses: [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
-Versions published before 0.2.0 keep their original licenses (MIT; Apache-2.0 for the
-preview releases published up to 2026-11-17); the change is not retroactive. See the
-repository LICENSING.md, LICENSE-DOCS and NOTICE.
+Versions published before 0.8.0 keep their original licenses (MIT; Apache-2.0 for the
+preview releases published up to 2026-11-17; PolyForm Noncommercial 1.0.0 for 0.2.0
+through 0.7.x); the change is not retroactive. See the repository LICENSING.md,
+LICENSE-DOCS and NOTICE.

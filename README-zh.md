@@ -4,9 +4,9 @@
 
 > **提示** —— Advisers 是本地优先的工作助手，不是情感陪伴，也不提供法律、医疗、金融等
 > 专业意见；AI 输出可能出错，使用前请自行核验。禁止违法、侵权、欺诈、骚扰、伪造或未标识
-> 合成内容等用途；未成年人须经监护人同意。软件是**source-available、不是开源项目**
-> （PolyForm Noncommercial 1.0.0；为付费客户做交付须另行取得书面商业授权），文档/数据/设计
-> 采用 CC BY-NC-SA 4.0。使用前请阅读[服务条款](docs/TOS.md)（v2026.11.4）、
+> 合成内容等用途；未成年人须经监护人同意。软件自 0.8.0 起以 **Apache-2.0 开源许可**发布
+> （商业使用、含为付费客户交付，无需另行取得授权），文档/数据/设计采用 CC BY-NC-SA 4.0。
+> 使用前请阅读[服务条款](docs/TOS.md)（v2026.12.1）、
 > [免责声明](docs/DISCLAIMER.md)、[安全与内容审核](docs/SAFETY.md)、
 > [隐私与数据流](docs/PRIVACY.md) 与 [LICENSING.md](LICENSING.md)。本地数据库**默认不加密**
 > （默认模型服务商为 DeepSeek，完整出网清单见隐私说明）。
@@ -26,13 +26,13 @@ Office 交付、逐字证据与离线可验回执，围绕三本账：
 
 ## 状态
 
-**`0.7.0` 是当前版本**（2026-12-16），也是六个已发布包在 npm **`latest`** 上的版本。npm **`next`** 现与 `latest` 同为 `0.7.0`；`0.5.1`–`0.6.0` 已 deprecate（`Superseded by 0.7.0`，`0.3.0`–`0.5.0` 此前已 deprecate；见 [docs/RELEASING.md](docs/RELEASING.md) §7/§13）。仓库版本锁步在 `0.7.0`。无 schema 迁移（仍为 **v23**）、无新增出网路径、无新增运行时依赖；MCP 仍 **8 tools / 5 resources**，DSH 仍 **6 tools**，法务文本仍为 **v2026.11.4**。
+**`0.7.0` 是当前版本**（2026-12-16），也是六个已发布包在 npm **`latest`** 上的版本。npm **`next`** 现与 `latest` 同为 `0.7.0`；`0.5.1`–`0.6.0` 已 deprecate（`Superseded by 0.7.0`，`0.3.0`–`0.5.0` 此前已 deprecate；见 [docs/RELEASING.md](docs/RELEASING.md) §7/§13）。仓库版本锁步在 `0.7.0`。无 schema 迁移（仍为 **v23**）、无新增出网路径、无新增运行时依赖；MCP 仍 **8 tools / 5 resources**，DSH 仍 **6 tools**，法务文本仍为 **v2026.12.1**。
 
 `0.7.0` 补上了交付验收在回执包中的闭环：`deliveries accept` 写入的操作者验收记录现在由 `deliveries --receipt` 以 additive `manifest.deliveries[].acceptance` 写入回执包，并在 README.txt 与 receipt.docx 展示（CLI JSON 增加 `acceptanceCount`）。Node 校验器与 `verify.html` 都会校验该字段的结构并提示其为“操作者填写、未经验证”；v1 包沿用旧规则，旧版校验器会忽略该 additive 字段但仍核对校验和。验收记录仍**不是**电子签名、可信时间戳或送达证明；`acceptedBy`/`evidenceRef` 是包内明文元数据。中文错误 fallback hint 现已覆盖全部已注册 CLI 错误码（显式 hint 仍然优先）。本版无新 schema、无新出网路径、无新运行时依赖、无新 MCP/DSH 工具、无法律文本变化。详见 [CHANGELOG](CHANGELOG.md)、[docs/DELIVERY-RECEIPT.md](docs/DELIVERY-RECEIPT.md)、[docs/OWNER-DECISIONS-BRIEF.md](docs/OWNER-DECISIONS-BRIEF.md)、[docs/CLI-JSON.md](docs/CLI-JSON.md) 与 [docs/OWNER-DECISIONS.md](docs/OWNER-DECISIONS.md)。
 
 `0.6.0` 引入了本地接续、交付验收与可携带能力：`handoff create|ls|show|claim|cancel`（schema v23 的接续对象；claim 是阅读回执，**不是**执行授权）、`deliveries accept`（操作者验收记录，**不是**电子签名）、交付回执包内的零安装离线 `verify.html`（附 additive `manifest.verifier`）、可选的加密便携 bundle（`--encrypted` + `ADVISERS_BUNDLE_PASSPHRASE`）、`csv import`（clients/projects/commitments/receivables）、`disclosures ls`（只读已签发披露视图）、`mcp print-config`（Claude Code/Cursor/Codex/Goose/OpenClaw）以及更快上手（`demo --quick`，`setup` 默认使用），并包含安全修复（`kb purge`/`mail purge` 拒绝同时传 `--dry-run --yes`，`mail account rm --purge-messages` 接入 fail-closed 安全备份，`ws`/`unzipper` 高危通过 `pnpm.overrides` 修复且 `check-deps --strict` 已设为 CI/发布阻断门）。详见 [docs/HANDOFF.md](docs/HANDOFF.md)、[docs/CSV-MIGRATION.md](docs/CSV-MIGRATION.md)、[docs/PORTABILITY.md](docs/PORTABILITY.md)、[docs/AGENT-INTEROP.md](docs/AGENT-INTEROP.md)。
 
-以下 owner 决策仍未落地、也未编造：**D1/D8** 价格与商业许可、**D10b** 法务文本 v2026.11.5、**D2** 人工金标预算、**D9** MCP 写面/handoff claim（未新增 MCP claim 工具）、**D13** 加密 handoff 边界（0.6.0/0.7.0 只做 opt-in bundle 传输加密，不宣称静态 handoff 加密）。npm `next` 与 0.5.1–0.6.0 deprecation 清理已于 2026-12-19 完成（见 RELEASING §13）。索引见 [docs/OWNER-DECISIONS.md](docs/OWNER-DECISIONS.md) 与新增的 [docs/OWNER-DECISIONS-BRIEF.md](docs/OWNER-DECISIONS-BRIEF.md)（列出事实、选项与影响，不替 owner 作决定）。
+以下 owner 决策仍未落地、也未编造：**D1/D8** 可选价格与服务（软件许可已确定：**自 2026-12-24 起为 Apache-2.0**）、**D10b** 其余法务文本/数据面更新、**D2** 人工金标预算、**D9** MCP 写面/handoff claim（未新增 MCP claim 工具）、**D13** 加密 handoff 边界（0.6.0/0.7.0 只做 opt-in bundle 传输加密，不宣称静态 handoff 加密）。npm `next` 与 0.5.1–0.6.0 deprecation 清理已于 2026-12-19 完成（见 RELEASING §13）。索引见 [docs/OWNER-DECISIONS.md](docs/OWNER-DECISIONS.md) 与新增的 [docs/OWNER-DECISIONS-BRIEF.md](docs/OWNER-DECISIONS-BRIEF.md)（列出事实、选项与影响，不替 owner 作决定）。
 
 **schema v23 是单向迁移**（0.5.1 引入）：升级前 CLI 写 `state.db.before-migrate-v22-*` 备份，0.5.0 打开 v23 数据库报 `E_SCHEMA_NEWER`，降级需要恢复该备份；0.6.0 与 0.7.0 均无 schema 变化。`0.6.0`/`0.5.3`/`0.5.2`/`0.5.1` 及更早版本仍可按版本号安装但已被取代，请使用 `0.7.0`。六个发布包为 `advisers`、`advisers-core`、`advisers-office`、`advisers-policy-strict`、`advisers-bridge-hermes`、`dsh-advisers`；两个私有 `advisers-link-*` 包保持同版本但不发布。`0.7.0` tarball 由 GitHub Actions OIDC/Trusted Publishing 发布，带 SLSA provenance；Release notes（含 CycloneDX SBOM、六个 tarball 的 `SHA256SUMS` 与发布质量报告）：<https://github.com/PerryLink/advisers/releases/tag/v0.7.0>。可自行验证：
 
@@ -64,18 +64,17 @@ node scripts/verify-release.mjs --version 0.7.0 --tag latest \
 
 ## 许可
 
-Advisers 是**源码可见、非开源（source-available）**项目。自 `0.2.0` 起采用双许可模型（均不追溯）：
+Advisers 软件自 `0.8.0` 起采用 **Apache-2.0 开源许可**；文档、数据与设计材料继续采用
+CC BY-NC-SA 4.0（两项变更均不追溯）：
 
 - **软件**（`packages/**`、`scripts/**`、`.github/**`、各包 manifest，以及 npm tarball 内的
   README/NOTICE/THIRD-PARTY-NOTICES）：
-  [PolyForm Noncommercial License 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0)
-  （SPDX：`PolyForm-Noncommercial-1.0.0`），仅限非商业用途；营利机构的使用需另行取得商业授权。
+  [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0)（SPDX：`Apache-2.0`）。
+  商业使用（含为付费客户交付）无需另行取得商业授权。
 - **文档 / 数据 / 设计**（根文档、`docs/**`、`eval/**`、`examples/**`、`templates/**`）：
   [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)（SPDX：`CC-BY-NC-SA-4.0`），
   须署名、非商业使用、相同方式共享。
 
-历史版本保留原许可：MIT 版本仍为 MIT，0.2.0 之前以 Apache-2.0 发布的版本（至 2026-11-17 的 preview）仍为 Apache-2.0。
-完整策略、Required Notice 与商业授权渠道见 [LICENSE](LICENSE)、[LICENSE-DOCS](LICENSE-DOCS)、
-[NOTICE](NOTICE) 与 [LICENSING.md](LICENSING.md)。
+历史版本保留原许可：MIT 版本仍为 MIT，0.2.0 之前以 Apache-2.0 发布的版本（至 2026-11-17 的 preview）仍为 Apache-2.0，0.2.0 至 0.7.x 为 PolyForm Noncommercial 1.0.0（软件）与 CC BY-NC-SA 4.0（文档）。完整策略见 [LICENSE](LICENSE)、[LICENSE-DOCS](LICENSE-DOCS)、[NOTICE](NOTICE) 与 [LICENSING.md](LICENSING.md)。
 
-**商业授权与价格：** [docs/PRICING.md](docs/PRICING.md) 是未来唯一价格源，当前只是**骨架**——价格、评估条款与购买渠道**尚未开放**（owner 决策 D1/D8 未拍），其中任何内容都不构成报价或要约。流程与私密询价渠道见 [docs/COMMERCIAL.md](docs/COMMERCIAL.md)，12 条商业许可问答见 [docs/FAQ.md](docs/FAQ.md)；法律文本仍以 [LICENSING.md](LICENSING.md) 与 [TOS.md](docs/TOS.md) 为准。
+**商业使用与价格：** 软件商业使用无需另行取得授权。[docs/PRICING.md](docs/PRICING.md) 仍是可选服务的**骨架**——价格、评估条款与购买渠道**尚未开放**（相关定价/评估决策待定），其中任何内容都不构成报价或要约。流程与询价渠道见 [docs/COMMERCIAL.md](docs/COMMERCIAL.md)，相关问答见 [docs/FAQ.md](docs/FAQ.md)；法律文本仍以 [LICENSING.md](LICENSING.md) 与 [TOS.md](docs/TOS.md) 为准。

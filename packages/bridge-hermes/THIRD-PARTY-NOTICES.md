@@ -1,7 +1,7 @@
 # Third-Party Notices - advisers-bridge-hermes
 
-Advisers software is licensed under the PolyForm Noncommercial License 1.0.0
-(SPDX: PolyForm-Noncommercial-1.0.0); see LICENSE and NOTICE. Documentation,
+Advisers software is licensed under the Apache License, Version 2.0
+(SPDX: Apache-2.0); see LICENSE and NOTICE. Documentation,
 evaluation data and design materials are licensed under CC BY-NC-SA 4.0 (see
 LICENSE-DOCS). This file covers third-party components only: they keep their own
 licenses and are not relicensed by Advisers.

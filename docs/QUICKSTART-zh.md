@@ -1,6 +1,6 @@
 # 快速上手（中文，0.7.0）
 
-> 当前版本 **0.7.0**（2026-12-16）；npm `latest` 与 `next` 均为 0.7.0；0.5.1–0.6.0 已 deprecate（0.3.0–0.5.0 此前已 deprecate）。无 schema 变化（仍为 v23）、无新增出网路径、无新增运行时依赖；MCP 8/5、DSH 6；法务文本 v2026.11.4。英文完整版见 [QUICKSTART.md](QUICKSTART.md)。
+> 当前版本 **0.7.0**（2026-12-16）；npm `latest` 与 `next` 均为 0.7.0；0.5.1–0.6.0 已 deprecate（0.3.0–0.5.0 此前已 deprecate）。无 schema 变化（仍为 v23）、无新增出网路径、无新增运行时依赖；MCP 8/5、DSH 6；法务文本 v2026.12.1。英文完整版见 [QUICKSTART.md](QUICKSTART.md)。
 
 ## 1. 安装与首次运行
 
@@ -76,4 +76,4 @@ advisers mcp print-config --host claude-code --json
 
 ## 5. 更多文档
 
-[README](../README-zh.md) · [CLI-JSON](CLI-JSON.md) · [AGENT-INTEROP](AGENT-INTEROP.md) · [SECURITY](SECURITY.md) · [QUALITY](QUALITY.md) · [RELEASING](RELEASING.md) · [TOS](TOS.md)（v2026.11.4） · [PRIVACY](PRIVACY.md) · [DISCLAIMER](DISCLAIMER.md) · [SAFETY](SAFETY.md)
+[README](../README-zh.md) · [CLI-JSON](CLI-JSON.md) · [AGENT-INTEROP](AGENT-INTEROP.md) · [SECURITY](SECURITY.md) · [QUALITY](QUALITY.md) · [RELEASING](RELEASING.md) · [TOS](TOS.md)（v2026.12.1） · [PRIVACY](PRIVACY.md) · [DISCLAIMER](DISCLAIMER.md) · [SAFETY](SAFETY.md)

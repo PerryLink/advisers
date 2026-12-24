@@ -34,7 +34,7 @@ import { fileURLToPath } from 'node:url'
 
 const root = fileURLToPath(new URL('..', import.meta.url))
 const RELEASE = process.argv.includes('--release')
-const FINAL_EFFECTIVE = '2026-11-21'
+const FINAL_EFFECTIVE = '2026-12-24'
 
 const failures = []
 const warnings = []
@@ -202,10 +202,10 @@ const REQUIRED_CLAUSES = {
   'DLC / extension-point clause': '扩展点',
   'governing law clause': '中华人民共和国法律',
   'contact channel clause': '联系与投诉渠道',
-  'non-OSI-licence statement': '不是 OSI 开源许可证',
-  'PolyForm software licence': 'PolyForm Noncommercial 1.0.0',
+  'Apache software licence': 'Apache-2.0',
+  'historical PolyForm software licence': 'PolyForm Noncommercial 1.0.0',
   'CC BY-NC-SA docs licence': 'CC BY-NC-SA 4.0',
-  'licence notice requirement': 'Required Notice',
+  'licence notice requirement': '保留版权声明',
   'version-bump on text change': '升级版本号',
   'operator identity': 'PerryLink',
   'operator venue': '运营者住所地',
@@ -581,8 +581,8 @@ if (RELEASE) {
   const rootZh = read('README-zh.md')
   check('README.md first-screen notice links TOS and PRIVACY', rootEn.includes('docs/TOS.md') && rootEn.includes('docs/PRIVACY.md'))
   check('README-zh.md first-screen notice links TOS and PRIVACY', rootZh.includes('docs/TOS.md') && rootZh.includes('docs/PRIVACY.md'))
-  check('README.md states the noncommercial source-available status', /not open source/i.test(rootEn) && /PolyForm/.test(rootEn) && /commercial/i.test(rootEn))
-  check('README-zh.md states the noncommercial source-available status', /不是开源/.test(rootZh) && /PolyForm/.test(rootZh) && /商业/.test(rootZh))
+  check('README.md states the Apache-2.0 software + CC BY-NC-SA 4.0 docs status', /Apache-2\.0/.test(rootEn) && /CC BY-NC-SA 4\.0/.test(rootEn) && /commercial/i.test(rootEn))
+  check('README-zh.md states the Apache-2.0 software + CC BY-NC-SA 4.0 docs status', /Apache-2\.0/.test(rootZh) && /CC BY-NC-SA 4\.0/.test(rootZh) && /商业/.test(rootZh))
 }
 
 // ---------------------------------------------------------------------------

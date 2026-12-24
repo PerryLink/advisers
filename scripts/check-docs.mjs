@@ -23,16 +23,14 @@ const check = (name, ok, detail = '') => {
   console.log(`${ok ? 'PASS' : 'FAIL'} ${name}${detail && !ok ? ` — ${detail}` : ''}`)
 }
 
-// License policy (0.2.0 migration, 2026-11-17): software is PolyForm Noncommercial
-// 1.0.0 and docs/data/design is CC BY-NC-SA 4.0. This is source-available, NOT an
-// OSI-approved open source project. Historical notes (CHANGELOG older sections,
-// the internal eval/results/** (gitignored), docs/HANDOFF-*, NOTICE version mapping) are intentionally not
-// scanned for the old license names.
-const LICENSE_ID = 'PolyForm-Noncommercial-1.0.0'
+// License policy (0.8.0 migration, 2026-12-24): software is Apache-2.0 (OSI-approved
+// open source) and docs/data/design is CC BY-NC-SA 4.0. Historical notes (CHANGELOG
+// older sections, internal eval/results/**, docs/HANDOFF-*, NOTICE version mapping) are
+// intentionally not scanned for the old license names.
+const LICENSE_ID = 'Apache-2.0'
 const DOCS_LICENSE_ID = 'CC-BY-NC-SA-4.0'
-const POLYFORM_URL = 'https://polyformproject.org/licenses/noncommercial/1.0.0'
+const APACHE_URL = 'https://www.apache.org/licenses/LICENSE-2.0'
 const CC_URL = 'https://creativecommons.org/licenses/by-nc-sa/4.0/legalcode.en'
-const COMMERCIAL_URL = 'https://github.com/PerryLink/advisers/issues'
 const sha256 = (file) => createHash('sha256').update(readFileSync(join(root, file))).digest('hex')
 
 const packages = {
@@ -79,7 +77,7 @@ for (const [file, field, dep, expected] of pinChecks) {
   check(`${file} ${field}.${dep}`, found === expected, `found ${found}, expected ${expected}`)
 }
 
-// License files: software PolyForm-Noncommercial-1.0.0 + docs CC-BY-NC-SA-4.0.
+// License files: software Apache-2.0 + docs CC-BY-NC-SA-4.0.
 const licensePackages = [
   'packages/core',
   'packages/office',
@@ -90,18 +88,18 @@ const licensePackages = [
 ]
 const rootLicenseText = read('LICENSE')
 check(
-  'LICENSE is the PolyForm Noncommercial License 1.0.0 text',
-  rootLicenseText.includes('PolyForm Noncommercial License 1.0.0') && rootLicenseText.includes(POLYFORM_URL),
+  'LICENSE is the Apache License 2.0 text',
+  rootLicenseText.includes('Apache License') && rootLicenseText.includes('Version 2.0') && (rootLicenseText.includes('http://www.apache.org/licenses/') || rootLicenseText.includes(APACHE_URL)),
 )
-check('LICENSE no longer contains the Apache License text', !rootLicenseText.includes('Apache License'))
+check('LICENSE no longer contains the PolyForm License text', !rootLicenseText.includes('PolyForm Noncommercial License 1.0.0'))
 
 const rootNoticeText = read('NOTICE')
-check('NOTICE contains the Required Notice line', rootNoticeText.includes('Required Notice:'))
-check('NOTICE names both licenses', rootNoticeText.includes('PolyForm') && rootNoticeText.includes('CC BY-NC-SA 4.0'))
-check('NOTICE says the project is not open source', /not open source/i.test(rootNoticeText))
+check('NOTICE names the Apache-2.0 software license', rootNoticeText.includes('Apache-2.0') && rootNoticeText.includes('Apache License'))
+check('NOTICE names both licenses', rootNoticeText.includes('Apache-2.0') && rootNoticeText.includes('CC BY-NC-SA 4.0'))
+check('NOTICE records the 0.8.0 license change', rootNoticeText.includes('0.8.0'))
 check(
   'NOTICE documents the non-retroactive history',
-  /not retroactive/i.test(rootNoticeText) && rootNoticeText.includes('advisers@0.2.0-preview.71'),
+  /not retroactive/i.test(rootNoticeText) && rootNoticeText.includes('advisers@0.2.0-preview.71') && rootNoticeText.includes('PolyForm'),
 )
 
 const docsLicenseText = readIfExists('LICENSE-DOCS')
@@ -112,9 +110,9 @@ check(
 
 const licensingText = readIfExists('LICENSING.md')
 check('LICENSING.md contains both SPDX ids', licensingText.includes(LICENSE_ID) && licensingText.includes(DOCS_LICENSE_ID))
-check('LICENSING.md says the project is not open source (EN+ZH)', /not open source/i.test(licensingText) && licensingText.includes('非开源'))
-check('LICENSING.md records the current LICENSE/NOTICE sha256', licensingText.includes(sha256('LICENSE')) && licensingText.includes(sha256('NOTICE')))
-check('LICENSING.md points at the commercial-license channel', licensingText.includes(COMMERCIAL_URL))
+check('LICENSING.md says the software is open source', /open source/i.test(licensingText))
+check('LICENSING.md records the current LICENSE/NOTICE/LICENSE-DOCS sha256', [sha256('LICENSE'), sha256('NOTICE'), sha256('LICENSE-DOCS')].every((hash) => licensingText.includes(hash)))
+check('LICENSING.md points at the Apache license URL', licensingText.includes(APACHE_URL))
 
 // Published packages ship byte-identical copies of the root LICENSE/NOTICE and list
 // all three required tarball files in their files allowlist.
@@ -125,12 +123,12 @@ for (const dir of licensePackages) {
   check(licenseFile + ' sha256 matches root LICENSE', existsSync(join(root, licenseFile)) && sha256(licenseFile) === rootHashes.LICENSE)
   const noticeFile = dir + '/NOTICE'
   check(noticeFile + ' sha256 matches root NOTICE', existsSync(join(root, noticeFile)) && sha256(noticeFile) === rootHashes.NOTICE)
-  check(noticeFile + ' contains the Required Notice line', existsSync(join(root, noticeFile)) && read(noticeFile).includes('Required Notice:'))
+  check(noticeFile + ' names the Apache-2.0 software license', existsSync(join(root, noticeFile)) && read(noticeFile).includes('Apache-2.0') && read(noticeFile).includes('Apache License'))
   const required = ['LICENSE', 'NOTICE', 'THIRD-PARTY-NOTICES.md']
   check(dir + ' files allowlist includes LICENSE, NOTICE and THIRD-PARTY-NOTICES.md', Array.isArray(pkg.files) && required.every((file) => pkg.files.includes(file)))
 }
 
-// Every current README license section must describe the PolyForm software license.
+// Every current README license section must describe the Apache-2.0 software license.
 const readmeLicenseFiles = [
   'README.md',
   'README-zh.md',
@@ -139,38 +137,12 @@ const readmeLicenseFiles = [
   'packages/link-feishu/README.md',
 ]
 for (const file of readmeLicenseFiles) {
-  check(file + ' license section mentions PolyForm', /PolyForm/.test(read(file)))
+  check(file + ' license section mentions Apache-2.0', /Apache-2\.0/.test(read(file)))
 }
 
-// Current-state docs must not present Apache-2.0/MIT as the current license. The
-// patterns below deliberately do not match historical sentences such as
-// "Apache-2.0 for advisers@0.2.0-preview.71" or competitor descriptions.
-const staleLicenseClaims = [
-  [/this and future versions are Apache-2\.0/i, 'claims future versions are Apache-2.0'],
-  [/本版本及后续版本为\s*Apache-2\.0/, 'claims future versions are Apache-2.0 (zh)'],
-  [/Licensed under the Apache License/i, 'presents Apache-2.0 as the license'],
-  [/Apache License, Version 2\.0\./, 'presents Apache-2.0 as the license'],
-  [/Apache-2\.0 core (?:free|stays free)/i, 'claims an Apache-2.0 core'],
-]
-const currentDocs = [
-  'README.md',
-  'README-zh.md',
-  'docs/QUICKSTART.md',
-  'docs/POSITIONING.md',
-  'docs/PRICING-CHANNEL.md',
-  ...licensePackages.map((dir) => dir + '/README.md'),
-  'packages/advisers/README-zh.md',
-]
-const stale = []
-for (const file of currentDocs) {
-  const lines = read(file).split('\n')
-  for (let index = 0; index < lines.length; index += 1) {
-    for (const [re, label] of staleLicenseClaims) {
-      if (re.test(lines[index])) stale.push(file + ':' + (index + 1) + ' ' + label)
-    }
-  }
-}
-check('current docs do not claim Apache-2.0/MIT as the current license', stale.length === 0, stale.join('; '))
+// Current-state docs now use Apache-2.0 for software and CC BY-NC-SA 4.0 for docs;
+// the license-section checks above cover the root and package READMEs.
+
 
 // The current version must be the one the user-facing docs advertise.
 const version = versions['advisers']

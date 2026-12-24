@@ -83,7 +83,7 @@ advisers evidence verify <dir> --json                      # 离线 0/1
 | 不授执行权、不可回灌；包外可复制，所以不称访问控制 | “安全分享/权限控制/DRM” |
 | 承诺账 + 逐字证据 + 人工 accept + 交付回执 | “全自动秘书/能替你把事办了” |
 | 中文承诺语义（待独立金标） | “中文护城河/中文界面唯一” |
-| source-available、PolyForm-NC + 商业许可 | “开源”（应写 source-available） |
+| Apache-2.0 开源（软件）+ CC BY-NC-SA 4.0（文档） | “全部 MIT/无任何许可义务” |
 | 回归门通过（回归门不是准确率） | 准确率、优于竞品、人工金标已达标、合规认证、SLA 99.9% |
 | `verified` = 本地证据指针解析成功 | `verified` = 记录为真 / 已核验事实 / 可信时间戳 |
 | 定价与销售主体：待 owner 决定（本页不构成要约） | “可购买/可开票/有免费试用” |
@@ -149,9 +149,9 @@ followup**（见 [CHANGELOG](../CHANGELOG.md) 与 [MAIL-FOLLOWUP.md](MAIL-FOLLOW
 
 ## Pricing / channel（研究建议，不是承诺；owner D1 前只写“待开放”）
 
-PolyForm-NC core free for noncommercial use; commercial use requires a separate
-written commercial license; an optional local pro/support subscription at a personal
-price point is a research recommendation, not an offer. **The single pricing source of
+Apache-2.0 core is free for all uses, including commercial use, without a separate
+licence; an optional local pro/support subscription at a personal price point is a
+research recommendation, not an offer. **The single pricing source of
 truth is [PRICING.md](PRICING.md)**; [COMMERCIAL.md](COMMERCIAL.md) and [FAQ.md](FAQ.md)
 hold the process/boundary text. In 0.5.1 pricing, evaluation terms and ordering are
 **not open yet** (owner D1/D8 pending): no price number, purchase, invoice or free-trial

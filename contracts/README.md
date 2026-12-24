@@ -80,9 +80,8 @@ byte-identical payloads, and the `ADVISERS_MCP_MODERN=off` fallback).
 
 ## License status
 
-Advisers software is PolyForm Noncommercial 1.0.0; documentation/data (including these
-contract artifacts) is CC BY-NC-SA 4.0 (see `../LICENSING.md` and `../LICENSE-DOCS`).
-`LICENSING.md`'s scope list does not yet enumerate `contracts/`; this directory is
-intended to be documentation/data under CC BY-NC-SA 4.0 and every JSON artifact carries
-`x-license`. Changing the legal scope text needs owner/legal confirmation and is out of
-scope for the contracts-only implementation (tracked in `docs/CONTRACTS.md`).
+Advisers software is Apache-2.0; documentation/data (including these contract
+artifacts) is CC BY-NC-SA 4.0 (see `../LICENSING.md` and `../LICENSE-DOCS`).
+`LICENSING.md` enumerates `contracts/` as documentation/data; every JSON artifact
+carries `x-license`. Changing the legal scope text needs owner/legal confirmation and is
+out of scope for the contracts-only implementation (tracked in `docs/CONTRACTS.md`).

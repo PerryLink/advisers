@@ -51,7 +51,7 @@ Hardware/OS requirements:
 | **Portable ZIP** | GitHub Release asset advisers-<version>-win-x64.zip: runtime dependencies + launcher + licenses, Node **not** included | **Offline channel** | **Yes** | For offline/restricted/air-gapped machines and for copying a known-good build between machines. Verified by SHA256SUMS and, when reachable, GitHub artifact attestation. |
 | Scoop | Self-built bucket would wrap the ZIP with depends: nodejs-lts | Not provided in 0.4 | Yes | Re-evaluated for 0.4.5/0.5; no bucket ships with 0.4.0. |
 | winget | Manifest would wrap the ZIP; Node dependency behaviour is unverified | Not provided in 0.4 | Yes | Re-evaluated for 0.5. |
-| Homebrew | macOS/Linux package manager | Not provided | - | Out of scope: Windows-first product, and the PolyForm Noncommercial license is not DFSG-compatible for homebrew/core. |
+| Homebrew | macOS/Linux package manager | Not provided | - | Out of scope: Windows-first product; no homebrew/core formula ships for this project. |
 | MSI/MSIX/Microsoft Store, signed EXE, single-file SEA, auto-updater | - | **Not provided** | - | The product has no automatic update check (see TOS section 9.1 and PRIVACY section 1); code signing is a 0.5+ consideration. |
 
 Use npm unless you are offline or need a self-contained directory. The ZIP is

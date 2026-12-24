@@ -1,145 +1,122 @@
-# Commercial-licensing FAQ
+# Licensing FAQ
 
-> Twelve answers to the questions that come up before a commercial licence can be
-> bought. D1 (2026-11-29) and D8 (2026-12-06) have not decided prices, the selling
-> entity, invoicing, evaluation terms or refunds, so several answers stop at
-> “pending”. The authoritative legal text is [TOS.md](TOS.md) and
-> [LICENSING.md](../LICENSING.md); this FAQ only points at it and is not legal
-> advice. Process and decision package: [COMMERCIAL.md](COMMERCIAL.md). Price page
-> skeleton: [PRICING.md](PRICING.md). Last reviewed 2026-11-24.
+> Twelve answers about the Advisers licences. Since **0.8.0** (2026-12-24) the
+> software is **Apache-2.0** (OSI-approved open source) and documentation, data and
+> design are **CC BY-NC-SA 4.0**. The authoritative legal text is [TOS.md](TOS.md)
+> and [LICENSING.md](../LICENSING.md); this FAQ only points at it and is not legal
+> advice. Optional paid services (support, customization) are not open; see
+> [PRICING.md](PRICING.md). Last reviewed 2026-12-24.
 
 ## 1. What counts as commercial use?
 
 **Short answer.** Paid client work, use inside a for-profit organisation (including
 an internal trial or evaluation), building the software into something you sell, or
-any use from which you reasonably expect commercial application or consideration.
-The exact definitions are [TOS.md](TOS.md) section 3.1.1 and
-[LICENSING.md](../LICENSING.md) (“Commercial use in client work”).
+any use from which you expect commercial benefit. Since 0.8.0 commercial use is
+**permitted under Apache-2.0 without a separate licence**. See [TOS.md](TOS.md)
+section 3.1.1 and [LICENSING.md](../LICENSING.md) (“Commercial use in client work”).
 
-**Status.** Settled by the current TOS/LICENSING text. If it is unclear, ask first
-through [COMMERCIAL.md](COMMERCIAL.md) section 3.
+**Status.** Settled by the current TOS/LICENSING text.
 
-## 2. Is noncommercial use free?
+## 2. Is use free?
 
-**Short answer.** Yes — the public PolyForm Noncommercial 1.0.0 licence permits
-noncommercial purposes, including personal use without anticipated commercial
-application and use by charitable, educational, public research, public safety or
-health, environmental and government institutions. It is not a “free tier” of a
-commercial product and there is no separate commercial feature list.
+**Short answer.** Yes. Apache-2.0 grants a royalty-free licence to use, reproduce,
+modify, distribute and sublicense the software for any purpose, including commercial
+purposes. It is not a “free tier” of a commercial product and there is no separate
+commercial feature list. Comply with Apache-2.0’s notice conditions.
 
 **Status.** Settled by [LICENSING.md](../LICENSING.md) and [TOS.md](TOS.md)
-section 3.1.1.
+section 3.1.
 
 ## 3. Is Advisers released under an OSI-approved licence?
 
-**Short answer.** No. The software is `PolyForm-Noncommercial-1.0.0`, a
-source-available licence; documentation, data and design are CC BY-NC-SA 4.0. The
-repository is source-available, not an OSI-approved project, and the docs say so
-([NOTICE](../NOTICE), [LICENSING.md](../LICENSING.md)).
+**Short answer.** Yes for the software: **Apache-2.0** is OSI-approved. Documentation,
+evaluation data and design materials are CC BY-NC-SA 4.0 (not an open source
+licence). See [NOTICE](../NOTICE), [LICENSING.md](../LICENSING.md) and
+[LICENSE-DOCS](../LICENSE-DOCS).
 
 **Status.** Settled by the current licence files.
 
 ## 4. Can I use Advisers for a paid client deliverable?
 
-**Short answer.** Only after a separate written commercial licence is signed.
-Using the software to produce work for a paying client, or embedding its output in
-a paid deliverable, is commercial use and is not licensed before that signature
-([TOS.md](TOS.md) section 3.1.1, [LICENSING.md](../LICENSING.md)).
+**Short answer.** Yes. Paid client work, embedding the software in a commercial
+service and for-profit internal use are permitted by Apache-2.0 without a separate
+licence. Keep the copyright, licence and attribution notices, ship the Apache-2.0
+text, and state significant changes. Documentation stays CC BY-NC-SA 4.0; outputs you
+produce with templates are yours (LICENSING.md boundary rule 6).
 
-**Status.** Settled as a requirement; the licence text itself is pending D1 item 2/4
-and the lawyer. No commercial licence can be issued yet.
+**Status.** Settled by [TOS.md](TOS.md) sections 3.1/3.1.1 and
+[LICENSING.md](../LICENSING.md).
 
 ## 5. Does a for-profit organisation internal trial count as commercial use?
 
-**Short answer.** Yes. The public licence does not cover a for-profit organisation
-internal trial, evaluation or test, so even an evaluation needs a written
-authorisation ([LICENSING.md](../LICENSING.md) “Commercial use in client work”;
-[TOS.md](TOS.md) section 3.1.1(a)).
+**Short answer.** Yes, but it is permitted under Apache-2.0 like any other commercial
+use. No written authorisation is required.
 
-**Status.** Settled as a requirement; the 30-day evaluation mechanism is pending
-D1 item 2 and is not open.
+**Status.** Settled by [LICENSING.md](../LICENSING.md); the old PolyForm restriction
+applies only to historical releases (0.2.0 through 0.7.x).
 
 ## 6. Can I try Advisers before buying?
 
-**Short answer.** There is no public trial today and no runnable commercial
-evaluation build. A 30-day evaluation is a proposed legal mechanism that can open
-only after a lawyer-approved evaluation licence text exists; until then the honest
-state is “expression of interest, not available”. The synthetic `advisers demo`
-walkthrough and recordings are the only preview artifacts.
+**Short answer.** There is nothing to buy for the software: it is free and open source
+under Apache-2.0. Optional paid support or services are not open today. The synthetic
+`advisers demo` walkthrough and recordings are available previews.
 
-**Status.** Pending D1 item 2 + lawyer. See [COMMERCIAL.md](COMMERCIAL.md)
-section 5.
+**Status.** Core software is available now; optional services are pending.
 
-## 7. What does a commercial licence grant, and can I resell or embed it?
+## 7. What does the licence allow — can I resell or embed it?
 
-**Short answer.** Scope, term, fees, delivery, support and liability are defined
-only by the written commercial licence agreement; this FAQ does not restate them.
-Candidate tiers (when they exist) define the legal scope, not feature gates. The
-public licence does not allow sublicensing or transfer, and the Advisers/PerryLink
-names and logos are not licensed ([LICENSING.md](../LICENSING.md)). Reselling,
-embedding the software in a product, or redistributing a derivative requires the
-written agreement and, for derivative distributions, the conditions in
+**Short answer.** Apache-2.0 permits distribution, modification, embedding and
+sublicensing of the software, provided you keep notices, include the licence text and
+state changes. The Advisers/PerryLink names and logos are not licensed; do not imply
+endorsement. Documentation remains CC BY-NC-SA 4.0 (noncommercial, attribution,
+ShareAlike). See [LICENSING.md](../LICENSING.md) and
 [DERIVED-PROJECTS.md](DERIVED-PROJECTS.md).
 
-**Status.** Pending D1 items 4 (contributor rights/trademark) and the lawyer-drafted
-licence; no grant exists today.
+**Status.** Settled by the current licence texts.
 
 ## 8. Do I need an invoice or a receipt?
 
-**Short answer.** Decide what your organisation needs before asking; invoicing
-depends on the selling entity, which D1 has not fixed. There is no invoice
-promise today, and no payment should be sent before the written licence and
-payment details exist. Receipts, ordinary VAT invoices and special VAT invoices
-are only possible if the chosen entity can issue them.
+**Short answer.** No purchase is required for the software. If optional paid services
+are offered later, invoicing depends on the selling entity, which has not been fixed;
+do not send payment before terms and payment details exist.
 
-**Status.** Pending D1 item 1 (selling entity and invoicing).
+**Status.** Not applicable to the software licence; optional services pending.
 
-## 9. Is the 30-day evaluation itself commercial use?
+## 9. Is there a 30-day evaluation?
 
-**Short answer.** For a for-profit organisation, yes: evaluation and internal
-trials are commercial use under the current licence, so they require an explicit
-written evaluation licence even when no money is paid. Noncommercial evaluation by
-a permitted noncommercial user stays under the public licence.
+**Short answer.** Not for the software — no evaluation licence is needed because
+Apache-2.0 already permits evaluation and commercial use. Any evaluation for optional
+paid services would be a separate mechanism and is not open.
 
-**Status.** Settled as a requirement; the evaluation mechanism is pending D1
-item 2 and is not open.
+**Status.** Software evaluation is unrestricted; optional-service evaluation pending.
 
 ## 10. Are non-profits, students and public institutions covered?
 
-**Short answer.** Charitable organisations, educational institutions, public
-research organisations, public safety or health organisations, environmental
-protection organisations and government institutions are permitted noncommercial
-users under the public licence; individual students doing private study are also
-covered when there is no anticipated commercial application. There is no separate
-“free commercial licence” for these groups.
+**Short answer.** Yes — like everyone else, under Apache-2.0, with no separate
+“free licence” needed.
 
-**Status.** Settled by [LICENSING.md](../LICENSING.md) (“Permitted purposes”) and
-[TOS.md](TOS.md) section 3.1.1.
+**Status.** Settled by [LICENSING.md](../LICENSING.md).
 
 ## 11. How do I ask a licensing question without posting personal data?
 
-**Short answer.** Open a GitHub issue with the title prefix `[commercial-license]`
-and describe only the request type (evaluation, individual, studio, other) and the
-use case in general terms. Do not post a legal entity name, contact details, tax
-ID, client names, contracts, credentials or ledger data: public issues are stored
-by GitHub and may be outside your jurisdiction ([TOS.md](TOS.md) section 15.3).
-Details will be requested through the private channel once D1 item 3 exists.
+**Short answer.** Open a GitHub issue at
+<https://github.com/PerryLink/advisers/issues> and describe only the request type and
+use case in general terms. Do not post a legal entity name, contact details, tax ID,
+client names, contracts, credentials or ledger data: public issues are stored by
+GitHub and may be outside your jurisdiction ([TOS.md](TOS.md) section 15.3).
 
-**Status.** Public triage exists; the private channel and its data fields are
-pending D1 item 3 ([COMMERCIAL.md](COMMERCIAL.md) section 3).
+**Status.** Public triage exists; no private data channel is required for a licence
+question.
 
 ## 12. Why is there no public price?
 
-**Short answer.** D1 has not decided the selling entity, the evaluation text or
-the invoicing capability, so a public number could not be honoured. [PRICING.md](PRICING.md)
-is the single future price source and currently marks every row “pending / 待开放”.
-Do not treat any number in older research notes or third-party summaries as a
-current price or offer.
+**Short answer.** The software is free under Apache-2.0, so there is no software price.
+[PRICING.md](PRICING.md) is a skeleton for optional services and marks anything
+undecided; do not treat any number in older research notes as a current price or
+offer.
 
-**Status.** Pending D1 (2026-11-29); numbers will appear only in
-[PRICING.md](PRICING.md) after the decision.
+**Status.** Software licence is settled; optional-service pricing is pending.
 
-> Related: [COMMERCIAL.md](COMMERCIAL.md) (process, inquiry, evaluation, sales pack),
-> [PRICING.md](PRICING.md) (skeleton, no offer), [TOS.md](TOS.md),
-> [LICENSING.md](../LICENSING.md). This FAQ is not legal advice and does not create
-> a licence; the signed written agreement governs.
+> Related: [COMMERCIAL.md](COMMERCIAL.md), [PRICING.md](PRICING.md), [TOS.md](TOS.md),
+> [LICENSING.md](../LICENSING.md). This FAQ is not legal advice and does not create a
+> licence.

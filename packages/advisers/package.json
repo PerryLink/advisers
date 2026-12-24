@@ -17,7 +17,7 @@
     "dsh"
   ],
   "author": "PerryLink contributors",
-  "license": "PolyForm-Noncommercial-1.0.0",
+  "license": "Apache-2.0",
   "type": "module",
   "main": "./index.js",
   "bin": {

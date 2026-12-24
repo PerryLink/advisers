@@ -1,7 +1,7 @@
 {
   "schema": "advisers.tos/1",
-  "version": "2026.11.4",
-  "effectiveFrom": "2026-11-21",
+  "version": "2026.12.1",
+  "effectiveFrom": "2026-12-24",
   "language": "zh-CN",
   "canonical": "docs/TOS.md",
   "shortNotice": "docs/DISCLAIMER.md",
@@ -11,22 +11,22 @@
     {
       "path": "terms.zh-CN.md",
       "source": "docs/TOS.md",
-      "sha256": "c5c3ba338e31858fad891d7730fb5b21226438307b4ef4980023773c656bf6eb"
+      "sha256": "e60b6651d262cdb85135b1d346a23e7a4d4d1203073c52d822218c0bc1828832"
     },
     {
       "path": "summary.zh-CN.md",
       "source": "docs/DISCLAIMER.md",
-      "sha256": "35a7ef4386df1997f03993c21a44c18a9d4ca003d5bbc3ee1ac3de84a184b2f5"
+      "sha256": "9ab6fec82c630cbd2b588412cdf8d0f00471e99a96469e928dde4d3e42714e4e"
     },
     {
       "path": "privacy.zh-CN.md",
       "source": "docs/PRIVACY.md",
-      "sha256": "ec94ef7d6afcb50f7320304aba3b96f8c3b2de0775946bbd8b57e0003f2a535f"
+      "sha256": "130ea25e85e3fde23cbd7fe32349f45996d681aaab2ea746221eb2fa11a43164"
     },
     {
       "path": "safety.zh-CN.md",
       "source": "docs/SAFETY.md",
-      "sha256": "d349722de12ef28c5216e85fdeccdf1bf71568e3abf956487e74d48c477e9c30"
+      "sha256": "d2930f4f07a6d13a037b29ed8af2201e1a0f866f8b57b7dd29046ec60925d20d"
     }
   ]
 }

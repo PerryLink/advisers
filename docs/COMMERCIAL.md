@@ -1,5 +1,12 @@
 # Commercial licensing: process, inquiry and sales-pack inventory
 
+> **License update 2026-12-24:** Advisers software is now **Apache-2.0** and commercial
+> use needs no separate commercial licence. This page is retained as historical process
+> and inventory for optional paid services; statements below that commercial use
+> requires a written licence describe the pre-0.8.0 PolyForm model. Pricing, selling
+> entity and invoicing for optional services remain undecided and nothing here is an
+> offer.
+
 > **Status: process and inventory only — D1/G6 not decided.** Owner decision D1
 > (due 2026-11-29) and D8 (evaluation, due 2026-12-06) have not fixed the selling
 > entity, prices, invoicing, evaluation terms or refund policy. Nothing here is an

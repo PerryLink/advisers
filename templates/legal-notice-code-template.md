@@ -1,7 +1,7 @@
 # Legal notice code template（扩展点合规注释模板）
 
 > 用途：给 Advisers 的代码扩展点、第三方扩展与衍生项目提供统一的法务提示注释。
-> 版本：与 `docs/TOS.md` 同步（当前 **v2026.11.4**，清单见 `packages/advisers/lib/tos/manifest.json`）。
+> 版本：与 `docs/TOS.md` 同步（当前 **v2026.12.1**，清单见 `packages/advisers/lib/tos/manifest.json`）。
 > 适用：新增或修改扩展点（Link/通知外发/Office 模板/工具注册/策略包/DLC 加载器/TTS 合成入口等）时，把对应语言的注释块放到实现文件顶部或扩展点入口处。
 > 注意：注释不是运行期门禁；运行期确认与 manifest 校验由对应功能实现。**不得因为加了注释就省略同意门、审计与 AI 标识。**
 
@@ -9,9 +9,9 @@
 
 | 字段 | 说明 | 示例 |
 |---|---|---|
-| `TOS_VERSION` | 注释所依据的 TOS 版本，必须与 `lib/tos/manifest.json` 的 `version` 一致 | `2026.11.4` |
+| `TOS_VERSION` | 注释所依据的 TOS 版本，必须与 `lib/tos/manifest.json` 的 `version` 一致 | `2026.12.1` |
 | `EXTENSION_POINT` | 扩展点标识（稳定、可检索；未来可登记到扩展点注册表） | `ep:link.send`、`ep:office.template` |
-| `LICENSE` | 该文件的许可证（软件类文件为 PolyForm NC 1.0.0） | `PolyForm-Noncommercial-1.0.0` |
+| `LICENSE` | 该文件的许可证（软件类文件为 Apache-2.0） | `Apache-2.0` |
 
 ## 2. JavaScript / TypeScript（主模板）
 
@@ -19,7 +19,7 @@
 /* ADVISERS-LEGAL-NOTICE v1
  * Extension point: <EXTENSION_POINT>
  * TOS: Advisers Terms of Service v<TOS_VERSION> (docs/TOS.md);
- *      license: PolyForm Noncommercial 1.0.0 (noncommercial use only; see LICENSE/LICENSING.md).
+ *      license: Apache License 2.0 (see LICENSE/LICENSING.md).
  *
  * By modifying, distributing, or loading this extension you agree to the TOS. You must:
  *  1) keep the content-safety review, local audit chain, and AI-generated-content labels intact;
@@ -40,8 +40,8 @@
 ```js
 /* ADVISERS-LEGAL-NOTICE v1
  * Extension point: ep:link.send
- * TOS: Advisers Terms of Service v2026.11.4 (docs/TOS.md);
- *      license: PolyForm Noncommercial 1.0.0 (noncommercial use only; see LICENSE/LICENSING.md).
+ * TOS: Advisers Terms of Service v2026.12.1 (docs/TOS.md);
+ *      license: Apache License 2.0 (see LICENSE/LICENSING.md).
  * ...
  */
 export interface LinkProvider {
@@ -55,21 +55,21 @@ export interface LinkProvider {
 # ADVISERS-LEGAL-NOTICE v1
 # Extension point: <EXTENSION_POINT>
 # TOS: Advisers Terms of Service v<TOS_VERSION> (docs/TOS.md);
-#      license: PolyForm Noncommercial 1.0.0 (noncommercial use only).
+#      license: Apache License 2.0 (see LICENSE/LICENSING.md).
 # Do not use this extension for unlawful/infringing/deceptive/harassing/unlabeled content.
 # 本扩展点受 Advisers 服务条款约束；不得移除内容安全审核、审计与 AI 标识。
 ```
 
 ```sh
 # ADVISERS-LEGAL-NOTICE v1
-# Extension point: <EXTENSION_POINT> · TOS v<TOS_VERSION> (docs/TOS.md) · PolyForm-NC-1.0.0
+# Extension point: <EXTENSION_POINT> · TOS v<TOS_VERSION> (docs/TOS.md) · Apache-2.0
 # 不得用于违法/侵权/冒充/未标识内容；不得移除内容安全、审计与 AI 标识。
 ```
 
 ## 4. 单行变体（空间受限时）
 
 ```js
-// ADVISERS-LEGAL-NOTICE v1 · ep:<EXTENSION_POINT> · TOS v<TOS_VERSION> (docs/TOS.md) · PolyForm-NC-1.0.0 · no unlawful/unlabeled use
+// ADVISERS-LEGAL-NOTICE v1 · ep:<EXTENSION_POINT> · TOS v<TOS_VERSION> (docs/TOS.md) · Apache-2.0 · no unlawful/unlabeled use
 ```
 
 ## 5. 非代码资产（DLC / 内容包 manifest）
@@ -83,8 +83,8 @@ export interface LinkProvider {
   "name": "示例内容包",
   "version": "1.0.0",
   "author": "Name <contact@example.com>",
-  "license": "PolyForm-Noncommercial-1.0.0",
-  "tosVersion": "2026.11.4",
+  "license": "Apache-2.0",
+  "tosVersion": "2026.12.1",
   "permissions": ["fs.read", "net"],
   "contentSafety": { "reviewed": true, "languages": ["zh-CN"], "notes": "..." }
 }

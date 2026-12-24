@@ -5,10 +5,10 @@
 > **Notice** — Advisers is a local-first work assistant, not a companion, lawyer, doctor
 > or financial adviser; AI output can be wrong. Illegal, infringing, fraudulent,
 > harassing or forged use is prohibited; label AI-generated content as required; minors
-> need guardian consent. The software is **source-available, not open source**
-> (PolyForm Noncommercial 1.0.0; paid client work needs a separate written commercial
-> licence); docs, data and design are CC BY-NC-SA 4.0. Read the
-> [Terms of Service](docs/TOS.md) (v2026.11.4), [Disclaimer](docs/DISCLAIMER.md),
+> need guardian consent. The software is **open source under Apache-2.0**
+> (commercial use, including paid client work, needs no separate licence); docs, data
+> and design are CC BY-NC-SA 4.0. Read the
+> [Terms of Service](docs/TOS.md) (v2026.12.1), [Disclaimer](docs/DISCLAIMER.md),
 > [Safety](docs/SAFETY.md), [Privacy](docs/PRIVACY.md) and [LICENSING.md](LICENSING.md)
 > before use. The local database is **not encrypted by default** (DeepSeek is the
 > default model provider; see the Privacy notice for the full egress list).
@@ -61,7 +61,7 @@ are deprecated with `Superseded by 0.7.0` pointers (`0.3.0`–`0.5.0` already we
 see [docs/RELEASING.md](docs/RELEASING.md) §7/§13). The repository is lockstep at
 `0.7.0`. No schema migration (still **v23**), no new network path and no new
 runtime dependency; MCP stays **8 tools / 5 resources**, DSH **6 tools**, and the
-legal texts stay **v2026.11.4**.
+legal texts stay **v2026.12.1**.
 
 `0.7.0` closes the delivery-acceptance loop in receipt packs: acceptance
 records written by `deliveries accept` are copied into additive
@@ -90,8 +90,9 @@ dependency overrides and `check-deps --strict`). See
 [docs/PORTABILITY.md](docs/PORTABILITY.md) and
 [docs/AGENT-INTEROP.md](docs/AGENT-INTEROP.md) for those features.
 
-Owner decisions remain open and are not invented here: **D1/D8** pricing and
-commercial licensing, **D10b** legal texts v2026.11.5, **D2** human-gold budget,
+Owner decisions remain open and are not invented here: **D1/D8** optional
+pricing/services (the software licence is settled: **Apache-2.0 since 2026-12-24**),
+**D10b** remaining legal-text/data-surface updates, **D2** human-gold budget,
 **D9** MCP write/handoff-claim surface (no MCP claim tool was added), and **D13**
 encrypted-handoff boundary beyond the opt-in bundle transport encryption. The
 npm `next`/deprecation cleanup was completed on 2026-12-19. See
@@ -154,30 +155,31 @@ evidence](docs/QUALITY.md), [reachability](docs/REACH.md) and the
 
 ## License
 
-Advisers is **source-available, not open source**. From `0.2.0` the licenses are split
-(neither is retroactive):
+Advisers software is **open source under Apache-2.0** from `0.8.0`; documentation, data
+and design remain under CC BY-NC-SA 4.0 (neither change is retroactive):
 
 - **Software** — `packages/**`, `scripts/**`, `.github/**`, package manifests, and the
   README/NOTICE/THIRD-PARTY-NOTICES shipped in npm tarballs:
-  [PolyForm Noncommercial License 1.0.0](https://polyformproject.org/licenses/noncommercial/1.0.0)
-  (SPDX: `PolyForm-Noncommercial-1.0.0`). Noncommercial use only; use by or for a
-  for-profit organization requires a separate commercial license.
+  [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0)
+  (SPDX: `Apache-2.0`). Commercial use, including paid client work, is permitted
+  without a separate commercial license.
 - **Documentation, data and design** — root docs, `docs/**`, `eval/**`, `examples/**`,
   `templates/**`: [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/)
   (SPDX: `CC-BY-NC-SA-4.0`). Attribution, noncommercial use and ShareAlike apply.
 
-Prior releases keep the licenses they were published under: MIT releases stay MIT and
+Prior releases keep the licenses they were published under: MIT releases stay MIT,
 releases published under Apache-2.0 before `0.2.0` (up to the 2026-11-17 preview) stay
-Apache-2.0. See [LICENSE](LICENSE),
+Apache-2.0, and `0.2.0` through `0.7.x` stay under PolyForm Noncommercial 1.0.0
+(software) and CC BY-NC-SA 4.0 (docs). See [LICENSE](LICENSE),
 [LICENSE-DOCS](LICENSE-DOCS), [NOTICE](NOTICE) and [LICENSING.md](LICENSING.md) for the
-definitive policy, required notices and the commercial-licensing channel.
+definitive policy and required notices.
 
-**Commercial licensing and pricing:** [docs/PRICING.md](docs/PRICING.md) is the
-single future price source and is currently a **skeleton** — prices, evaluation
-terms and ordering are **not open yet** (owner decisions D1/D8 pending), so nothing
-there is an offer or quotation. [docs/COMMERCIAL.md](docs/COMMERCIAL.md) covers the
-process and the private inquiry channel; [docs/FAQ.md](docs/FAQ.md) answers the 12
-commercial-licensing questions. The definitive licence text remains
-[LICENSING.md](LICENSING.md) and [TOS.md](docs/TOS.md).
+**Commercial use and pricing:** commercial use of the software needs no separate
+licence. [docs/PRICING.md](docs/PRICING.md) remains a **skeleton** for optional
+services — prices, evaluation terms and ordering are **not open yet** (remaining
+pricing/evaluation decisions pending), so nothing there is an offer or quotation.
+[docs/COMMERCIAL.md](docs/COMMERCIAL.md) covers the process and inquiry channel;
+[docs/FAQ.md](docs/FAQ.md) answers related questions. The definitive licence text
+remains [LICENSING.md](LICENSING.md) and [TOS.md](docs/TOS.md).
 
 Advisers is an independent core, not coupled to the famling desktop pet.

@@ -3,7 +3,7 @@
 > Current status: **`0.7.0` (2026-12-16) is the npm `latest`** (`next` also points
 > at `0.7.0`; 0.5.1–0.6.0 are deprecated with `Superseded by 0.7.0` pointers, and 0.3.0–0.5.0 were already deprecated).
 > The repository is lockstep at `0.7.0`; **no schema change** (still v23), no new
-> network path, no new runtime dependency; MCP 8/5, DSH 6, legal texts v2026.11.4.
+> network path, no new runtime dependency; MCP 8/5, DSH 6, legal texts v2026.12.1.
 > 0.7.0 carries operator-recorded delivery acceptance into receipt packs
 > (additive `manifest.deliveries[].acceptance`; README/receipt.docx display;
 > `acceptanceCount` in CLI JSON; both verifiers validate shape and warn that it
@@ -24,7 +24,7 @@
 > remain the record for the 0.5 line. The checkout sections below remain the
 > development path.
 
-> **Before you start** — read the [Terms of Service](TOS.md) (v2026.11.4,
+> **Before you start** — read the [Terms of Service](TOS.md) (v2026.12.1,
 > effective 2026-11-21), [Disclaimer](DISCLAIMER.md), [Safety & content review](SAFETY.md),
 > and [Privacy & data-flow notice](PRIVACY.md). AI output can be wrong; illegal,
 > infringing, deceptive, or unlabeled synthetic content is prohibited.

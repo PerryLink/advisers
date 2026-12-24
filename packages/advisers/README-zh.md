@@ -23,8 +23,8 @@ advisers export
 > **AI 与法律提示** —— Advisers 是本地优先的工作助手，不是情感陪伴，也不提供法律、医疗、
 > 金融等专业意见；AI 输出可能出错，使用前请自行核验。禁止用于违法、侵权、欺诈、骚扰、
 > 伪造或未标识合成内容等用途；未成年人须经监护人同意。
-> 软件许可：PolyForm Noncommercial 1.0.0（源码可见、非 OSI 开源；商业使用须另行取得许可）。
-> 使用前请阅读[服务条款](https://github.com/PerryLink/advisers/blob/main/docs/TOS.md)（v2026.11.4）、
+> 软件许可：Apache License 2.0（开源；商业使用无需另行取得许可）。
+> 使用前请阅读[服务条款](https://github.com/PerryLink/advisers/blob/main/docs/TOS.md)（v2026.12.1）、
 > [免责声明](https://github.com/PerryLink/advisers/blob/main/docs/DISCLAIMER.md)、
 > [安全与内容审核说明](https://github.com/PerryLink/advisers/blob/main/docs/SAFETY.md) 与
 > [隐私与数据流说明](https://github.com/PerryLink/advisers/blob/main/docs/PRIVACY.md)。
@@ -36,7 +36,7 @@ CLI 是**本地优先的可验证交付与承诺账本**：一个 REPL、用户�
 
 ## 状态
 
-`0.7.0` 是当前版本（2026-12-16）。它把 `deliveries accept` 写入的操作者验收记录带入交付回执包：由 `deliveries --receipt` 写入 additive `manifest.deliveries[].acceptance`，在 README.txt 与 receipt.docx 展示（CLI JSON 增加 `acceptanceCount`）；Node 校验器与 `verify.html` 校验其结构并提示“操作者填写、未经验证”，仍不是电子签名、可信时间戳或送达证明。中文错误 fallback hint 现覆盖全部已注册 CLI 错误码（显式 hint 仍优先）。无 schema 变化（仍为 v23）、无新增出网路径、无新增运行时依赖；MCP 8/5、DSH 6 不变，法务文本仍为 v2026.11.4。npm `next` 也指向 `0.7.0`；0.5.1–0.6.0 已 deprecate（0.3.0–0.5.0 此前已 deprecate）。D1/D8 价格与商业许可、D10b 法务 v2026.11.5、D2 人工金标、D9 MCP 写面/handoff claim（未新增）与 D13 加密 handoff 边界（只做 opt-in bundle 传输加密）仍未落地。`0.6.0` 及更早版本可按版本号安装但已被取代，请使用 `0.7.0`。schema v23（0.5.1 引入）是单向迁移，0.6.0/0.7.0 均无 schema 变化。六个发布包由 GitHub Actions OIDC/Trusted Publishing 发布，带 SLSA provenance；Release notes（SBOM、`SHA256SUMS`、发布质量报告）：<https://github.com/PerryLink/advisers/releases/tag/v0.7.0>。
+`0.7.0` 是当前版本（2026-12-16）。它把 `deliveries accept` 写入的操作者验收记录带入交付回执包：由 `deliveries --receipt` 写入 additive `manifest.deliveries[].acceptance`，在 README.txt 与 receipt.docx 展示（CLI JSON 增加 `acceptanceCount`）；Node 校验器与 `verify.html` 校验其结构并提示“操作者填写、未经验证”，仍不是电子签名、可信时间戳或送达证明。中文错误 fallback hint 现覆盖全部已注册 CLI 错误码（显式 hint 仍优先）。无 schema 变化（仍为 v23）、无新增出网路径、无新增运行时依赖；MCP 8/5、DSH 6 不变，法务文本仍为 v2026.12.1。npm `next` 也指向 `0.7.0`；0.5.1–0.6.0 已 deprecate（0.3.0–0.5.0 此前已 deprecate）。D1/D8 价格与商业许可、D10b 法务 v2026.11.5、D2 人工金标、D9 MCP 写面/handoff claim（未新增）与 D13 加密 handoff 边界（只做 opt-in bundle 传输加密）仍未落地。`0.6.0` 及更早版本可按版本号安装但已被取代，请使用 `0.7.0`。schema v23（0.5.1 引入）是单向迁移，0.6.0/0.7.0 均无 schema 变化。六个发布包由 GitHub Actions OIDC/Trusted Publishing 发布，带 SLSA provenance；Release notes（SBOM、`SHA256SUMS`、发布质量报告）：<https://github.com/PerryLink/advisers/releases/tag/v0.7.0>。
 
 - **0.7.0 新增**：交付验收进入回执 manifest/README/receipt.docx（additive `deliveries[].acceptance`；结构校验+未验证警告；旧校验器忽略但校验和仍核对）；中文错误 fallback hint 覆盖全部已注册 CLI 错误码。
 - **0.6.0 新功能**：handoff（schema v23 接续对象；claim 是阅读回执，不是授权）、deliveries accept（不是电子签名）、回执包 `verify.html`（manifest.verifier additive；旧 v1/v2 包仍可验）、加密 bundle（opt-in，外 metadata 仍明文）、CSV 迁移（dry-run 零写、冲突策略、单事务+审计）、disclosures ls（只读披露签发视图）、mcp print-config、demo --quick。
@@ -58,7 +58,7 @@ CLI 是**本地优先的可验证交付与承诺账本**：一个 REPL、用户�
 - **0.4.0 Policy/Evidence**：决策引擎、一次性 decision token、egress 注册表、独立 TOS/模型同意存储（`consent.json`，0600 原子写）、四态 evidence resolver + `mail`/`kb_chunk`/`kb_page` 来源与回执包 v2 `verificationBasis`；
 - **0.4.0 回款**：`receivable add|ls|show|edit|void` + `payment add|ls|void`（整数分、四币种、部分/多笔/超额/void、同事务自动完成承诺）、逐币种合计与账龄、`client export --pack`（manifest + `SHA256SUMS` + 离线校验器）；金额不进回执、MCP、DSH 与 Pet Brief；
 - **0.4.0 MCP modern dual-era**：`server/discover`、modern 方法 allowlist 与 `resultType`/`ttlMs`/`cacheScope` envelope；legacy 响应逐字节不变，`ADVISERS_MCP_MODERN=off` 可回退；8 tools / 5 resources，DSH 6 tools；
-- **0.4.0 Windows/法务**：`windows-full` CI 与便携 ZIP 构建/校验（npm 仍是正式渠道，`docs/WINDOWS.md` 限定支持范围）；TOS/PRIVACY/SAFETY/DISCLAIMER 升级到 v2026.11.4。
+- **0.4.0 Windows/法务**：`windows-full` CI 与便携 ZIP 构建/校验（npm 仍是正式渠道，`docs/WINDOWS.md` 限定支持范围）；TOS/PRIVACY/SAFETY/DISCLAIMER 升级到 v2026.12.1。
 - **0.5.3 元数据补丁**：包 README 写明当前版本、`dsh-advisers` 描述列出六个工具、`@deepseek-ai/dsh-tools` 改为 `dsh-advisers` 的 peer/dev 依赖、移除不实 cordis 元数据、文档写明 `next` 仍为 0.5.1；无 CLI/schema/契约/法务变化。
 - **0.5.2 安全补丁**：`purge`/`kb purge`/`mail purge`/`client merge` 在第一次写入前创建 fail-closed 托管安全备份（备份失败则非零退出、账本不动），真实 `sync pull --json` 输出机器可读文档；无 schema 变化。0.5.0/0.5.1 的宣称缺口记录在 `docs/ERRATA-0.5.0.md` §6。
 - **0.5.1 收尾**：只读 `mail followup`（只读本地 header 的等待回复状态，不发信/不联网/不进 MCP）、schema v23 单次跳变、`scripts/bundle-drill.mjs` + `import --bundle --verify --expect-dataDigest` + bundle `FORMAT.md`、`context_pack.create` 审计 + 宿主侧 `advisers_pack_verify` 格式分派，以及发布级质量证据（`docs/QUALITY.md`、`check-release --eval-evidence`）。0.5.0 发布说明的更正见 `docs/ERRATA-0.5.0.md`。
@@ -78,15 +78,15 @@ npm 包内随附 CLI、`lib/tos/` 下的法律文本和本 README；完整文档
 
 ## 许可
 
-软件采用 [PolyForm Noncommercial License 1.0.0](LICENSE)（SPDX
-`PolyForm-Noncommercial-1.0.0`），见 [LICENSE](LICENSE) 与 [NOTICE](NOTICE)。这是
-**源码可见、非开源**的许可，不是 OSI 认证的开源许可；商业使用需另行取得商业授权
-（在 <https://github.com/PerryLink/advisers/issues> 提出申请）。
+软件采用 [Apache License 2.0](LICENSE)（SPDX `Apache-2.0`），见 [LICENSE](LICENSE) 与
+[NOTICE](NOTICE)。这是 OSI 认证的开源许可；商业使用（含为付费客户交付）无需另行取得
+商业授权。
 
 仓库的文档、评测数据与设计材料采用
 [CC BY-NC-SA 4.0](https://github.com/PerryLink/advisers/blob/main/LICENSE-DOCS)；
-本包 README 随软件分发，适用 PolyForm NC。第三方组件保留各自许可，见
+本包 README 随软件分发，适用 Apache-2.0。第三方组件保留各自许可，见
 [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md)。
 
-0.2.0 之前发布的版本保留原许可（MIT；至 2026-11-17 的 preview 版本为
-Apache-2.0），不追溯。详见仓库 LICENSING.md、LICENSE-DOCS 与 NOTICE。
+0.8.0 之前发布的版本保留原许可（MIT；至 2026-11-17 的 preview 版本为
+Apache-2.0；0.2.0 至 0.7.x 为 PolyForm Noncommercial 1.0.0），不追溯。详见仓库
+LICENSING.md、LICENSE-DOCS 与 NOTICE。

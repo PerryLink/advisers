@@ -380,8 +380,8 @@ bundle in the Advisers monorepo (packages/dsh-advisers).
   "dsh": { "bundle": { "patch": "./cordis.patch.yml" } }; the patch is in the repo.
 - Evidence: node scripts/host-smoke.mjs --host dsh --json passes in the repo
   (configuration-level static check only — not a real-host verification).
-- License: software is PolyForm Noncommercial 1.0.0 (source-available; commercial
-  use requires a separate written licence), docs are CC BY-NC-SA 4.0.
+- License: software is Apache-2.0 (open source; commercial use permitted without a
+  separate licence), docs are CC BY-NC-SA 4.0.
 - Related: dsh-famling already references the read-only Advisers brief.
 
 Entry file: data/plugins/PerryLink__advisers--packages-dsh-advisers.yml.
