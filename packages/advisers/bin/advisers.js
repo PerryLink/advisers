@@ -153,6 +153,9 @@ const loadMailWatch = lazyModule(() => import('../lib/mail-watch.js'))
 const loadCredentials = lazyModule(() => import('../lib/credentials.js'))
 const loadConsent = lazyModule(() => import('../lib/consent.js'))
 const loadPolicy = lazyModule(() => import('../lib/policy/index.js'))
+// Phase 2 domain command modules (lazy-loaded on demand).
+const loadMcpCommand = lazyModule(() => import('../lib/commands/mcp.js'))
+const loadOcrCommand = lazyModule(() => import('../lib/commands/ocr.js'))
 const loadMailStore = lazyModule(() => import('../lib/mail-store.js'))
 // 0.5.1 (051-S5): `mail followup` read model lives in its own module so
 // lib/mail.js keeps its 0.4.3 exports; bin is the only wiring point (TOS/usage/
@@ -5310,6 +5313,14 @@ async function doctor(args = []) {
       // 0.2.3 Wave 1: quick_check/FTS moved behind --check-db so the default
       // doctor stays sub-200ms on a large ledger.
       check('sqlite', true, `${DB} (opened read-only; run --check-db for quick_check + FTS integrity)`)
+      try {
+        const sv = store.db?.prepare('SELECT sqlite_version() AS v').get()?.v
+        if (sv) {
+          const { checkSqliteVersion } = await import('../lib/ledger-read.js')
+          const verdict = checkSqliteVersion(sv)
+          check('sqlite-version', true, verdict.safe ? `${verdict.version} (ok)` : `${verdict.version} (warning: ${verdict.warning})`)
+        }
+      } catch {}
       const audit = store.verifyAudit()
       check('audit', audit.ok, audit.ok ? `${audit.count} entries` : `BROKEN at seq ${audit.seq}`)
       check('schema', true, String(store.schemaVersion() ?? '?'))
@@ -11880,83 +11891,24 @@ function mcpPrintConfigCommand(args) {
  * cannot be appended fails closed (a created candidate is rolled back).
  */
 async function mcpServer() {
-  ensureHome()
-  // 0.2.3 P0-2 / §4.8: `initialize` is protocol-only. The writable store (writer
-  // lock + audit sink) opens now, but the LEDGER is loaded lazily on the first
-  // tool that needs it, and only the tables that tool reads — so a 200k-row
-  // ledger no longer costs ~2s before the first response. mcp still writes audit
-  // rows, so it keeps the writer lock (0.3 makes it a shared writer).
-  const store = dbStore()
-  const loadLedgerFor = (kind) => {
-    if (mode === 'json') return loadJson()
-    if (!store) return new Ledger(LOCAL_PORTS)
-    if (kind === 'matters') return Ledger.fromParts({ version: 1, matters: store.loadMatters() }, LOCAL_PORTS)
-    // 0.2.5 A-2: the read models' clearance gate needs each commitment's matter
-    // secrecy, so the commitments view also loads the small matters table.
-    if (kind === 'commitments') {
-      return Ledger.fromParts({ version: 1, matters: store.loadMatters(), commitments: store.loadCommitments() }, LOCAL_PORTS)
-    }
-    return Ledger.fromJSON(store.load(), LOCAL_PORTS)
-  }
-  const { createMcpServer } = await loadMcpServer()
-  // 0.3.2 P2-1: give the MCP read models the narrow commitment projection so the
-  // first tools/call does not map the whole ledger. Without a SQLite store (JSON
-  // mode) the options stay undefined and the server keeps the legacy path.
-  const narrowCommitments = typeof store?.projectCommitmentReadModel === 'function'
-    ? {
-        loadCommitmentView: (options) => store.read(() => store.projectCommitmentReadModel(options)),
-        loadCommitmentRecords: (ids) => store.read(() => {
-          const byId = new Map()
-          for (const id of ids) {
-            const record = store.getCommitment(id)
-            if (record) byId.set(id, record)
-          }
-          return byId
-        }),
-      }
-    : {}
-  const server = createMcpServer({
-    store,
-    loadLedger: loadLedgerFor,
-    ...narrowCommitments,
+  const { runMcpCommand } = await loadMcpCommand()
+  await runMcpCommand({
+    ensureHome,
+    dbStore,
+    mode,
+    loadJson,
+    Ledger,
+    localPorts: LOCAL_PORTS,
+    loadMcpServer,
     version: VERSION,
-    audit: (entry) => store?.appendAudit(entry),
+    friendlyError,
   })
-  // Robustness audit P2-3: a closed client stdout surfaces as an asynchronous
-  // 'error' event (EPIPE) and used to reach the global uncaughtException handler
-  // as "write EPIPE"/exit 1. The MCP host went away, so exit cleanly (0).
-  const onStdoutError = (error) => {
-    if (error?.code === 'EPIPE') {
-      try { process.stdin.pause() } catch {}
-      process.exit(0)
-    }
-    console.error(`advisers: ${friendlyError(error)}`)
-    process.exit(1)
-  }
-  process.stdout.on('error', onStdoutError)
-  try {
-    await server.serve(process.stdin, process.stdout)
-  } finally {
-    process.stdout.removeListener('error', onStdoutError)
-  }
 }
 
 async function ocrCommand(args) {
-  const file = args.find((a) => !a.startsWith('--'))
-  if (!file) { console.error('usage: advisers ocr <image> [--out text]'); process.exitCode = 1; return }
-  try {
-    const { runLocalOcr } = await loadOcr()
-    const text = await runLocalOcr(file)
-    const outIdx = args.indexOf('--out')
-    if (outIdx >= 0 && args[outIdx + 1]) {
-      writeFileSync(args[outIdx + 1], text + '\n', { mode: 0o600 })
-      dbStore()?.appendAudit({ actor: 'local', action: 'ocr.local', allowed: true, reason: basename(args[outIdx + 1]) })
-      console.log(`wrote ${args[outIdx + 1]} (${text.length} chars)`)
-    } else {
-      dbStore()?.appendAudit({ actor: 'local', action: 'ocr.local', allowed: true, reason: basename(file) })
-      console.log(text)
-    }
-  } catch (error) { console.error(`ocr failed: ${error.message}`); process.exitCode = 1 }
+  const { runOcrCommand } = await loadOcrCommand()
+  const code = await runOcrCommand(args, { loadOcr, dbStore })
+  if (code !== 0) process.exitCode = code
 }
 
 function vaultPass() {

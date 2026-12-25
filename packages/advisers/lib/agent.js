@@ -13,6 +13,7 @@ import {
   untrustedBlocks,
   wrapUntrusted,
 } from './untrusted.js'
+import { DEFAULT_READ_ONLY_TOOLS, scheduleToolBatch } from './runtime/loop-queue.js'
 
 const OFFICE_KINDS = ['docx', 'xlsx', 'pptx', 'xmind', 'mermaid', 'drawio']
 const TEMPLATE_NAMES = ['weekly', 'budget', 'presentation', 'flow', 'mindmap', 'minutes', 'notice']
@@ -760,7 +761,21 @@ export async function runAgent({
   signal,
   untrusted,
   safetyKey,
+  loopQueue = null,
+  onEvent = null,
+  stream = false,
+  maxParallelTools = 4,
+  steerGraceMs = 250,
+  transformContext = null,
+  coordinator = null,
+  fencingToken = null,
+  toolExecutor = executeTool,
 }) {
+  const emitEvent = (ev) => {
+    if (typeof onEvent === 'function') {
+      try { onEvent(ev) } catch {}
+    }
+  }
   // The 0.2.2 CLI appends attachments as raw <file> blocks; convert them to the
   // untrusted-data boundary here so the source of the text is explicit even
   // before the CLI migrates to the untrusted[] option.
@@ -803,12 +818,64 @@ export async function runAgent({
   const artifacts = []
   const toolLog = []
   const usage = { promptTokens: 0, completionTokens: 0, reasoningTokens: 0, cachedTokens: 0, totalTokens: 0 }
+  const wantStream = Boolean(stream === true || typeof onEvent === 'function' || coordinator)
+  emitEvent({ type: 'turn_start', turnId, maxSteps })
   for (let step = 0; step < maxSteps; step++) {
+    if (signal?.aborted) {
+      if (coordinator) coordinator.truncatePlayback(0)
+      emitEvent({ type: 'turn_abort', step, reason: 'cancelled', partialContent: '', deliveredChars: 0 })
+      throw new ModelError('cancelled by user', { code: 'CANCELLED_BY_USER' })
+    }
+    if (step > 0 && loopQueue?.hasSteering?.()) {
+      const steered = loopQueue.drainSteering()
+      for (const entry of steered) messages.push({ role: 'user', content: entry.content })
+      if (steered.length) emitEvent({ type: 'steer_injected', step, entries: steered })
+    }
     const blockReason = await evaluateInjectionGate({ policy: gatePolicy, assessments: pendingAssessments, confirmInjection })
     pendingAssessments.length = 0
     if (blockReason) return blockedAgentResult({ record: blockReason, warnings, artifacts, toolLog, steps: step, usage })
+    emitEvent({ type: 'step_start', step })
     const startedAt = Date.now()
-    const result = await callAgentModel(fitMessages(messages, process.env.ADVISERS_CONTEXT_TOKENS), { apiKey, baseUrl, model, tools: LOCAL_TOOLS, fetchImpl, task: 'agent', thinking: useThinking, effort, signal })
+    const prepared = typeof transformContext === 'function' ? await transformContext(messages.slice(), { step }) : messages
+    let partialText = ''
+    let deliveredChars = 0
+    let result
+    try {
+      result = await callAgentModel(fitMessages(prepared, process.env.ADVISERS_CONTEXT_TOKENS), {
+        apiKey,
+        baseUrl,
+        model,
+        tools: LOCAL_TOOLS,
+        fetchImpl,
+        task: 'agent',
+        thinking: useThinking,
+        effort,
+        signal,
+        ...(wantStream ? {
+          stream: Boolean(stream),
+          onDelta: (ev) => {
+            if (ev.type === 'text_delta') {
+              partialText += ev.delta
+              deliveredChars += ev.delta.length
+              emitEvent({ type: 'text_delta', step, delta: ev.delta, deliveredChars })
+            } else if (ev.type === 'thinking_delta') {
+              emitEvent({ type: 'thinking_delta', step, delta: ev.delta })
+            }
+          },
+        } : {}),
+      })
+    } catch (error) {
+      if (error?.code === 'CANCELLED_BY_USER' || signal?.aborted) {
+        const heard = error?.partialContent || partialText
+        if (coordinator) {
+          coordinator.beginPlayback(heard)
+          coordinator.truncatePlayback(heard.length)
+        }
+        emitEvent({ type: 'turn_abort', step, reason: 'cancelled', partialContent: heard, deliveredChars: heard.length })
+        if (error && typeof error === 'object' && !error.partialContent && heard) error.partialContent = heard
+      }
+      throw error
+    }
     if (result.usage) for (const key of Object.keys(usage)) usage[key] += Number(result.usage[key] || 0)
     for (const warning of result.safetyWarnings || []) pushWarning(warning)
     if (result.egressRedaction) {
@@ -820,33 +887,72 @@ export async function runAgent({
     }
     try { store?.addModelCall({ task: 'agent', model: result.model || model, effort: result.thinking?.effort, thinking: result.thinking?.enabled !== false, usage: result.usage, durationMs: Date.now() - startedAt, finishReason: result.finishReason, turnId }) } catch {}
     if (!result.toolCalls.length) {
-      const done = { reply: result.content.trim(), artifacts: [...new Set(artifacts)], toolLog, steps: step + 1, usage, thinking: result.thinking }
+      const trimmedReply = result.content.trim()
+      if (coordinator) {
+        coordinator.beginPlayback(trimmedReply)
+        coordinator.completePlayback()
+      }
+      // pi-style dual queue: steering takes precedence over followUp before turn ends.
+      const pendingSteer = loopQueue?.hasSteering?.() ? loopQueue.drainSteering() : []
+      if (pendingSteer.length && step + 1 < maxSteps) {
+        messages.push({ role: 'assistant', content: result.content, reasoning_content: result.reasoningContent })
+        for (const entry of pendingSteer) messages.push({ role: 'user', content: entry.content })
+        emitEvent({ type: 'steer_injected', step, entries: pendingSteer })
+        continue
+      }
+      const pendingFollowUp = loopQueue?.hasFollowUp?.() ? loopQueue.drainFollowUp() : []
+      if (pendingFollowUp.length && step + 1 < maxSteps) {
+        messages.push({ role: 'assistant', content: result.content, reasoning_content: result.reasoningContent })
+        for (const entry of pendingFollowUp) messages.push({ role: 'user', content: entry.content })
+        emitEvent({ type: 'followup_injected', step, entries: pendingFollowUp })
+        continue
+      }
+      const done = { reply: trimmedReply, artifacts: [...new Set(artifacts)], toolLog, steps: step + 1, usage, thinking: result.thinking }
       if (warnings.length) done.safetyWarnings = warnings
+      emitEvent({ type: 'turn_end', steps: step + 1, reply: trimmedReply, usage })
       return done
     }
     messages.push({ role: 'assistant', content: result.content, reasoning_content: result.reasoningContent, tool_calls: result.toolCalls })
-    for (const call of result.toolCalls) {
+    const batchResults = await scheduleToolBatch(result.toolCalls, async (call, { signal: toolSignal }) => {
       const name = call.function?.name
       const id = call.id ?? ('call_' + randomUUID())
-      let payload
+      let args
       try {
-        const args = JSON.parse(call.function?.arguments || '{}')
-        onTool?.(name, args)
-        const target = writeTarget(name, args, createToolPolicy({ cwd, workspaceRoot, allowPaths }))
-        if (target && !force && existsSync(target)) {
-          const allowed = confirm ? await confirm({ tool: name, path: target }) : false
-          if (!allowed) {
-            const declined = { reply: '未覆盖 ' + target + '。如需覆盖，请确认或设置 ADVISERS_FORCE=1。', artifacts: [...new Set(artifacts)], toolLog, declined: true, steps: step + 1 }
-            if (warnings.length) declined.safetyWarnings = warnings
-            return declined
-          }
-        }
-        payload = await executeTool(name, args, { cwd, workspaceRoot, allowPaths, ledger, backupDir, store, matterId, turnId, userText, onToolAction })
-        if (payload.artifact && payload.path) artifacts.push(payload.path)
-        if (store && payload.artifact) { try { store.appendAudit({ actor: 'agent', action: 'tool.' + name, allowed: true, reason: payload.path }) } catch {} }
+        args = JSON.parse(call.function?.arguments || '{}')
       } catch (error) {
-        payload = { ok: false, error: error instanceof Error ? error.message : String(error) }
+        return { ok: false, error: error instanceof Error ? error.message : String(error) }
       }
+      onTool?.(name, args)
+      emitEvent({ type: 'tool_start', step, name, id })
+      if (coordinator && fencingToken && !DEFAULT_READ_ONLY_TOOLS.has(name)) {
+        const fenceCheck = coordinator.validateToken(fencingToken)
+        if (!fenceCheck.ok) {
+          const blocked = { ok: false, code: 'FENCING_STALE', reason: fenceCheck.reason, error: 'Write blocked by stale fencing token: ' + fenceCheck.reason }
+          emitEvent({ type: 'tool_end', step, name, id, ok: false, code: 'FENCING_STALE' })
+          return blocked
+        }
+      }
+      const target = writeTarget(name, args, createToolPolicy({ cwd, workspaceRoot, allowPaths }))
+      if (target && !force && existsSync(target)) {
+        const allowed = confirm ? await confirm({ tool: name, path: target }) : false
+        if (!allowed) {
+          const declined = { reply: '未覆盖 ' + target + '。如需覆盖，请确认或设置 ADVISERS_FORCE=1。', artifacts: [...new Set(artifacts)], toolLog, declined: true, steps: step + 1 }
+          if (warnings.length) declined.safetyWarnings = warnings
+          emitEvent({ type: 'tool_end', step, name, id, ok: false, declined: true })
+          return { __earlyReturn: true, declined }
+        }
+      }
+      const payload = await toolExecutor(name, args, { cwd, workspaceRoot, allowPaths, ledger, backupDir, store, matterId, turnId, userText, onToolAction, signal: toolSignal })
+      if (payload.artifact && payload.path) artifacts.push(payload.path)
+      if (store && payload.artifact) { try { store.appendAudit({ actor: 'agent', action: 'tool.' + name, allowed: true, reason: payload.path }) } catch {} }
+      emitEvent({ type: 'tool_end', step, name, id, ok: payload.ok !== false })
+      return payload
+    }, { maxParallel: maxParallelTools, signal, loopQueue, steerGraceMs })
+    for (const item of batchResults) {
+      if (item.payload && item.payload.__earlyReturn) return item.payload.declined
+      const name = item.call.function?.name
+      const id = item.call.id ?? ('call_' + randomUUID())
+      const payload = item.payload
       toolLog.push({ name, ok: payload.ok !== false, payload })
       // 3. tool results are untrusted data: wrap + classify before the next
       // model call so an injected result can never reach the model unwrapped.
@@ -859,5 +965,6 @@ export async function runAgent({
   }
   const final = { reply: '任务步骤超过上限，已停止；已完成的部分见文件。', artifacts: [...new Set(artifacts)], toolLog, steps: maxSteps, usage }
   if (warnings.length) final.safetyWarnings = warnings
+  emitEvent({ type: 'turn_end', steps: maxSteps, reply: final.reply, usage, maxedOut: true })
   return final
 }

@@ -95,6 +95,8 @@ import {
   resolveOutputPolicy,
   sanitizeDisplay,
 } from './tui/index.js'
+import { BARGE_IN_INTENTS, DuplexCoordinator, classifyBargeInIntent } from './runtime/duplex.js'
+import { createLoopQueue } from './runtime/loop-queue.js'
 
 /** Prompt printed before every input line (single static, sanitised string). */
 export const SHELL_PROMPT = '\u203a '
@@ -953,7 +955,9 @@ export async function runShell(options = {}) {
         }
       })
       setState(SHELL_STATES.WORKING, 'confirm-answered')
-      try { rl.pause() } catch {}
+      if (!duplexEnabled) {
+        try { rl.pause() } catch {}
+      }
       return answer !== CANCEL && answer !== EOF && isAffirmativeAnswer(answer)
     }
   }
@@ -972,6 +976,17 @@ export async function runShell(options = {}) {
     }
     const files = Array.isArray(attachments) ? [...attachments] : []
     const controller = new AbortController()
+    turns += 1
+    const turnId = `shell_turn_${turns}`
+    const loopQueue = duplexEnabled ? createLoopQueue() : null
+    const taskHandle = duplexCoordinator
+      ? duplexCoordinator.spawnTask(turnId, { label: String(text ?? '').slice(0, 60) })
+      : null
+    if (taskHandle) {
+      taskHandle.signal.addEventListener('abort', () => {
+        if (!controller.signal.aborted) controller.abort(taskHandle.signal.reason ?? 'barge_in.hard_cancel')
+      }, { once: true })
+    }
     const payload = {
       text: String(text === undefined || text === null ? '' : text),
       attachments: files,
@@ -980,20 +995,64 @@ export async function runShell(options = {}) {
       confirm: createConfirm(),
       answerTo,
       store,
+      ...(duplexEnabled ? {
+        loopQueue,
+        coordinator: duplexCoordinator,
+        taskId: turnId,
+        fencingToken: taskHandle?.token ?? null,
+      } : {}),
     }
     if (answerTo === null) lastTurn = { text: payload.text, attachments: files }
     activeAbort = controller
-    turns += 1
+    activeLoopQueue = loopQueue
+    activeTaskId = turnId
+    let detached = false
+    let resolveDetach = null
+    const detachPromise = parallelTasksEnabled
+      ? new Promise((resolve) => { resolveDetach = resolve })
+      : null
+    activeDetach = resolveDetach
+      ? () => {
+        if (detached) return
+        detached = true
+        activeAbort = null
+        activeLoopQueue = null
+        activeTaskId = null
+        activeDetach = null
+        resolveDetach({ detached: true })
+      }
+      : null
     setState(SHELL_STATES.WORKING, 'turn')
     writeLines([renderStatus({ kind: 'busy' }, renderOptions())], uiStream)
-    try { rl.pause() } catch {}
+    // Duplex mode keeps readline flowing so barge-in lines can be classified
+    // while the turn runs; the default single-flight mode pauses as before.
+    if (duplexEnabled) {
+      try { rl.resume() } catch {}
+    } else {
+      try { rl.pause() } catch {}
+    }
+    const turnPromise = Promise.resolve()
+      .then(() => fn(payload, ctx))
+      .then((value) => ({ ok: true, value }), (error) => ({ ok: false, error }))
+      .finally(() => {
+        taskHandle?.complete()
+        backgroundTurns.delete(turnPromise)
+      })
     let outcome
     try {
-      outcome = { ok: true, value: await fn(payload, ctx) }
-    } catch (error) {
-      outcome = { ok: false, error }
+      outcome = detachPromise
+        ? await Promise.race([turnPromise, detachPromise])
+        : await turnPromise
     } finally {
-      activeAbort = null
+      if (activeAbort === controller) activeAbort = null
+      if (activeLoopQueue === loopQueue) activeLoopQueue = null
+      if (activeTaskId === turnId) activeTaskId = null
+      if (activeDetach) activeDetach = null
+    }
+    if (outcome?.detached) {
+      backgroundTurns.add(turnPromise)
+      setState(SHELL_STATES.IDLE, 'turn-backgrounded')
+      return true
     }
     const cancelled = controller.signal.aborted
       || (outcome.ok === false && isCancellation(outcome.error))
@@ -1227,6 +1286,14 @@ export async function runShell(options = {}) {
     })
   }
 
+  const duplexEnabled = Boolean(options?.duplex === true || envFlag(env, 'ADVISERS_SHELL_DUPLEX'))
+  const parallelTasksEnabled = Boolean(duplexEnabled && options?.parallelTasks === true)
+  const duplexCoordinator = duplexEnabled ? (options?.coordinator ?? new DuplexCoordinator()) : null
+  let activeLoopQueue = null
+  let activeTaskId = null
+  let activeDetach = null
+  const backgroundTurns = new Set()
+
   function routeLine(line) {
     if (pendingConfirm) {
       const resolve = pendingConfirm
@@ -1239,6 +1306,35 @@ export async function runShell(options = {}) {
       lineWaiter = null
       resolve(line)
       return
+    }
+    // Phase 2/3 Level 1 Steerable Async (opt-in via options.duplex or ADVISERS_SHELL_DUPLEX):
+    // classify input arriving while a turn is running into 4 barge-in intents.
+    if (duplexEnabled && (state === SHELL_STATES.WORKING || state === SHELL_STATES.QUEUED)) {
+      const intent = classifyBargeInIntent(line)
+      if (intent === BARGE_IN_INTENTS.HARD_CANCEL) {
+        if (duplexCoordinator) { try { duplexCoordinator.handleBargeIn(line, { targetTaskId: activeTaskId }) } catch {} }
+        if (activeAbort && !activeAbort.signal.aborted) {
+          try { activeAbort.abort('barge_in.hard_cancel') } catch {}
+        }
+        return
+      }
+      if (intent === BARGE_IN_INTENTS.BACKCHANNEL) {
+        return
+      }
+      if (intent === BARGE_IN_INTENTS.SOFT_STEER) {
+        if (activeLoopQueue) activeLoopQueue.steer(line, { source: { kind: 'user', channel: 'shell' } })
+        if (duplexCoordinator) { try { duplexCoordinator.handleBargeIn(line, { targetTaskId: activeTaskId }) } catch {} }
+        if (typeof handlers?.onSteer === 'function') {
+          try { handlers.onSteer(line, { state, intent, loopQueue: activeLoopQueue }) } catch {}
+        }
+        return
+      }
+      if (intent === BARGE_IN_INTENTS.NEW_PARALLEL_TASK && parallelTasksEnabled && activeDetach) {
+        if (duplexCoordinator) { try { duplexCoordinator.handleBargeIn(line) } catch {} }
+        lineQueue.push(line)
+        activeDetach()
+        return
+      }
     }
     lineQueue.push(line)
   }
@@ -1303,6 +1399,7 @@ export async function runShell(options = {}) {
   function cleanup() {
     pendingConfirm = null
     lineWaiter = null
+    try { duplexCoordinator?.disposeAll() } catch {}
     try { if (activeAbort && !activeAbort.signal.aborted) activeAbort.abort() } catch {}
     try { if (rl && !rl.closed) rl.close() } catch {}
     try { if (typeof stdin.unpipe === 'function') stdin.unpipe(guard) } catch {}

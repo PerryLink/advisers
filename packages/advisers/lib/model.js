@@ -242,6 +242,93 @@ export class ModelError extends Error {
   }
 }
 
+async function readSseChatStream(response, { onDelta, signal }) {
+  const reader = response.body.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
+  let content = ''
+  let reasoningContent = ''
+  let finishReason
+  let usage
+  const toolCallMap = new Map()
+
+  const emit = (ev) => {
+    if (typeof onDelta === 'function') {
+      try { onDelta(ev) } catch {}
+    }
+  }
+
+  try {
+    while (true) {
+      if (signal?.aborted) {
+        const err = new ModelError('cancelled by user', { code: 'CANCELLED_BY_USER' })
+        err.partialContent = content
+        err.partialReasoning = reasoningContent
+        throw err
+      }
+      const { value, done } = await reader.read()
+      if (done) break
+      buffer += decoder.decode(value, { stream: true })
+      let nlIdx
+      while ((nlIdx = buffer.indexOf('\n')) !== -1) {
+        const rawLine = buffer.slice(0, nlIdx).trim()
+        buffer = buffer.slice(nlIdx + 1)
+        if (!rawLine || rawLine.startsWith(':') || !rawLine.startsWith('data:')) continue
+        const payload = rawLine.slice(5).trim()
+        if (payload === '[DONE]') break
+        const chunk = parseJsonObject(payload)
+        if (!chunk) continue
+        if (chunk.usage) usage = chunk.usage
+        const choice = chunk.choices?.[0]
+        if (!choice) continue
+        if (choice.finish_reason) finishReason = choice.finish_reason
+        const delta = choice.delta || {}
+        if (typeof delta.reasoning_content === 'string' && delta.reasoning_content) {
+          reasoningContent += delta.reasoning_content
+          emit({ type: 'thinking_delta', delta: delta.reasoning_content })
+        }
+        if (typeof delta.content === 'string' && delta.content) {
+          content += delta.content
+          emit({ type: 'text_delta', delta: delta.content })
+        }
+        if (Array.isArray(delta.tool_calls)) {
+          for (const tc of delta.tool_calls) {
+            const idx = Number.isInteger(tc.index) ? tc.index : toolCallMap.size
+            let acc = toolCallMap.get(idx)
+            if (!acc) {
+              acc = {
+                id: tc.id || `call_stream_${idx}`,
+                type: tc.type || 'function',
+                function: { name: '', arguments: '' },
+              }
+              toolCallMap.set(idx, acc)
+            }
+            if (tc.id) acc.id = tc.id
+            if (tc.function?.name) acc.function.name += tc.function.name
+            if (tc.function?.arguments) acc.function.arguments += tc.function.arguments
+            emit({ type: 'tool_call_delta', index: idx, delta: tc })
+          }
+        }
+      }
+    }
+  } catch (error) {
+    if (signal?.aborted && !(error instanceof ModelError && error.code === 'CANCELLED_BY_USER')) {
+      const err = new ModelError('cancelled by user', { code: 'CANCELLED_BY_USER' })
+      err.partialContent = content
+      err.partialReasoning = reasoningContent
+      throw err
+    }
+    throw error
+  } finally {
+    try { reader.releaseLock() } catch {}
+  }
+
+  const toolCalls = [...toolCallMap.entries()]
+    .sort((a, b) => a[0] - b[0])
+    .map(([, tc]) => tc)
+  return { content, reasoningContent, toolCalls, finishReason, usage }
+}
+
 export async function chatCompletion({
   messages,
   apiKey,
@@ -260,8 +347,11 @@ export async function chatCompletion({
   safetyKey,
   safetyCheck,
   redactEgress = true,
+  stream = false,
+  onDelta,
 }) {
   if (!apiKey) throw new ModelError('missing API key', { code: 'MISSING_API_KEY' })
+  const wantStream = Boolean(stream === true || typeof onDelta === 'function')
   const policy = thinking === false ? { enabled: false } : { enabled: true, ...resolveThinking({ task, explicit: effort }) }
   if (thinking === true && !policy.enabled) policy.enabled = true
   const provider = (process.env.ADVISERS_PROVIDER || 'deepseek').toLowerCase()
@@ -273,6 +363,7 @@ export async function chatCompletion({
 
   const egress = redactEgress === false || !requestNeedsEgressRedaction(requestSafety) ? null : redactEgressMessages(messages)
   const body = { model, messages: egress ? egress.messages : messages, max_tokens: maxTokens }
+  if (wantStream) body.stream = true
   if (tools?.length) body.tools = tools
   if (provider === 'deepseek') {
     // Optional network-side second net (DeepSeek supports safety_check on the
@@ -324,15 +415,39 @@ export async function chatCompletion({
         if (!retryable || attempt === retries) throw error
         lastError = error
       } else {
-        const data = await response.json()
-        // Documented rejection shapes (finish_reason=content_filter,
-        // stop_reason=refusal, message.refusal, image blocks) fail closed.
-        throwIfProviderRefused(data, { provider, status: response.status, direction: 'output' })
-        const choice = data?.choices?.[0]
-        const message = choice?.message
-        if (!message) throw new ModelError('model returned no message', { code: 'EMPTY_RESPONSE' })
-        const content = typeof message.content === 'string' ? message.content : ''
-        const toolCalls = Array.isArray(message.tool_calls) ? message.tool_calls : []
+        const contentType = String(response.headers?.get?.('content-type') || '').toLowerCase()
+        const isSse = wantStream && contentType.includes('text/event-stream') && typeof response.body?.getReader === 'function'
+        let content = ''
+        let reasoningContent = ''
+        let toolCalls = []
+        let finishReason
+        let rawUsage
+        if (isSse) {
+          const streamed = await readSseChatStream(response, { onDelta, signal: controller.signal })
+          content = streamed.content
+          reasoningContent = streamed.reasoningContent
+          toolCalls = streamed.toolCalls
+          finishReason = streamed.finishReason
+          rawUsage = streamed.usage
+          throwIfProviderRefused({ choices: [{ finish_reason: finishReason, message: { content } }] }, { provider, status: response.status, direction: 'output' })
+        } else {
+          const data = await response.json()
+          // Documented rejection shapes (finish_reason=content_filter,
+          // stop_reason=refusal, message.refusal, image blocks) fail closed.
+          throwIfProviderRefused(data, { provider, status: response.status, direction: 'output' })
+          const choice = data?.choices?.[0]
+          const message = choice?.message
+          if (!message) throw new ModelError('model returned no message', { code: 'EMPTY_RESPONSE' })
+          content = typeof message.content === 'string' ? message.content : ''
+          reasoningContent = typeof message.reasoning_content === 'string' ? message.reasoning_content : ''
+          toolCalls = Array.isArray(message.tool_calls) ? message.tool_calls : []
+          finishReason = choice?.finish_reason
+          rawUsage = data.usage
+          if (typeof onDelta === 'function') {
+            if (reasoningContent) { try { onDelta({ type: 'thinking_delta', delta: reasoningContent }) } catch {} }
+            if (content) { try { onDelta({ type: 'text_delta', delta: content }) } catch {} }
+          }
+        }
         // Post-flight classification of the assistant message (text + tool args).
         const outputSafety = inspectMessages([{ role: 'assistant', content, ...(toolCalls.length ? { tool_calls: toolCalls } : {}) }], {
           surface: SAFETY_SURFACE,
@@ -342,10 +457,10 @@ export async function chatCompletion({
         safetyWarnings.push(...safetyWarningsOf(outputSafety, 'output'))
         return {
           content,
-          reasoningContent: typeof message.reasoning_content === 'string' ? message.reasoning_content : '',
+          reasoningContent,
           toolCalls,
-          finishReason: choice?.finish_reason,
-          usage: normalizeUsage(data.usage),
+          finishReason,
+          usage: normalizeUsage(rawUsage),
           thinking: policy,
           model,
           ...(safetyWarnings.length ? { safetyWarnings } : {}),
@@ -356,7 +471,10 @@ export async function chatCompletion({
       // A content-safety block is terminal: never retried, never forwarded.
       if (error?.name === 'ContentSafetyError') throw error
       lastError = error
-      if (signal?.aborted) throw new ModelError('cancelled by user', { code: 'CANCELLED_BY_USER' })
+      if (signal?.aborted) {
+        if (error instanceof ModelError && error.code === 'CANCELLED_BY_USER') throw error
+        throw new ModelError('cancelled by user', { code: 'CANCELLED_BY_USER' })
+      }
       if (error.name === 'AbortError') throw new ModelError(`model timeout after ${timeoutMs}ms`, { code: 'TIMEOUT', retryable: true })
       if (error instanceof ModelError && !error.retryable) throw error
       if (attempt === retries) throw error
