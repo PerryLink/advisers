@@ -12,7 +12,7 @@ SQLite/FTS persistence lives in the `advisers` distribution; this package has no
 
 ## Status
 
-`0.7.0` is the current lockstep release (2026-12-16). The 0.7.0 feature — carrying
+`0.8.0` is the current lockstep release (2026-12-25). The 0.8.0 change is the Apache-2.0 software license and TOS v2026.12.1 (public TypeScript surface unchanged from 0.3.2). The 0.7.0 feature — carrying
 delivery acceptance into the receipt manifest, validating it in the receipt
 verifiers, and full Chinese fallback error hints — lives in the `advisers`
 package; this package's public TypeScript surface is unchanged from 0.3.2. The

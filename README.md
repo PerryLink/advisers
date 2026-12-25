@@ -55,13 +55,14 @@ metadata, CSV imports, receipt verifiers, release evidence).
 
 ## Status
 
-**`0.7.0` is the current release** (2026-12-16) and the npm **`latest`** for the
-six published packages. npm **`next`** now points at `0.7.0` as well; `0.5.1`–`0.6.0`
+**`0.8.0` is the current release** (2026-12-25) and the npm **`latest`** for the
+six published packages. npm **`next`** now points at `0.8.0` as well; `0.5.1`–`0.6.0`
 are deprecated with `Superseded by 0.7.0` pointers (`0.3.0`–`0.5.0` already were;
 see [docs/RELEASING.md](docs/RELEASING.md) §7/§13). The repository is lockstep at
-`0.7.0`. No schema migration (still **v23**), no new network path and no new
-runtime dependency; MCP stays **8 tools / 5 resources**, DSH **6 tools**, and the
-legal texts stay **v2026.12.1**.
+`0.8.0`. This release moves all software packages to **Apache-2.0** and ships
+**TOS v2026.12.1**; documentation/data/design remain CC BY-NC-SA 4.0. No schema
+migration (still **v23**), no new network path and no new runtime dependency; MCP
+stays **8 tools / 5 resources** and DSH **6 tools**.
 
 `0.7.0` closes the delivery-acceptance loop in receipt packs: acceptance
 records written by `deliveries accept` are copied into additive
@@ -103,25 +104,25 @@ facts, options and impacts without deciding anything for the owner.
 **Schema v23 is a one-way migration** introduced in 0.5.1: the CLI writes
 `state.db.before-migrate-v22-*` before upgrading, a 0.5.0 binary opening a v23
 database fails with `E_SCHEMA_NEWER`, and downgrading means restoring that
-backup. 0.6.0 and 0.7.0 make no schema change. `0.6.0`, `0.5.3`, `0.5.2`, `0.5.1` and
+backup. 0.6.0, 0.7.0 and 0.8.0 make no schema change. `0.6.0`, `0.5.3`, `0.5.2`, `0.5.1` and
 earlier releases remain installable by pinning but are superseded — use
-`0.7.0`. The six published packages are `advisers`, `advisers-core`,
+`0.8.0`. The six published packages are `advisers`, `advisers-core`,
 `advisers-office`, `advisers-policy-strict`, `advisers-bridge-hermes` and
 `dsh-advisers`; the two private `advisers-link-*` packages are held at the same
-version but are not published. The `0.7.0` tarballs are published from GitHub
+version but are not published. The `0.8.0` tarballs are published from GitHub
 Actions OIDC/Trusted Publishing with SLSA provenance; Release notes (SBOM,
 `SHA256SUMS` and the release-quality report attached):
-<https://github.com/PerryLink/advisers/releases/tag/v0.7.0>. Verify the published
+<https://github.com/PerryLink/advisers/releases/tag/v0.8.0>. Verify the published
 release yourself:
 
 ```sh
-npm view advisers@0.7.0 dist.attestations --json --registry=https://registry.npmjs.org/
+npm view advisers@0.8.0 dist.attestations --json --registry=https://registry.npmjs.org/
 corepack pnpm install && corepack pnpm run sbom   # writes artifacts/sbom.cdx.json (gitignored)
-node scripts/verify-release.mjs --version 0.7.0 --tag latest \
+node scripts/verify-release.mjs --version 0.8.0 --tag latest \
   --sbom artifacts/sbom.cdx.json --require-sbom
 ```
 
-0.7.0 builds on the 0.6.0 and 0.5 "trustworthy delivery" lines and earlier topics:
+0.8.0 continues the 0.7.0, 0.6.0 and 0.5 "trustworthy delivery" lines and earlier topics:
 [Windows support matrix](docs/WINDOWS.md), [MCP output caps + protocol
 negotiation](docs/MCP.md), [200k read A/B and the write-amplification
 fix](docs/PERFORMANCE.md), [read-only ledger facade](docs/LEDGER-READ-API.md),

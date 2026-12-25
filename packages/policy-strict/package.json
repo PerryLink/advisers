@@ -1,6 +1,6 @@
 {
   "name": "advisers-policy-strict",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "private": false,
   "description": "Strict policy pack for Advisers: understanding allowed; companion/roleplay disabled.",
   "type": "module",
@@ -26,7 +26,7 @@
     "test": "node --experimental-strip-types --test test/*.test.ts"
   },
   "dependencies": {
-    "advisers-core": "0.7.0"
+    "advisers-core": "0.8.0"
   },
   "license": "Apache-2.0",
   "repository": {

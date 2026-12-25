@@ -26,7 +26,7 @@ Office 交付、逐字证据与离线可验回执，围绕三本账：
 
 ## 状态
 
-**`0.7.0` 是当前版本**（2026-12-16），也是六个已发布包在 npm **`latest`** 上的版本。npm **`next`** 现与 `latest` 同为 `0.7.0`；`0.5.1`–`0.6.0` 已 deprecate（`Superseded by 0.7.0`，`0.3.0`–`0.5.0` 此前已 deprecate；见 [docs/RELEASING.md](docs/RELEASING.md) §7/§13）。仓库版本锁步在 `0.7.0`。无 schema 迁移（仍为 **v23**）、无新增出网路径、无新增运行时依赖；MCP 仍 **8 tools / 5 resources**，DSH 仍 **6 tools**，法务文本仍为 **v2026.12.1**。
+**`0.8.0` 是当前版本**（2026-12-25），也是六个已发布包在 npm **`latest`** 上的版本。npm **`next`** 现与 `latest` 同为 `0.8.0`；`0.5.1`–`0.6.0` 已 deprecate（`Superseded by 0.7.0`，`0.3.0`–`0.5.0` 此前已 deprecate；见 [docs/RELEASING.md](docs/RELEASING.md) §7/§13）。仓库版本锁步在 `0.8.0`。本版将全部软件包切换为 **Apache-2.0** 并发布 **TOS v2026.12.1**；文档/数据/设计仍为 CC BY-NC-SA 4.0。无 schema 迁移（仍为 **v23**）、无新增出网路径、无新增运行时依赖；MCP 仍 **8 tools / 5 resources**，DSH 仍 **6 tools**。
 
 `0.7.0` 补上了交付验收在回执包中的闭环：`deliveries accept` 写入的操作者验收记录现在由 `deliveries --receipt` 以 additive `manifest.deliveries[].acceptance` 写入回执包，并在 README.txt 与 receipt.docx 展示（CLI JSON 增加 `acceptanceCount`）。Node 校验器与 `verify.html` 都会校验该字段的结构并提示其为“操作者填写、未经验证”；v1 包沿用旧规则，旧版校验器会忽略该 additive 字段但仍核对校验和。验收记录仍**不是**电子签名、可信时间戳或送达证明；`acceptedBy`/`evidenceRef` 是包内明文元数据。中文错误 fallback hint 现已覆盖全部已注册 CLI 错误码（显式 hint 仍然优先）。本版无新 schema、无新出网路径、无新运行时依赖、无新 MCP/DSH 工具、无法律文本变化。详见 [CHANGELOG](CHANGELOG.md)、[docs/DELIVERY-RECEIPT.md](docs/DELIVERY-RECEIPT.md)、[docs/OWNER-DECISIONS-BRIEF.md](docs/OWNER-DECISIONS-BRIEF.md)、[docs/CLI-JSON.md](docs/CLI-JSON.md) 与 [docs/OWNER-DECISIONS.md](docs/OWNER-DECISIONS.md)。
 
@@ -34,16 +34,16 @@ Office 交付、逐字证据与离线可验回执，围绕三本账：
 
 以下 owner 决策仍未落地、也未编造：**D1/D8** 可选价格与服务（软件许可已确定：**自 2026-12-24 起为 Apache-2.0**）、**D10b** 其余法务文本/数据面更新、**D2** 人工金标预算、**D9** MCP 写面/handoff claim（未新增 MCP claim 工具）、**D13** 加密 handoff 边界（0.6.0/0.7.0 只做 opt-in bundle 传输加密，不宣称静态 handoff 加密）。npm `next` 与 0.5.1–0.6.0 deprecation 清理已于 2026-12-19 完成（见 RELEASING §13）。索引见 [docs/OWNER-DECISIONS.md](docs/OWNER-DECISIONS.md) 与新增的 [docs/OWNER-DECISIONS-BRIEF.md](docs/OWNER-DECISIONS-BRIEF.md)（列出事实、选项与影响，不替 owner 作决定）。
 
-**schema v23 是单向迁移**（0.5.1 引入）：升级前 CLI 写 `state.db.before-migrate-v22-*` 备份，0.5.0 打开 v23 数据库报 `E_SCHEMA_NEWER`，降级需要恢复该备份；0.6.0 与 0.7.0 均无 schema 变化。`0.6.0`/`0.5.3`/`0.5.2`/`0.5.1` 及更早版本仍可按版本号安装但已被取代，请使用 `0.7.0`。六个发布包为 `advisers`、`advisers-core`、`advisers-office`、`advisers-policy-strict`、`advisers-bridge-hermes`、`dsh-advisers`；两个私有 `advisers-link-*` 包保持同版本但不发布。`0.7.0` tarball 由 GitHub Actions OIDC/Trusted Publishing 发布，带 SLSA provenance；Release notes（含 CycloneDX SBOM、六个 tarball 的 `SHA256SUMS` 与发布质量报告）：<https://github.com/PerryLink/advisers/releases/tag/v0.7.0>。可自行验证：
+**schema v23 是单向迁移**（0.5.1 引入）：升级前 CLI 写 `state.db.before-migrate-v22-*` 备份，0.5.0 打开 v23 数据库报 `E_SCHEMA_NEWER`，降级需要恢复该备份；0.6.0、0.7.0 与 0.8.0 均无 schema 变化。`0.6.0`/`0.5.3`/`0.5.2`/`0.5.1` 及更早版本仍可按版本号安装但已被取代，请使用 `0.8.0`。六个发布包为 `advisers`、`advisers-core`、`advisers-office`、`advisers-policy-strict`、`advisers-bridge-hermes`、`dsh-advisers`；两个私有 `advisers-link-*` 包保持同版本但不发布。`0.8.0` tarball 由 GitHub Actions OIDC/Trusted Publishing 发布，带 SLSA provenance；Release notes（含 CycloneDX SBOM、六个 tarball 的 `SHA256SUMS` 与发布质量报告）：<https://github.com/PerryLink/advisers/releases/tag/v0.8.0>。可自行验证：
 
 ```sh
-npm view advisers@0.7.0 dist.attestations --json --registry=https://registry.npmjs.org/
+npm view advisers@0.8.0 dist.attestations --json --registry=https://registry.npmjs.org/
 corepack pnpm install && corepack pnpm run sbom   # writes artifacts/sbom.cdx.json (gitignored)
-node scripts/verify-release.mjs --version 0.7.0 --tag latest \
+node scripts/verify-release.mjs --version 0.8.0 --tag latest \
   --sbom artifacts/sbom.cdx.json --require-sbom
 ```
 
-0.7.0 建立在 0.6.0 与「可信交付」线（0.3.0：证据可核或诚实标注 missing/unverifiable、数据能救、200k 行账本可用、provenance 可验）与 0.3.2 客户/性能收尾之上。0.4/0.5/0.6/0.7 的新增内容按主题记录在文档中：[Windows 支持矩阵](docs/WINDOWS.md)、[MCP 输出上限与协议协商](docs/MCP.md)、[200k 读 A/B 与写放大修复](docs/PERFORMANCE.md)、[只读账本门面](docs/LEDGER-READ-API.md)、[接口契约](docs/CONTRACTS.md)、[TUI 输出内核](docs/TUI.md)、[只读邮件跟进](docs/MAIL-FOLLOWUP.md)、[质量证据](docs/QUALITY.md)、[可达性](docs/REACH.md)、[交接](docs/HANDOFF.md)、[CSV 迁移](docs/CSV-MIGRATION.md) 与 [发布清单](docs/RELEASING.md)。每个版本记录自己的 `verify-release` check 数，不沿用旧版本数字。
+0.8.0 延续 0.7.0 与 0.6.0 与「可信交付」线（0.3.0：证据可核或诚实标注 missing/unverifiable、数据能救、200k 行账本可用、provenance 可验）与 0.3.2 客户/性能收尾之上。0.4/0.5/0.6/0.7 的新增内容按主题记录在文档中：[Windows 支持矩阵](docs/WINDOWS.md)、[MCP 输出上限与协议协商](docs/MCP.md)、[200k 读 A/B 与写放大修复](docs/PERFORMANCE.md)、[只读账本门面](docs/LEDGER-READ-API.md)、[接口契约](docs/CONTRACTS.md)、[TUI 输出内核](docs/TUI.md)、[只读邮件跟进](docs/MAIL-FOLLOWUP.md)、[质量证据](docs/QUALITY.md)、[可达性](docs/REACH.md)、[交接](docs/HANDOFF.md)、[CSV 迁移](docs/CSV-MIGRATION.md) 与 [发布清单](docs/RELEASING.md)。每个版本记录自己的 `verify-release` check 数，不沿用旧版本数字。
 
 ## 安全边界（0.5.0–0.7.0 关键项）
 

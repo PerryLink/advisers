@@ -33,8 +33,8 @@ const check = await validateOffice(buffer, 'docx')
 ## CLI
 
 ```sh
-# stable channel: advisers@latest / advisers-office@latest (0.7.0, published 2026-12-16)
-# pre-release channel: advisers@next / advisers-office@next (0.7.0, same as latest since 2026-12-19)
+# stable channel: advisers@latest / advisers-office@latest (0.8.0, published 2026-12-25)
+# pre-release channel: advisers@next / advisers-office@next (0.8.0, same as latest since 2026-12-25)
 npm i -g advisers@latest advisers-office@latest
 advisers office docx spec.json out.docx
 advisers office xlsx spec.json out.xlsx
@@ -48,7 +48,7 @@ templates. CJK fonts default to Microsoft YaHei, with a system fallback.
 
 ## Status
 
-`0.7.0` is the current lockstep release (2026-12-16). The 0.7.0 delivery-acceptance
+`0.8.0` is the current lockstep release (2026-12-25). It moves all software to Apache-2.0 and TOS v2026.12.1; the 0.7.0 delivery-acceptance
 receipt-manifest feature and full Chinese error hints live in `advisers`, not in
 this builder package; the 0.6.0 features (handoff, delivery acceptance, CSV
 migration, encrypted bundles, offline receipt `verify.html`, disclosure listing)

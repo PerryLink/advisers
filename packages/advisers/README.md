@@ -7,13 +7,13 @@ conversation, a user ledger, a commitment ledger, and reviewable routines.
 ## Install
 
 ```sh
-# 0.7.0 is the current release (2026-12-16); npm @latest should report 0.7.0:
+# 0.8.0 is the current release (2026-12-25); npm @latest should report 0.8.0:
 #   npm i -g --registry=https://registry.npmjs.org advisers@latest advisers-office@latest
 # From checkout:
 #   corepack pnpm install && corepack pnpm -r build
 #   ADVISERS_OFFICE_LOCAL=1 node packages/advisers/bin/advisers.js status
-# npm `next` also points at 0.7.0; pin the release if needed:
-#   advisers@0.7.0 advisers-office@0.7.0
+# npm `next` also points at 0.8.0; pin the release if needed:
+#   advisers@0.8.0 advisers-office@0.8.0
 advisers soul init
 advisers brief "做一份 Q4 预算 Excel，周五前给老板"
 advisers chat "周五前把报价发给王工"
@@ -44,16 +44,15 @@ artifacts.
 
 ## Status
 
-`0.7.0` is the current lockstep release (2026-12-16). It carries operator-recorded
-delivery acceptance into delivery receipt packs as additive
-`manifest.deliveries[].acceptance` (shown in README.txt and receipt.docx;
-`acceptanceCount` in CLI JSON), validated for shape by both verifiers with an
-"operator-recorded/unverified" warning, and expands Chinese fallback error hints
-to every registered CLI error code. Acceptance remains **not** an e-signature,
-trusted timestamp or proof of receipt. No schema change (stays **v23**), no new
-network path and no new runtime dependency; MCP stays 8 tools / 5 resources and
-DSH 6 tools; legal texts stay v2026.12.1. npm `next` also points at `0.7.0`;
-0.5.1–0.6.0 are deprecated with `Superseded by 0.7.0` pointers (0.3.0–0.5.0 already were).
+`0.8.0` is the current lockstep release (2026-12-25). It transitions all software
+packages to **Apache-2.0** and ships **TOS v2026.12.1** aligned with that license
+model; documentation/data/design remain CC BY-NC-SA 4.0. No schema change (stays
+**v23**), no new network path and no new runtime dependency; MCP stays 8 tools / 5
+resources and DSH 6 tools. The 0.7.0 delivery-acceptance manifest mapping, verifier
+warnings and full Chinese fallback error hints remain. Acceptance records are
+still **not** an e-signature, trusted timestamp or proof of receipt. npm `next`
+also points at `0.8.0`; 0.5.1–0.6.0 are deprecated with `Superseded by 0.7.0`
+pointers (0.3.0–0.5.0 already were).
 
 `0.6.0` introduced local continuation (`handoff`), write-once operator delivery
 acceptance (`deliveries accept`), a zero-install offline `verify.html` in
@@ -64,19 +63,20 @@ with safety fixes: `kb purge`/`mail purge` reject conflicting
 backup; the `ws`/`unzipper` advisories are fixed with `pnpm.overrides` and
 `check-deps --strict` blocks CI/publish.
 
-Owner decisions not invented here: D1/D8 pricing and commercial licensing, D10b
-legal texts v2026.11.5, D2 human-gold budget, D9 MCP write/handoff-claim surface
-(not added), and D13 encrypted-handoff boundary (only opt-in bundle transport
-encryption is shipped). `0.6.0` and earlier remain installable by pinning but
-are superseded — use `0.7.0`. Schema v23 (introduced in 0.5.1) is a one-way
-migration; 0.6.0 and 0.7.0 make no schema change. The `0.7.0` tarballs are
+Owner decisions not invented here: D1/D8 optional pricing/services (the software
+license is settled: Apache-2.0 since 2026-12-24), D10b remaining
+legal-text/data-surface updates, D2 human-gold budget, D9 MCP write/handoff-claim
+surface (not added), and D13 encrypted-handoff boundary (only opt-in bundle
+transport encryption is shipped). `0.7.0` and earlier remain installable by
+pinning but are superseded — use `0.8.0`. Schema v23 (introduced in 0.5.1) is a
+one-way migration; 0.6.0–0.8.0 make no schema change. The `0.8.0` tarballs are
 published from GitHub Actions OIDC/Trusted Publishing with SLSA provenance.
-Release notes: <https://github.com/PerryLink/advisers/releases/tag/v0.7.0>.
+Release notes: <https://github.com/PerryLink/advisers/releases/tag/v0.8.0>.
 Verify with:
 
 ```sh
-npm view advisers@0.7.0 dist.attestations --json --registry=https://registry.npmjs.org/
-node scripts/verify-release.mjs --version 0.7.0 --tag latest \
+npm view advisers@0.8.0 dist.attestations --json --registry=https://registry.npmjs.org/
+node scripts/verify-release.mjs --version 0.8.0 --tag latest \
   --sbom artifacts/sbom.cdx.json --require-sbom
 ```
 
@@ -90,10 +90,10 @@ and `docs/DELIVERY-RECEIPT.md`, `docs/HANDOFF.md`, `docs/CSV-MIGRATION.md`,
 The npm tarball ships the CLI, legal texts in `lib/tos/` and this README; the
 full documentation lives in the repository:
 
-- [Quickstart (English)](https://github.com/PerryLink/advisers/blob/v0.7.0/docs/QUICKSTART.md) · [快速上手（中文）](https://github.com/PerryLink/advisers/blob/v0.7.0/docs/QUICKSTART-zh.md)
-- [FAQ](https://github.com/PerryLink/advisers/blob/v0.7.0/docs/FAQ.md) · [Error codes](https://github.com/PerryLink/advisers/blob/v0.7.0/docs/ERROR-CODES.md) · [CLI JSON](https://github.com/PerryLink/advisers/blob/v0.7.0/docs/CLI-JSON.md)
-- [Delivery receipt and verify.html](https://github.com/PerryLink/advisers/blob/v0.7.0/docs/DELIVERY-RECEIPT.md) · [Handoff](https://github.com/PerryLink/advisers/blob/v0.7.0/docs/HANDOFF.md) · [CSV migration](https://github.com/PerryLink/advisers/blob/v0.7.0/docs/CSV-MIGRATION.md) · [Portability](https://github.com/PerryLink/advisers/blob/v0.7.0/docs/PORTABILITY.md)
-- [Security](https://github.com/PerryLink/advisers/blob/v0.7.0/docs/SECURITY.md) · [Quality evidence](https://github.com/PerryLink/advisers/blob/v0.7.0/docs/QUALITY.md) · [Windows](https://github.com/PerryLink/advisers/blob/v0.7.0/docs/WINDOWS.md) · [Owner decisions](https://github.com/PerryLink/advisers/blob/v0.7.0/docs/OWNER-DECISIONS.md)
+- [Quickstart (English)](https://github.com/PerryLink/advisers/blob/v0.8.0/docs/QUICKSTART.md) · [快速上手（中文）](https://github.com/PerryLink/advisers/blob/v0.8.0/docs/QUICKSTART-zh.md)
+- [FAQ](https://github.com/PerryLink/advisers/blob/v0.8.0/docs/FAQ.md) · [Error codes](https://github.com/PerryLink/advisers/blob/v0.8.0/docs/ERROR-CODES.md) · [CLI JSON](https://github.com/PerryLink/advisers/blob/v0.8.0/docs/CLI-JSON.md)
+- [Delivery receipt and verify.html](https://github.com/PerryLink/advisers/blob/v0.8.0/docs/DELIVERY-RECEIPT.md) · [Handoff](https://github.com/PerryLink/advisers/blob/v0.8.0/docs/HANDOFF.md) · [CSV migration](https://github.com/PerryLink/advisers/blob/v0.8.0/docs/CSV-MIGRATION.md) · [Portability](https://github.com/PerryLink/advisers/blob/v0.8.0/docs/PORTABILITY.md)
+- [Security](https://github.com/PerryLink/advisers/blob/v0.8.0/docs/SECURITY.md) · [Quality evidence](https://github.com/PerryLink/advisers/blob/v0.8.0/docs/QUALITY.md) · [Windows](https://github.com/PerryLink/advisers/blob/v0.8.0/docs/WINDOWS.md) · [Owner decisions](https://github.com/PerryLink/advisers/blob/v0.8.0/docs/OWNER-DECISIONS.md)
 
 ## License
 

@@ -3,6 +3,45 @@
 > Workspace compatibility note (not a release): verified against DeepSeek Harness `0.3.0-rc.4` on 2026-12-18; `devDependencies` and peer ranges are aligned to that release. The section below is the current published release.
 > Workspace checkpoint `v0.0.5` (2026-12-19): root workspace version `0.0.5`; nested product packages remain `0.7.0` (not an npm release). Includes CSV fail-closed fix (`6736b22`), docs/npm-cleanup & release-hygiene record (`7586cbf`), and DSH `0.3.0-rc.4` compatibility (`7cecdefd`).
 
+## 0.8.0 (2026-12-25)
+
+"Apache-2.0 software license and TOS v2026.12.1": 0.8.0 transitions all
+Advisers software packages from PolyForm Noncommercial 1.0.0 to **Apache
+License 2.0** (`Apache-2.0`) and ships **TOS v2026.12.1** aligned with that
+license model. No schema change (still **v23**), no new runtime network path,
+no new runtime dependency; MCP stays **8 tools / 5 resources**, and DSH stays
+**6 tools**.
+
+Status: **ready for tag/publish** — update to **published YYYY-MM-DD** with the
+tag/publish/evidence record in [docs/RELEASING.md](docs/RELEASING.md) §13.
+
+### Licensing & legal texts
+
+- **Software license changed to Apache-2.0 (non-retroactive):** root `LICENSE`,
+  `NOTICE`, `LICENSING.md`, and all eight lockstep workspace packages
+  (`advisers`, `advisers-core`, `advisers-office`, `advisers-policy-strict`,
+  `advisers-bridge-hermes`, `dsh-advisers`, `advisers-link-email`,
+  `advisers-link-feishu`) now declare `Apache-2.0`. Commercial use, including
+  paid client work and internal organizational deployment, is permitted without
+  a separate commercial license. Prior published releases (`0.2.0`–`0.7.x`) keep
+  PolyForm-Noncommercial-1.0.0 as published.
+- **Documentation, evaluation data, and design remain CC BY-NC-SA 4.0**
+  (`LICENSE-DOCS`), with executable code under `eval/` and `examples/` governed
+  by Apache-2.0 (boundary rule 1) and machine-readable interface contracts open
+  to interoperable implementers (boundary rule 3).
+- **TOS updated to v2026.12.1 (effective 2026-12-24):** `docs/TOS.md`,
+  `docs/DISCLAIMER.md`, packaged copies under `packages/advisers/lib/tos/`, and
+  `manifest.json` hashes updated to reflect Apache-2.0 software licensing,
+  accurate Apache-2.0 Section 3 (patent termination) and Section 4
+  (redistribution) references, and non-retroactive license history.
+
+### Owner decisions updated
+
+- **D1 / D8 (commercial licensing):** resolved by adopting Apache-2.0 for all
+  software from `0.8.0` onward. Optional paid support/customization remains
+  independent of the software license.
+- **D2 / D9 / D13:** unchanged from `0.7.0`.
+
 ## 0.7.0 (2026-12-16)
 
 "Receipt acceptance and full Chinese error hints": 0.7.0 is a local-first
