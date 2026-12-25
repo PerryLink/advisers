@@ -181,7 +181,7 @@ CI verifies this with "node scripts/check-licenses.mjs".
 
 | File | sha256 |
 | --- | --- |
-| LICENSE | c73ab177a12e164148c0f7708ff9cd63317b38566bc905fbcc1297bc6420981b |
+| LICENSE | 4831374535ae5d4361a13f20bd43dc6300c2aa019fbd676a88d2d25ce9434bbc |
 | NOTICE | 267943162b4dc38851b8a6854b0de1512ac79908bb9afe23032302fd39fe8f9e |
 | LICENSE-DOCS | 8dc114eb5ddb78ad708ea4cd726216822df017e032b141262d5654b312cb0410 |
 
