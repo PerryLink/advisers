@@ -12,8 +12,9 @@ license model. No schema change (still **v23**), no new runtime network path,
 no new runtime dependency; MCP stays **8 tools / 5 resources**, and DSH stays
 **6 tools**.
 
-Status: **ready for tag/publish** — update to **published YYYY-MM-DD** with the
-tag/publish/evidence record in [docs/RELEASING.md](docs/RELEASING.md) §13.
+Status: **published 2026-12-25** — npm `latest` = 0.8.0 for all six published
+packages; tag `v0.8.0` -> `4d034af`; OIDC release-gate run 51704873520; evidence
+record in [docs/RELEASING.md](docs/RELEASING.md) §13.
 
 ### Licensing & legal texts
 

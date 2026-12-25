@@ -415,6 +415,30 @@ blindly or substitute a long-lived token for OIDC publishing.
 A short factual record per release; keep it terse and do not turn it into a
 changelog copy.
 
+### 0.8.0 (2026-12-25)
+
+- **Published:** npm `latest` = 0.8.0 for all six published packages; annotated tag
+  `v0.8.0` (object `d6c636816bc0e3a9793ece6016c0d07d363df468`) -> commit
+  `4d034af6d6b07fb956cd17beef76a40709f5a4a5`; OIDC release-gate run 51704873520
+  (gate + trusted-publish-draft success), dispatched from `refs/tags/v0.8.0`.
+  Release shape: software relicensed to **Apache-2.0** and **TOS v2026.12.1**;
+  documentation/data/design remain CC BY-NC-SA 4.0. No schema change (still
+  **v23**), no new network path and no new runtime dependency; MCP 8 tools /
+  5 resources, DSH 6 tools.
+- **Post-publish verification:** `verify-release --version 0.8.0 --tag latest
+  --skip-install` -> **212 checks PASS** (2 skipped: no SBOM supplied, install
+  smoke skipped); all six packages expose `0.8.0` as `latest` with SLSA
+  provenance and `refs/tags/v0.8.0` as the build ref. `check-deps --strict` PASS
+  with five reviewed whitelist entries; `check-licenses` 94 third-party packages.
+- **Gate fixes during publication:** normalized LICENSE files to LF and recorded
+  the LF SHA-256; finished Apache-2.0 updates in pack/verify scripts, runtime TOS
+  notices and tests; made THIRD-PARTY-NOTICES platform-independent; whitelisted
+  two domutils high advisories reachable only through the private link-email
+  package; refreshed the TOS v2026.12.1 packaged copy and manifest after the
+  Apache-2.0 Section 3/4 citation correction.
+- **Artifacts:** no GitHub Release assets were built in this automated publish;
+  registry tarballs, SLSA provenance and npm attestations were verified above.
+
 ### 0.7.0 (2026-12-16)
 
 - **Published:** npm `latest` = 0.7.0 for the six published packages; tag `v0.7.0`,
