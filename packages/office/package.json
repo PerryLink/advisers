@@ -37,7 +37,7 @@
     "test": "node --experimental-strip-types --test test/*.test.ts"
   },
   "dependencies": {
-    "docx": "^9.15.3",
+    "docx": "^9.19.0",
     "exceljs": "^4.4.0",
     "jszip": "^3.10.2",
     "pptxgenjs": "^4.0.1"
