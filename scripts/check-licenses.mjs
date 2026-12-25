@@ -218,15 +218,18 @@ let optionalPlatformCount = 0
 let copyleftFailures = 0
 for (const key of [...deps.keys()].sort()) {
   const dep = deps.get(key)
+  // Omit every optional platform binary on every OS so the generated notices are
+  // byte-identical across Windows, Linux and macOS CI runners (only the binary for
+  // the current platform is installed, which otherwise changes the file per runner).
+  if (OPTIONAL_PLATFORM_RE.test(dep.name)) {
+    dep.optionalPlatform = true
+    optionalPlatformCount += 1
+    continue
+  }
   let pkg = null
   try {
     pkg = JSON.parse(readFileSync(join(dep.path, 'package.json'), 'utf8'))
   } catch {
-    if (OPTIONAL_PLATFORM_RE.test(dep.name)) {
-      dep.optionalPlatform = true
-      optionalPlatformCount += 1
-      continue
-    }
     failures.push('dependency ' + key + ': package.json not found at ' + dep.path + ' (run pnpm install)')
     dependencyDataOk = false
     continue
@@ -262,7 +265,7 @@ for (const dep of deps.values()) {
 const licenseSummary = Object.keys(licenseCounts).sort().map((key) => key + ' x' + licenseCounts[key]).join(', ')
 check('dependency audit found no disallowed copyleft license', copyleftFailures === 0, licenseSummary)
 console.log('INFO production dependency audit: ' + [...deps.values()].filter((dep) => !dep.optionalPlatform).length + ' unique third-party packages (' + licenseSummary + ')')
-if (optionalPlatformCount) console.log('INFO skipped ' + optionalPlatformCount + ' optional platform binaries not installed on this platform')
+if (optionalPlatformCount) console.log('INFO omitted ' + optionalPlatformCount + ' optional platform-specific binaries for cross-platform-stable notices')
 
 // ---------------------------------------------------------------------------
 // 6. THIRD-PARTY-NOTICES.md (generated; root union + one file per package)
@@ -300,9 +303,9 @@ function renderNotices(options) {
   }
   if (optionalPlatformCount) {
     lines.push('Optional platform-specific binaries (for example the @napi-rs/canvas builds for')
-    lines.push('other operating systems and CPU architectures) are installed only on a matching')
-    lines.push('platform. ' + optionalPlatformCount + ' such packages are declared but not installed here and')
-    lines.push('are omitted; the installed platform binary is listed below where applicable.')
+    lines.push('each operating system and CPU architecture) are omitted from this generated file')
+    lines.push('so the notices are identical across platforms; ' + optionalPlatformCount + ' such declared')
+    lines.push('optional packages are not listed here.')
     lines.push('')
   }
   const groups = new Map()

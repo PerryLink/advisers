@@ -14,9 +14,9 @@ devDependencies and workspace packages excluded). Do not edit by hand; CI runs
 This file is shipped with the advisers-office@0.8.0 npm package and covers the third-party production dependencies of that package only. Each dependency keeps its own license.
 
 Optional platform-specific binaries (for example the @napi-rs/canvas builds for
-other operating systems and CPU architectures) are installed only on a matching
-platform. 10 such packages are declared but not installed here and
-are omitted; the installed platform binary is listed below where applicable.
+each operating system and CPU architecture) are omitted from this generated file
+so the notices are identical across platforms; 11 such declared
+optional packages are not listed here.
 
 ## Summary
 

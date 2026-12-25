@@ -14,15 +14,15 @@ devDependencies and workspace packages excluded). Do not edit by hand; CI runs
 This file covers the union of the third-party production dependencies of the six published packages: advisers-core, advisers-office, advisers-policy-strict, advisers-bridge-hermes, advisers, dsh-advisers.
 
 Optional platform-specific binaries (for example the @napi-rs/canvas builds for
-other operating systems and CPU architectures) are installed only on a matching
-platform. 10 such packages are declared but not installed here and
-are omitted; the installed platform binary is listed below where applicable.
+each operating system and CPU architecture) are omitted from this generated file
+so the notices are identical across platforms; 11 such declared
+optional packages are not listed here.
 
 ## Summary
 
 | License | Packages |
 | --- | ---: |
-| MIT | 76 |
+| MIT | 75 |
 | ISC | 11 |
 | Apache-2.0 | 3 |
 | BSD-3-Clause | 2 |
@@ -30,11 +30,10 @@ are omitted; the installed platform binary is listed below where applicable.
 | MIT AND Zlib | 1 |
 | 0BSD | 1 |
 
-## MIT (76)
+## MIT (75)
 
 - @fast-csv/format@4.3.5
 - @fast-csv/parse@4.3.6
-- @napi-rs/canvas-win32-x64-msvc@1.1.0
 - @napi-rs/canvas@1.1.0
 - @pdf-lib/fontkit@1.1.1
 - @pdf-lib/standard-fonts@1.0.0
