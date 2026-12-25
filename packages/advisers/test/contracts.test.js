@@ -48,7 +48,7 @@ test('contracts: the error registry is structurally valid', () => {
   assert.equal(ERROR_CODES_RELEASE, '0.4.0')
   assert.equal(ERROR_CODES_BASELINE_COUNT, 50, 'the 0.2.4 committed baseline count is frozen')
   assert.match(ERROR_CODES_FROZEN_AT, /^\d{4}-\d{2}-\d{2}$/)
-  assert.deepEqual([...ERROR_CODES_ADDITIVE_RELEASES], ['0.3.0', '0.4.0', '0.4.3', '0.5.0', '0.5.1', '0.6.0'])
+  assert.deepEqual([...ERROR_CODES_ADDITIVE_RELEASES], ['0.3.0', '0.4.0', '0.4.3', '0.5.0', '0.5.1', '0.6.0', '0.8.1'])
   const baseline = ERROR_CODE_LIST.filter((code) => ERROR_CODES[code].since === '0.2.x')
   const additive = ERROR_CODE_LIST.filter((code) => ERROR_CODES_ADDITIVE_RELEASES.includes(ERROR_CODES[code].since))
   const sinceCount = (release) => ERROR_CODE_LIST.filter((code) => ERROR_CODES[code].since === release).length

@@ -230,9 +230,9 @@ dsh plugin --profile smoke add /path/to/advisers/packages/core /path/to/advisers
 
 - `dsh.bundle.patch = ./cordis.patch.yml`
 - `engines.node = >=22.16` (the default SQLite ledger needs FTS5, available from Node 22.16)
-- `engines.dsh = >=0.2.1-rc.5 <0.3.0 || >=0.3.0-0 <0.4.0-0`
+ - `engines.dsh = >=0.2.1-rc.5 <0.3.0 || >=0.3.0-0 <0.5.0-0`
 - runtime dependencies: `advisers` (ledger-read facade + content-safety rule layer), `advisers-core`, `advisers-office`
-- peer deps: `@deepseek-ai/cordis`, `@deepseek-ai/dsh-tools`
+ - peer deps: `@deepseek-ai/cordis`, `@deepseek-ai/dsh-tools`; optional peer: `@deepseek-ai/schemastery`
 
 ## Packaging dependencies
 

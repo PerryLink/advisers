@@ -8,11 +8,43 @@ import { dirname, isAbsolute, relative, resolve } from 'node:path'
 // (an explicit dependency plus the "./lib/safety/index.js" export subpath), so a
 // clean npm/pnpm install of the tarball can resolve it.
 import { classify } from 'advisers/lib/safety/index.js'
-import { ERROR_CODES as READ_ERROR_CODES, ReadToolError, createLedgerReader } from './lib/read.js'
+import { ERROR_CODES as READ_ERROR_CODES, ReadToolError, createLedgerReader, readConfigValue } from './lib/read.js'
+
+// Optional Schemastery Standard Schema (loaded via top-level await when present
+// in the DSH host or after pnpm install; degrades gracefully in bare test envs).
+let Schema = null
+try {
+  const mod = await import('@deepseek-ai/schemastery')
+  Schema = mod.default ?? mod.Schema ?? mod
+} catch {
+  Schema = null
+}
 
 export const name = 'advisers'
 export const inject = ['tools']
 export const version = '0.8.0'
+
+export const Config = Schema && typeof Schema.object === 'function'
+  ? Schema.object({
+      stage: Schema.union(['probation', 'trusted']).default('probation').description('Runtime stage for IntentBrief evaluation.'),
+      mode: Schema.union(['auto', 'preview']).default('auto').volatile().description('auto reads the real local ledger read-only; preview forces the marked in-memory fallback.'),
+      home: Schema.string().volatile().description('Optional absolute ADVISERS_HOME directory override.'),
+      workspace: Schema.string().volatile().description('Workspace root directory for advisers_office outputs.'),
+      idleTtlMs: Schema.number().min(50).max(1000).default(500).volatile().description('Windows-safe SQLite read-handle idle auto-close TTL in ms (50-1000).'),
+      promptReminder: Schema.boolean().default(false).volatile().description('Reserved static capability hint toggle (default false; never injects raw titles or counts).'),
+    })
+  : undefined
+
+// Unforgeable module-scoped capability brand for trusted sibling plugins (e.g. dsh-famling)
+// requesting a counts-only pet-brief summary via ctx.advisers.requestPetBrief(token).
+const VALID_PET_BRIEF_TOKENS = new WeakSet()
+
+/** Issue a capability token authorizing counts-only `requestPetBrief(token)` calls. */
+export function createPetBriefToken(label = 'pet-brief') {
+  const token = Object.freeze({ scope: 'pet-brief', label: String(label) })
+  VALID_PET_BRIEF_TOKENS.add(token)
+  return token
+}
 
 // ---------------------------------------------------------------------------
 // Read-only ledger views: advisers_today / advisers_who / advisers_evidence.
@@ -651,13 +683,152 @@ const CLIENTS_DESCRIPTION = 'Read-only customer projection from the real local A
  * three ledger readers read the real ledger read-only in 0.3.0 (see the read
  * facade import above) and fall back to the marked 0.2.x preview.
  */
-export function apply(ctx, config = {}) {
-  const runtime = new AdvisersRuntime({
-    stage: config.stage === 'trusted' ? 'trusted' : 'probation',
-  })
-  const reader = createLedgerReader(config, { runtime })
+const OFFICE_DENIED_SEGMENTS = new Set(['.git', '.hg', '.svn', '.dsh', '.github', 'node_modules', 'package.json', 'pnpm-lock.yaml', 'soul.md', 'state.db'])
+const ADVISERS_TOOL_SET = new Set(['advisers_office', 'advisers_brief', 'advisers_today', 'advisers_who', 'advisers_evidence', 'advisers_clients'])
 
-  ctx.provide('advisers', runtime)
+function validateOfficePath(workspaceRoot, outPath) {
+  const root = resolve(workspaceRoot || process.cwd())
+  const target = resolve(root, String(outPath ?? ''))
+  const rel = relative(root, target)
+  if (rel === '' || rel.startsWith('..') || isAbsolute(rel)) {
+    return { ok: false, reason: 'output path escapes workspace' }
+  }
+  for (const part of rel.split(/[\\/]+/)) {
+    const lower = part.toLowerCase()
+    if (OFFICE_DENIED_SEGMENTS.has(lower) || lower.startsWith('.env')) {
+      return { ok: false, reason: `output path is protected: ${part}` }
+    }
+  }
+  return { ok: true, root, target, rel }
+}
+
+export function apply(ctx, config = {}) {
+  const stage = readConfigValue(config.stage, 'probation')
+  const runtime = new AdvisersRuntime({
+    stage: stage === 'trusted' ? 'trusted' : 'probation',
+  })
+  // Keep the real SQLite reader strictly private inside apply()'s closure.
+  // Never attach reader / todayView / whoView / evidenceView / clientsView /
+  // buildOffice onto ctx.advisers so in-process plugins cannot bypass
+  // ctx.tools.execute(), guards, and audit.
+  const reader = createLedgerReader(config, { runtime })
+  let lastEmittedRevision = 0
+
+  function emitRevisionIfChanged() {
+    const rev = reader.getRevision()
+    if (rev > lastEmittedRevision) {
+      lastEmittedRevision = rev
+      if (typeof ctx.emit === 'function') {
+        // Minimal dirty-flag event: zero titles, zero counts, zero PII.
+        try { ctx.emit('advisers/pet-brief-updated', { version: 1, revision: rev }) } catch {}
+      }
+    }
+  }
+
+  // Security-hardened service facade: keeps AdvisersRuntime preview methods
+  // (brief, preview-only ledger, audit) for backward compatibility, plus
+  // capability-token-gated counts-only pet-brief access.
+  const service = Object.create(runtime, {
+    requestPetBrief: {
+      enumerable: true,
+      value: async (token) => {
+        if (!token || typeof token !== 'object' || !VALID_PET_BRIEF_TOKENS.has(token)) {
+          const err = new Error('capability token required for requestPetBrief')
+          err.code = 'E_CAPABILITY_REQUIRED'
+          throw err
+        }
+        const summary = await reader.petBriefSummary()
+        emitRevisionIfChanged()
+        return summary
+      },
+    },
+    release: {
+      enumerable: true,
+      value: () => reader.release(),
+    },
+  })
+
+  ctx.provide('advisers', service)
+
+  // Release SQLite read handles & idle timers on plugin unload / HMR.
+  if (typeof ctx.effect === 'function') {
+    ctx.effect(() => () => {
+      reader.release()
+    })
+  }
+
+  // DSH 0.4.0-alpha.1 EventOptions compliance: always pass an object, never boolean.
+  if (typeof ctx.on === 'function') {
+    ctx.on('loader/volatile-update', () => {
+      reader.release()
+    }, {})
+
+    ctx.on('tools/post-execute', async (exec, result, next) => {
+      if (exec && ADVISERS_TOOL_SET.has(exec.name)) {
+        emitRevisionIfChanged()
+      }
+      return next()
+    }, { global: false })
+  }
+
+  // Monotonic synchronous guard: cannot be overridden by higher-priority
+  // tools/pre-execute listeners in the same DSH process.
+  if (ctx.tools && typeof ctx.tools.guard === 'function') {
+    ctx.tools.guard((exec) => {
+      if (!exec || !ADVISERS_TOOL_SET.has(exec.name)) return undefined
+      if (exec.name === 'advisers_brief') {
+        const blocked = contentSafetyBlock(asString(exec.arguments?.text))
+        if (blocked) {
+          return {
+            reason: blocked.error.message,
+            info: { name: 'AdvisersContentSafetyError', code: ERROR_CODES.CONTENT_BLOCKED, reason: blocked.error.message },
+          }
+        }
+      } else if (exec.name === 'advisers_office') {
+        const args = exec.arguments ?? {}
+        const blocked = contentSafetyBlock(safeJson({ kind: args.kind, out: args.out, spec: args.spec }))
+        if (blocked) {
+          return {
+            reason: blocked.error.message,
+            info: { name: 'AdvisersContentSafetyError', code: ERROR_CODES.CONTENT_BLOCKED, reason: blocked.error.message },
+          }
+        }
+        const workspace = readConfigValue(config.workspace, process.cwd())
+        const check = validateOfficePath(workspace, args.out)
+        if (!check.ok) {
+          return {
+            reason: check.reason,
+            info: { name: 'AdvisersPathPolicyError', code: 'PATH_DENIED', reason: check.reason },
+          }
+        }
+      }
+      return undefined
+    })
+  }
+
+  // Optional auxiliary model slot binding (degrades silently if package absent).
+  if (typeof ctx.inject === 'function') {
+    try {
+      ctx.inject(['auxiliaryModel'], async (subCtx) => {
+        try {
+          const mod = await import('@deepseek-ai/dsh-auxiliary-model')
+          const AuxiliaryModel = mod.AuxiliaryModel ?? mod.default
+          if (typeof AuxiliaryModel?.bindSlot === 'function') {
+            AuxiliaryModel.bindSlot(subCtx, {
+              id: 'advisers',
+              label: 'Advisers',
+              defaultModel: 'primary',
+              defaultEffort: 'inherit',
+            }, 'builtin')
+          }
+        } catch {
+          // Optional peer package not installed; fall back to primary model.
+        }
+      })
+    } catch {
+      // Host does not support conditional inject; ignore.
+    }
+  }
 
   ctx.tools.register(defineTool({
     name: 'advisers_office',
@@ -699,15 +870,10 @@ export function apply(ctx, config = {}) {
     async execute(args) {
       const blocked = contentSafetyBlock(safeJson({ kind: args.kind, out: args.out, spec: args.spec }))
       if (blocked) return blocked
-      const root = resolve(config.workspace || process.cwd())
-      const target = resolve(root, args.out)
-      const rel = relative(root, target)
-      if (rel === '' || rel.startsWith('..') || isAbsolute(rel)) throw new Error('output path escapes workspace')
-      const denied = new Set(['.git', '.hg', '.svn', '.dsh', '.github', 'node_modules', 'package.json', 'pnpm-lock.yaml', 'soul.md', 'state.db'])
-      for (const part of rel.split(/[\\/]+/)) {
-        const lower = part.toLowerCase()
-        if (denied.has(lower) || lower.startsWith('.env')) throw new Error(`output path is protected: ${part}`)
-      }
+      const workspace = readConfigValue(config.workspace, process.cwd())
+      const checked = validateOfficePath(workspace, args.out)
+      if (!checked.ok) throw new Error(checked.reason)
+      const { root, target } = checked
       let buffer
       let validation
       if (args.kind === 'docx') { buffer = await buildDocx(args.spec); validation = await validateOffice(buffer, 'docx') }
@@ -790,7 +956,9 @@ export function apply(ctx, config = {}) {
       render: (_args, value) => [{ type: 'text', text: renderToday(value) }],
     },
     async execute() {
-      return executeRead(runtime, 'advisers_today', () => reader.todayView())
+      const res = await executeRead(service, 'advisers_today', () => reader.todayView())
+      emitRevisionIfChanged()
+      return res
     },
   }))
 
@@ -803,7 +971,9 @@ export function apply(ctx, config = {}) {
       render: (_args, value) => [{ type: 'text', text: renderWho(value) }],
     },
     async execute() {
-      return executeRead(runtime, 'advisers_who', () => reader.whoView())
+      const res = await executeRead(service, 'advisers_who', () => reader.whoView())
+      emitRevisionIfChanged()
+      return res
     },
   }))
 
@@ -818,7 +988,9 @@ export function apply(ctx, config = {}) {
       render: (_args, value) => [{ type: 'text', text: renderEvidence(value) }],
     },
     async execute(args) {
-      return executeRead(runtime, 'advisers_evidence', () => reader.evidenceView(args))
+      const res = await executeRead(service, 'advisers_evidence', () => reader.evidenceView(args))
+      emitRevisionIfChanged()
+      return res
     },
   }))
 
@@ -835,7 +1007,9 @@ export function apply(ctx, config = {}) {
       render: (_args, value) => [{ type: 'text', text: renderClients(value) }],
     },
     async execute(args) {
-      return executeRead(runtime, 'advisers_clients', () => reader.clientsView(args))
+      const res = await executeRead(service, 'advisers_clients', () => reader.clientsView(args))
+      emitRevisionIfChanged()
+      return res
     },
   }))
 }

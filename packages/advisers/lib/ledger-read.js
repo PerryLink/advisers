@@ -32,9 +32,11 @@
 // The API is a versioned contract (docs/LEDGER-READ-API.md): 0.x versions only
 // add fields/signatures; existing names, shapes and error codes stay stable.
 // ---------------------------------------------------------------------------
-import { existsSync, readFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { existsSync, lstatSync, readFileSync, realpathSync } from 'node:fs'
 import { homedir } from 'node:os'
-import { isAbsolute, join } from 'node:path'
+import { isAbsolute, join, relative } from 'node:path'
+import { performance } from 'node:perf_hooks'
 
 import { listClientRows, readClientStatus } from './customer-read.js'
 import { secrecyLevel } from './egress.js'
@@ -704,9 +706,463 @@ export async function readClientById({ home, id, clearance = 0, timelineLimit = 
   })
 }
 
+/* -------------------------------------------------------------------------- */
+/* SQLite version safety check (2026 WAL-reset bug guard)                     */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Check whether a SQLite version string is affected by the 2026 WAL-reset
+ * corruption bug (< 3.51.3, excluding backported 3.50.7 and 3.44.6).
+ *
+ * @param {string} versionString
+ * @returns {{ version: string, safe: boolean, warning: string | null }}
+ */
+export function checkSqliteVersion(versionString) {
+  const version = String(versionString ?? '').trim()
+  const match = /^(\d+)\.(\d+)\.(\d+)/.exec(version)
+  if (!match) {
+    return { version, safe: false, warning: `unrecognized SQLite version (${version || 'unknown'})` }
+  }
+  const major = Number(match[1])
+  const minor = Number(match[2])
+  const patch = Number(match[3])
+  const isPatchedBackport = (major === 3 && minor === 50 && patch >= 7)
+    || (major === 3 && minor === 44 && patch >= 6)
+  const isCurrentSafe = major > 3 || (major === 3 && (minor > 51 || (minor === 51 && patch >= 3)))
+  if (isCurrentSafe || isPatchedBackport) {
+    return { version, safe: true, warning: null }
+  }
+  return {
+    version,
+    safe: false,
+    warning: `SQLite ${version} is below 3.51.3 (and not backported 3.50.7/3.44.6); upgrade Node.js to pick up the WAL-reset corruption fix`,
+  }
+}
+
+/* -------------------------------------------------------------------------- */
+/* Windows-safe cached read handle (Idle-TTL + PRAGMA data_version + ino)     */
+/* -------------------------------------------------------------------------- */
+
+const DEFAULT_IDLE_TTL_MS = 500
+const MIN_IDLE_TTL_MS = 50
+const MAX_IDLE_TTL_MS = 1000
+const DEFAULT_READ_BUSY_TIMEOUT_MS = 2000
+
+function clampIdleTtl(value) {
+  const n = Number(value)
+  if (!Number.isFinite(n)) return DEFAULT_IDLE_TTL_MS
+  return Math.max(MIN_IDLE_TTL_MS, Math.min(MAX_IDLE_TTL_MS, Math.floor(n)))
+}
+
+/**
+ * Windows-safe symlink & containment guard.
+ * `fs.constants.O_NOFOLLOW` is undefined on Windows 11, so we inspect via
+ * `lstatSync(p, { bigint: true })` + `realpathSync()` containment.
+ * Note: never compare `lstat.dev` against `fstat.dev` on Windows NTFS (`lstat.dev` may be 0n).
+ */
+function assertSafeLedgerFile(filePath, rootDir) {
+  let stat
+  try {
+    stat = lstatSync(filePath, { bigint: true })
+  } catch (error) {
+    if (error?.code === 'ENOENT') return null
+    throw translateOpenError(error, rootDir)
+  }
+  if (stat.isSymbolicLink()) {
+    throw new LedgerReadError(
+      'E_LEDGER_UNAVAILABLE',
+      'refusing to open a symbolic link as the ledger file',
+      'Use a regular local state.db file inside ADVISERS_HOME; symlinks and junctions are not supported.',
+    )
+  }
+  if (!stat.isFile()) {
+    throw new LedgerReadError(
+      'E_LEDGER_CORRUPT',
+      'the ledger path is not a regular file',
+      'Check ADVISERS_HOME/state.db and run `advisers doctor`.',
+    )
+  }
+  try {
+    const realRoot = realpathSync(rootDir)
+    const realFile = realpathSync(filePath)
+    const rel = relative(realRoot, realFile)
+    if (rel === '' || rel.startsWith('..') || isAbsolute(rel)) {
+      throw new LedgerReadError(
+        'E_LEDGER_UNAVAILABLE',
+        'the ledger file resolves outside ADVISERS_HOME',
+        'Keep state.db directly inside ADVISERS_HOME without symlinks or directory junctions.',
+      )
+    }
+  } catch (error) {
+    if (error instanceof LedgerReadError) throw error
+    throw translateOpenError(error, rootDir)
+  }
+  return { ino: stat.ino, size: stat.size, mtimeNs: stat.mtimeNs }
+}
+
+/** Content SHA-256 of tos.json so same-millisecond utimesSync revocations cannot bypass cache. */
+function tosContentHash(home) {
+  const target = join(home, 'tos.json')
+  let stat
+  try {
+    stat = lstatSync(target, { bigint: true })
+  } catch {
+    return null
+  }
+  if (stat.isSymbolicLink() || !stat.isFile()) return null
+  try {
+    const buf = readFileSync(target)
+    return createHash('sha256').update(buf).digest('hex')
+  } catch {
+    return null
+  }
+}
+
+function readSqliteDataVersion(store) {
+  try {
+    const row = store?.db?.prepare('PRAGMA data_version').get()
+    if (row && row.data_version !== undefined) return Number(row.data_version)
+  } catch {
+    // Fall through to null so caller treats cache as unverified
+  }
+  return null
+}
+
+/**
+ * Create a Windows-safe cached read-only ledger reader.
+ *
+ * Design invariants:
+ * - Short Idle-TTL auto-close (default 500ms, clamped 50..1000ms) via `.unref()`
+ *   timer + explicit `release()`, so Windows NTFS `FILE_SHARE_DELETE` never hits
+ *   `EBUSY` during `vault seal`, `backup`, `rename`, or `unlink`.
+ * - Invalidation never trusts `statSync('state.db-wal')`: it validates
+ *   (1) `tos.json` content SHA-256, (2) 64-bit NTFS `lstatSync({ bigint: true }).ino`
+ *   + symlink/containment guard, and (3) `PRAGMA data_version` on the open connection.
+ * - Lazily loads `lib/sqlite.js` (zero top-level `node:sqlite` import).
+ *
+ * @param {{ home?: string, idleTtlMs?: number, busyTimeoutMs?: number }} [options]
+ */
+export function createCachedLedgerReader({ home, idleTtlMs = DEFAULT_IDLE_TTL_MS, busyTimeoutMs = DEFAULT_READ_BUSY_TIMEOUT_MS } = {}) {
+  const ttlMs = clampIdleTtl(idleTtlMs)
+  const busyMs = Number.isFinite(Number(busyTimeoutMs)) && Number(busyTimeoutMs) >= 0
+    ? Math.floor(Number(busyTimeoutMs))
+    : DEFAULT_READ_BUSY_TIMEOUT_MS
+
+  let activeStore = null
+  let activeDbPath = null
+  let activeIno = null
+  let activeWarnings = []
+  let activeSchemaVersion = null
+  let activeDataVersion = null
+  let idleTimer = null
+
+  let verifiedTosHome = null
+  let verifiedTosHash = null
+
+  // Projection cache keyed by `${all ? 1 : 0}:${clearance}`, valid only for activeDataVersion
+  const indexCache = new Map()
+  let revision = 0
+
+  const stats = {
+    hits: 0,
+    misses: 0,
+    invalidations: 0,
+    reopens: 0,
+    lastTiming: null,
+  }
+
+  function clearIdleTimer() {
+    if (idleTimer !== null) {
+      clearTimeout(idleTimer)
+      idleTimer = null
+    }
+  }
+
+  function release() {
+    clearIdleTimer()
+    if (activeStore) {
+      try { activeStore.close() } catch {}
+      activeStore = null
+    }
+    activeDbPath = null
+    activeIno = null
+    activeWarnings = []
+    activeSchemaVersion = null
+    activeDataVersion = null
+    indexCache.clear()
+  }
+
+  function scheduleIdleClose() {
+    clearIdleTimer()
+    idleTimer = setTimeout(() => {
+      release()
+    }, ttlMs)
+    if (typeof idleTimer.unref === 'function') idleTimer.unref()
+  }
+
+  async function ensureTos(root) {
+    const t0 = performance.now()
+    const hash = tosContentHash(root)
+    if (hash && verifiedTosHome === root && verifiedTosHash === hash) {
+      return performance.now() - t0
+    }
+    // Content hash changed, missing, or first check: fail-closed full TOS verification.
+    verifiedTosHome = null
+    verifiedTosHash = null
+    release()
+    await requireTos(root)
+    const freshHash = tosContentHash(root)
+    if (freshHash) {
+      verifiedTosHome = root
+      verifiedTosHash = freshHash
+    }
+    return performance.now() - t0
+  }
+
+  async function withCachedHandle(root, fn) {
+    const tTotal0 = performance.now()
+    const backend = detectBackend(root)
+
+    if (backend.backend === 'json') {
+      release()
+      if (!existsSync(backend.jsonPath)) throw notFoundInHome({ dbPath: backend.dbPath })
+      const tosMs = await ensureTos(root)
+      const tOpen0 = performance.now()
+      assertSafeLedgerFile(backend.jsonPath, root)
+      const ledger = readJsonLedger(backend.jsonPath)
+      const openMs = performance.now() - tOpen0
+      const tQuery0 = performance.now()
+      const handle = {
+        backend: 'json',
+        schemaVersion: null,
+        warnings: [],
+        customerEntities: false,
+        dataVersion: null,
+        getEntity: (kind, id, clearance) => jsonEntity(ledger, kind, id, clearance),
+        index: (options) => jsonCommitmentIndex(ledger, options),
+        snapshot: (parts) => jsonSnapshot(ledger, parts),
+        clientList: () => ({ rows: [], total: 0, limit: null, clearance: 0, protectedExcluded: 0 }),
+        clientStatus: () => null,
+      }
+      const result = await fn(handle, { cacheHit: false })
+      const queryMs = performance.now() - tQuery0
+      stats.misses += 1
+      stats.lastTiming = { openMs, tosMs, queryMs, totalMs: performance.now() - tTotal0, cacheHit: false }
+      return result
+    }
+
+    const fileInfo = assertSafeLedgerFile(backend.dbPath, root)
+    if (!fileInfo) {
+      release()
+      throw notFoundInHome(backend)
+    }
+    const tosMs = await ensureTos(root)
+
+    const tOpen0 = performance.now()
+    let reusedHandle = false
+    if (activeStore && activeDbPath === backend.dbPath && activeIno === fileInfo.ino) {
+      reusedHandle = true
+    } else {
+      if (activeStore) stats.invalidations += 1
+      release()
+      const sqlite = await loadSqliteBinding()
+      try {
+        activeStore = sqlite.openReadStore(backend.dbPath, { busyTimeoutMs: busyMs })
+      } catch (error) {
+        throw translateOpenError(error, root)
+      }
+      activeDbPath = backend.dbPath
+      activeIno = fileInfo.ino
+      activeSchemaVersion = activeStore.schemaVersion()
+      activeWarnings = []
+      if (activeStore.walStatus?.warning) activeWarnings.push(sanitizeMessage(activeStore.walStatus.warning, root))
+      activeDataVersion = readSqliteDataVersion(activeStore)
+      revision += 1
+      stats.reopens += 1
+    }
+
+    let dataVersionChanged = false
+    if (reusedHandle) {
+      const currentDv = readSqliteDataVersion(activeStore)
+      if (currentDv === null || currentDv !== activeDataVersion) {
+        activeDataVersion = currentDv
+        indexCache.clear()
+        revision += 1
+        stats.invalidations += 1
+        dataVersionChanged = true
+      }
+    }
+    const openMs = performance.now() - tOpen0
+
+    const tQuery0 = performance.now()
+    try {
+      const handle = {
+        backend: 'sqlite',
+        schemaVersion: activeSchemaVersion,
+        warnings: activeWarnings,
+        customerEntities: true,
+        dataVersion: activeDataVersion,
+        getEntity(kind, id, clearance) {
+          const spec = ENTITY_KINDS[kind]
+          return sqliteEntity(activeStore, spec, kind, id, clearance)
+        },
+        index(options) {
+          const key = `${options.all ? 1 : 0}:${options.clearance}`
+          if (!dataVersionChanged && indexCache.has(key)) {
+            stats.hits += 1
+            return { ...indexCache.get(key), _cached: true }
+          }
+          stats.misses += 1
+          const fresh = sqliteCommitmentIndex(activeStore, options)
+          indexCache.set(key, fresh)
+          return { ...fresh, _cached: false }
+        },
+        snapshot(parts) {
+          return activeStore.read(() => activeStore.loadSnapshot(parts))
+        },
+        clientList(options) {
+          return listClientRows(activeStore, options)
+        },
+        clientStatus(id, options) {
+          return readClientStatus(activeStore, id, options)
+        },
+      }
+      const result = await fn(handle, { cacheHit: reusedHandle && !dataVersionChanged })
+      const queryMs = performance.now() - tQuery0
+      stats.lastTiming = { openMs, tosMs, queryMs, totalMs: performance.now() - tTotal0, cacheHit: reusedHandle && !dataVersionChanged }
+      scheduleIdleClose()
+      return result
+    } catch (error) {
+      // On any SQLite error (e.g. corrupt/busy/schema), drop the handle fail-closed.
+      release()
+      throw translateOpenError(error, root)
+    }
+  }
+
+  return {
+    release,
+    getRevision() { return revision },
+    getStats() {
+      return {
+        ...stats,
+        isOpen: activeStore !== null,
+        dataVersion: activeDataVersion,
+        revision,
+        idleTtlMs: ttlMs,
+      }
+    },
+    async readLedgerStatus(options = {}) {
+      const root = resolveAdvisersHome({ home: options.home ?? home })
+      return readLedgerStatus({ home: root })
+    },
+    async readOpenCommitmentIndex({ home: callHome, clearance = 0, all = false, limit = null } = {}) {
+      const root = resolveAdvisersHome({ home: callHome ?? home })
+      const level = normalizeClearance(clearance)
+      const max = normalizeLimit(limit)
+      return withCachedHandle(root, (handle) => {
+        const result = handle.index({ all: all === true, clearance: level })
+        return {
+          rows: max === null ? result.rows.slice() : result.rows.slice(0, max),
+          total: result.total,
+          protectedExcluded: result.protectedExcluded,
+          clearance: level,
+          schemaVersion: handle.schemaVersion,
+          backend: handle.backend,
+          readAt: new Date().toISOString(),
+          warnings: handle.warnings.slice(),
+        }
+      })
+    },
+    async readEntityById({ home: callHome, kind, id, clearance = 0 } = {}) {
+      const root = resolveAdvisersHome({ home: callHome ?? home })
+      if (!Object.prototype.hasOwnProperty.call(ENTITY_KINDS, kind)) {
+        throw new LedgerReadError('E_USAGE', `unknown entity kind: ${String(kind)}`, 'kind must be commitments, facts, preferences, or matters.')
+      }
+      if (typeof id !== 'string' || id.trim() === '') {
+        throw new LedgerReadError('E_USAGE', 'id must be a non-empty string', 'Pass the ledger row id, for example cm_… / fact_… / pref_… / matter id.')
+      }
+      const key = id.trim()
+      const level = normalizeClearance(clearance)
+      return withCachedHandle(root, (handle) => {
+        const result = handle.getEntity(kind, key, level)
+        return {
+          record: result.record,
+          hidden: result.hidden === true,
+          clearance: level,
+          protectedExcluded: result.hidden ? 1 : 0,
+          schemaVersion: handle.schemaVersion,
+          backend: handle.backend,
+          readAt: new Date().toISOString(),
+          warnings: handle.warnings.slice(),
+        }
+      })
+    },
+    async readLedgerSnapshot({ home: callHome, parts = null } = {}) {
+      const root = resolveAdvisersHome({ home: callHome ?? home })
+      const selected = normalizeParts(parts)
+      return withCachedHandle(root, (handle) => ({
+        snapshot: handle.snapshot(selected),
+        schemaVersion: handle.schemaVersion,
+        backend: handle.backend,
+        readAt: new Date().toISOString(),
+        warnings: handle.warnings.slice(),
+      }))
+    },
+    async readClientList({ home: callHome, clearance = 0, limit = 20, all = false } = {}) {
+      const root = resolveAdvisersHome({ home: callHome ?? home })
+      const level = normalizeClearance(clearance)
+      const pageLimit = normalizeCustomerLimit(limit, 20, 'limit')
+      return withCachedHandle(root, (handle) => {
+        const result = handle.customerEntities === true
+          ? handle.clientList({ clearance: level, limit: pageLimit, includeArchived: all === true })
+          : { rows: [], total: 0, protectedExcluded: 0 }
+        return {
+          clients: result.rows,
+          total: result.total,
+          truncated: result.total > result.rows.length,
+          limit: pageLimit,
+          clearance: level,
+          protectedExcluded: result.protectedExcluded,
+          customerEntities: handle.customerEntities === true,
+          schemaVersion: handle.schemaVersion,
+          backend: handle.backend,
+          readAt: new Date().toISOString(),
+          warnings: handle.warnings.slice(),
+        }
+      })
+    },
+    async readClientById({ home: callHome, id, clearance = 0, timelineLimit = 20 } = {}) {
+      const root = resolveAdvisersHome({ home: callHome ?? home })
+      if (typeof id !== 'string' || id.trim() === '') {
+        throw new LedgerReadError('E_USAGE', 'id must be a non-empty string', 'Pass the client id (cl_…); list ids with readClientList.')
+      }
+      const key = id.trim()
+      const level = normalizeClearance(clearance)
+      const timelinePage = normalizeCustomerLimit(timelineLimit, 20, 'timelineLimit')
+      return withCachedHandle(root, (handle) => {
+        const view = handle.customerEntities === true
+          ? handle.clientStatus(key, { clearance: level, timelineLimit: timelinePage, openLimit: 20 })
+          : null
+        return {
+          found: view !== null && view !== undefined,
+          view: view ?? null,
+          clearance: level,
+          customerEntities: handle.customerEntities === true,
+          schemaVersion: handle.schemaVersion,
+          backend: handle.backend,
+          readAt: new Date().toISOString(),
+          warnings: handle.warnings.slice(),
+        }
+      })
+    },
+  }
+}
+
 export default Object.freeze({
   LedgerReadError,
   resolveAdvisersHome,
+  checkSqliteVersion,
+  createCachedLedgerReader,
   readLedgerStatus,
   readOpenCommitmentIndex,
   readEntityById,

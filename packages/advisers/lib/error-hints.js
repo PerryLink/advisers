@@ -150,6 +150,8 @@ export const ERROR_HINTS_ZH = Object.freeze({
   E_FOLLOWUP_NOT_FOUND: '未知邮件跟进 id：用 advisers mail followup ls --all 查找已有 wr_ id。',
   E_FORBIDDEN_FIELD: '载荷包含 Pet Brief 封闭契约禁止的字段：移除。',
   E_FS_PERMISSION: '文件/目录权限被拒：关闭占用程序（杀毒/OneDrive/同步客户端）后重试，或换可写路径。',
+  E_GATE_DOUBLE_NEXT: '策略/运行时门重复调用了 next()：让每个门最多调用一次 next() 并直接返回结果。',
+  E_GATE_SHORT_CIRCUIT: '策略/运行时门返回 undefined 且未调用 next()（安全失败）：显式返回决策或返回 next()。',
   E_ID: 'Pet Brief 条目必须带非空字符串 id。',
   E_IMAP_AUTH: 'IMAP 认证失败：检查账号与密码；部分服务商要求应用专用密码（当前不支持 OAuth）。',
   E_IMAP_PROTOCOL: 'IMAP 服务器返回无法解析/被拒的响应或拒绝了非只读命令：检查服务端兼容性后重试；advisers 只读邮件。',

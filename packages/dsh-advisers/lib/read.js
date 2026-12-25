@@ -680,35 +680,78 @@ function sanitizeReadText(value, home) {
   return text.replace(/\s+/g, ' ').trim().slice(0, 400)
 }
 
+/** Read either a plain config field or a Cordis Volatile<T> getter (never cached). */
+export function readConfigValue(field, fallback) {
+  if (field && typeof field === 'object' && typeof field.get === 'function') {
+    const v = field.get()
+    return v === undefined ? fallback : v
+  }
+  return field === undefined ? fallback : field
+}
+
+function validateMode(raw) {
+  const mode = raw === undefined || raw === null ? 'auto' : String(raw)
+  if (mode !== 'auto' && mode !== 'preview') throw new TypeError('config.mode must be "auto" or "preview"')
+  return mode
+}
+
+function validateHome(raw) {
+  if (raw === undefined || raw === null || raw === '') return undefined
+  if (typeof raw !== 'string' || raw.trim() === '' || !isAbsolute(raw)) {
+    throw new TypeError('config.home must be an absolute path when set')
+  }
+  return raw.trim()
+}
+
 /**
- * Create the ledger reader used by the three read tools.
+ * Create the ledger reader used by the read tools.
  *
- * @param {{ mode?: 'auto'|'preview', home?: string }} [config]
- * @param {{ runtime: object, importFacade?: Function }} options runtime is the
- *        in-memory service (preview fallback / service provide only). The
- *        optional importFacade seam lets tests simulate an older advisers
- *        package without touching the module graph.
+ * Supports both plain config objects (tests / 0.3.x) and Cordis Volatile<T>
+ * getters (0.4.0 hot updates). Uses the Windows-safe Idle-TTL cached reader
+ * from `advisers/lib/ledger-read.js` when available, with explicit `release()`
+ * for fiber unload / volatile config changes.
+ *
+ * @param {{ mode?: 'auto'|'preview'|{get:Function}, home?: string|{get:Function}, idleTtlMs?: number|{get:Function} }} [config]
+ * @param {{ runtime: object, importFacade?: Function }} options
  */
 export function createLedgerReader(config = {}, options = {}) {
   const runtime = options.runtime
   const importFacade = typeof options.importFacade === 'function'
     ? options.importFacade
     : () => import('advisers/lib/ledger-read.js')
-  const mode = config.mode === undefined || config.mode === null ? 'auto' : String(config.mode)
-  if (mode !== 'auto' && mode !== 'preview') throw new TypeError('config.mode must be "auto" or "preview"')
-  let home = config.home
-  if (home !== undefined && home !== null) {
-    if (typeof home !== 'string' || home.trim() === '' || !isAbsolute(home)) {
-      throw new TypeError('config.home must be an absolute path when set')
-    }
-    home = home.trim()
-  } else {
-    home = undefined
-  }
-  // 0.3.0 DSH reads at clearance 0 (fail closed). Raising it is a host decision
+
+  // Validate initial config eagerly so invalid static config fails fast at mount time.
+  const initialMode = validateMode(readConfigValue(config.mode, 'auto'))
+  const initialHome = validateHome(readConfigValue(config.home, undefined))
+
+  // 0.3.0+ DSH reads at clearance 0 (fail closed). Raising it is a host decision
   // that is deliberately not exposed by this bundle yet.
   const clearance = 0
   let facadePromise
+  let cachedReader = null
+  let cachedKey = null
+  let lastRevision = 0
+
+  function currentMode() {
+    return validateMode(readConfigValue(config.mode, 'auto'))
+  }
+  function currentHome() {
+    return validateHome(readConfigValue(config.home, undefined))
+  }
+  function currentIdleTtlMs() {
+    const raw = readConfigValue(config.idleTtlMs, 500)
+    const n = Number(raw)
+    return Number.isFinite(n) && n >= 50 ? Math.min(1000, Math.floor(n)) : 500
+  }
+
+  function release() {
+    if (cachedReader && typeof cachedReader.release === 'function') {
+      try { cachedReader.release() } catch {}
+    }
+    cachedReader = null
+    cachedKey = null
+  }
+
   function loadFacade() {
     if (!facadePromise) {
       facadePromise = (async () => {
@@ -727,7 +770,27 @@ export function createLedgerReader(config = {}, options = {}) {
     }
     return facadePromise
   }
-  function mapError(error) {
+
+  function getReaderApi(api, home) {
+    if (typeof api.createCachedLedgerReader !== 'function') return api
+    const idleTtlMs = currentIdleTtlMs()
+    const key = `${home ?? ''}\u0000${idleTtlMs}`
+    if (cachedReader && cachedKey === key) return cachedReader
+    release()
+    cachedReader = api.createCachedLedgerReader({ home, idleTtlMs })
+    cachedKey = key
+    return cachedReader
+  }
+
+  function syncRevision() {
+    if (cachedReader && typeof cachedReader.getRevision === 'function') {
+      const rev = cachedReader.getRevision()
+      if (rev > lastRevision) lastRevision = rev
+    }
+    return lastRevision
+  }
+
+  function mapError(error, home) {
     const code = String(error?.code ?? '')
     const mapped = FACADE_CODE_MAP[code]
     const message = sanitizeReadText(error?.message, home) || 'read-only ledger read failed'
@@ -741,19 +804,47 @@ export function createLedgerReader(config = {}, options = {}) {
   async function realIndex() {
     const { api } = await loadFacade()
     if (!api) return null
+    const home = currentHome()
+    const target = getReaderApi(api, home)
     try {
-      return await api.readOpenCommitmentIndex({ home, clearance })
+      const res = await target.readOpenCommitmentIndex({ home, clearance })
+      syncRevision()
+      return res
     } catch (error) {
       if (fallback(error)) return null
-      throw mapError(error)
+      throw mapError(error, home)
     }
   }
   return {
-    mode,
-    home,
+    get mode() { return currentMode() },
+    get home() { return currentHome() },
     clearance,
     loadFacade,
+    release,
+    getRevision() { return lastRevision },
+    async petBriefSummary() {
+      const mode = currentMode()
+      if (mode === 'preview') {
+        const { data } = previewToday(runtime)
+        return { preview: true, counts: { ...data.counts }, localDay: data.localDay, revision: lastRevision }
+      }
+      const index = await realIndex()
+      if (!index) {
+        const { data } = previewToday(runtime)
+        return { preview: true, counts: { ...data.counts }, localDay: data.localDay, revision: lastRevision }
+      }
+      const { data } = buildToday(index.rows)
+      // Strict counts-only summary: zero titles, zero notes, zero evidence text.
+      return {
+        preview: false,
+        counts: { ...data.counts },
+        protectedExcluded: index.protectedExcluded,
+        localDay: data.localDay,
+        revision: lastRevision,
+      }
+    },
     async todayView() {
+      const mode = currentMode()
       let result
       if (mode === 'preview') {
         result = previewToday(runtime)
@@ -769,6 +860,7 @@ export function createLedgerReader(config = {}, options = {}) {
       return { ...result, data: annotateCommitmentLists(result.data, 'advisers_today', ['overdue', 'today', 'week', 'waiting', 'noDue']) }
     },
     async whoView() {
+      const mode = currentMode()
       let result
       if (mode === 'preview') {
         result = previewWho(runtime)
@@ -784,6 +876,7 @@ export function createLedgerReader(config = {}, options = {}) {
       return { ...result, data: annotateWhoPayload(result.data, 'advisers_who') }
     },
     async evidenceView(args) {
+      const mode = currentMode()
       if (mode === 'preview') return previewEvidence(runtime, args)
       const id = typeof args?.id === 'string' ? args.id.trim() : ''
       if (!id) throw new ReadToolError(ERROR_CODES.INVALID_ARGUMENT, 'id is required and must be a non-empty string')
@@ -795,12 +888,15 @@ export function createLedgerReader(config = {}, options = {}) {
       else throw new ReadToolError(ERROR_CODES.UNKNOWN_ID_PREFIX, 'id must start with cm_ (commitment), fact_ (fact), or pref_ (preference)')
       const { api } = await loadFacade()
       if (!api) return previewEvidence(runtime, args)
+      const home = currentHome()
+      const target = getReaderApi(api, home)
       let info
       try {
-        info = await api.readEntityById({ home, kind: entity, id, clearance })
+        info = await target.readEntityById({ home, kind: entity, id, clearance })
+        syncRevision()
       } catch (error) {
         if (fallback(error)) return previewEvidence(runtime, args)
-        throw mapError(error)
+        throw mapError(error, home)
       }
       if (info.hidden) {
         throw new ReadToolError(ERROR_CODES.EVIDENCE_PROTECTED, `record ${id} belongs to a protected matter (secrecy above the read clearance)`, 'DSH reads at clearance 0 and never raises it; open the record in the advisers CLI on the local machine.')
@@ -823,6 +919,7 @@ export function createLedgerReader(config = {}, options = {}) {
      * preview. Note bodies and conversation text are never part of the payload.
      */
     async clientsView(args = {}) {
+      const mode = currentMode()
       const action = args?.action
       if (action !== 'list' && action !== 'show') {
         throw new ReadToolError(ERROR_CODES.INVALID_ARGUMENT, 'action must be "list" or "show"')
@@ -834,12 +931,15 @@ export function createLedgerReader(config = {}, options = {}) {
         if (mode === 'preview') return previewClientMissing(id)
         const { api } = await loadFacade()
         if (!api || typeof api.readClientById !== 'function') return previewClientMissing(id)
+        const home = currentHome()
+        const target = getReaderApi(api, home)
         let info
         try {
-          info = await api.readClientById({ home, id, clearance, timelineLimit: limit })
+          info = await target.readClientById({ home, id, clearance, timelineLimit: limit })
+          syncRevision()
         } catch (error) {
           if (fallback(error)) return previewClientMissing(id)
-          throw mapError(error)
+          throw mapError(error, home)
         }
         if (!info.found || !info.view) {
           throw new ReadToolError(
@@ -866,12 +966,15 @@ export function createLedgerReader(config = {}, options = {}) {
       if (mode === 'preview') return previewClientsList(limit)
       const { api } = await loadFacade()
       if (!api || typeof api.readClientList !== 'function') return previewClientsList(limit)
+      const home = currentHome()
+      const target = getReaderApi(api, home)
       let info
       try {
-        info = await api.readClientList({ home, clearance, limit })
+        info = await target.readClientList({ home, clearance, limit })
+        syncRevision()
       } catch (error) {
         if (fallback(error)) return previewClientsList(limit)
-        throw mapError(error)
+        throw mapError(error, home)
       }
       const marker = withLedgerMarker({}, {
         backend: info.backend,

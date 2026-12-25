@@ -37,7 +37,7 @@ export const ERROR_CODES_SOURCE_VERSION = '0.2.4'
 export const ERROR_CODES_RELEASE = '0.4.0'
 export const ERROR_CODES_BASELINE_COUNT = 50
 /** Additive layers after the frozen baseline, oldest first (a code's `since`). */
-export const ERROR_CODES_ADDITIVE_RELEASES = Object.freeze(['0.3.0', '0.4.0', '0.4.3', '0.5.0', '0.5.1', '0.6.0'])
+export const ERROR_CODES_ADDITIVE_RELEASES = Object.freeze(['0.3.0', '0.4.0', '0.4.3', '0.5.0', '0.5.1', '0.6.0', '0.8.1'])
 
 /** Category vocabulary used by the registry, docs and contracts. */
 export const ERROR_CATEGORIES = Object.freeze([
@@ -2273,6 +2273,24 @@ const REGISTRY = [
     stable: true,
     remedy: "CSV 写入事务失败，已整体回滚且未写审计。修复账本错误（磁盘/锁/约束）后重试；未部分写入。",
     doc: 'docs/CSV-MIGRATION.md',
+  },
+  {  // 0.8.1: native runtime gate pipeline (lib/runtime/scope.js)
+    code: 'E_GATE_DOUBLE_NEXT',
+    category: 'internal',
+    exit: 1,
+    surfaces: Object.freeze(['lib']),
+    since: '0.8.1',
+    stable: true,
+    remedy: "A policy/runtime gate invoked next() more than once; fix the gate to call next() at most once and return its result.",
+  },
+  {  // 0.8.1: native runtime gate pipeline (lib/runtime/scope.js)
+    code: 'E_GATE_SHORT_CIRCUIT',
+    category: 'internal',
+    exit: 1,
+    surfaces: Object.freeze(['lib']),
+    since: '0.8.1',
+    stable: true,
+    remedy: "A policy/runtime gate returned undefined without calling next() (fail-closed); return an explicit decision or return next().",
   },
 ]
 

@@ -1467,6 +1467,28 @@
       "remedy": "A file/directory permission was denied. Close any program holding the file (antivirus/OneDrive/sync client) and retry, or pick a writable path."
     },
     {
+      "code": "E_GATE_DOUBLE_NEXT",
+      "category": "internal",
+      "exit": 1,
+      "surfaces": [
+        "lib"
+      ],
+      "since": "0.8.1",
+      "stable": true,
+      "remedy": "A policy/runtime gate invoked next() more than once; fix the gate to call next() at most once and return its result."
+    },
+    {
+      "code": "E_GATE_SHORT_CIRCUIT",
+      "category": "internal",
+      "exit": 1,
+      "surfaces": [
+        "lib"
+      ],
+      "since": "0.8.1",
+      "stable": true,
+      "remedy": "A policy/runtime gate returned undefined without calling next() (fail-closed); return an explicit decision or return next()."
+    },
+    {
       "code": "E_HANDOFF_CANCELLED",
       "category": "state",
       "exit": 1,
