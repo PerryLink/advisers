@@ -55,7 +55,7 @@ export const FIXED_DOS_TIME = 0
 export const FIXED_DOS_DATE = 0x21
 /** Node.js floor for the product; also written into the bundle README. */
 export const NODE_FLOOR = '22.16'
-export const LICENSE_ID = 'PolyForm-Noncommercial-1.0.0'
+export const LICENSE_ID = 'Apache-2.0'
 
 const LOCAL_FILE_HEADER = 0x04034b50
 const CENTRAL_DIRECTORY_HEADER = 0x02014b50

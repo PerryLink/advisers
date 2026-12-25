@@ -32,12 +32,12 @@ import { fileURLToPath } from 'node:url'
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)))
 const workspaceDir = resolve(root, 'packages')
 
-// License migration (0.2.0): every tarball must carry the software license, the
-// required notice and the generated third-party notices, and must not ship the old
-// Apache-2.0 text.
-const LICENSE_ID = 'PolyForm-Noncommercial-1.0.0'
+// License migration (0.8.0): every tarball must carry the Apache-2.0 software
+// license, the NOTICE and the generated third-party notices, and must not ship
+// the old PolyForm text.
+const LICENSE_ID = 'Apache-2.0'
 const REQUIRED_FILES = ['LICENSE', 'NOTICE', 'THIRD-PARTY-NOTICES.md']
-const POLYFORM_MARKER = 'PolyForm Noncommercial License 1.0.0'
+const LICENSE_MARKER = 'Apache License'
 
 const packages = [
   { dir: 'packages/core', name: 'advisers-core', entries: ['dist/index.js'] },
@@ -172,8 +172,8 @@ for (const { dir, name, entries } of packages) {
     const missingRequired = REQUIRED_FILES.filter((file) => !packed.has(file))
     if (missingRequired.length) throw new Error('tarball is missing required license file(s): ' + missingRequired.join(', '))
     const licenseText = readFileSync(join(pkgDir, 'LICENSE'), 'utf8')
-    if (!licenseText.includes(POLYFORM_MARKER)) throw new Error('LICENSE does not contain the PolyForm Noncommercial 1.0.0 text')
-    if (licenseText.includes('Apache License')) throw new Error('LICENSE still contains the Apache License text')
+    if (!licenseText.includes(LICENSE_MARKER) || !licenseText.includes('Version 2.0')) throw new Error('LICENSE does not contain the Apache License 2.0 text')
+    if (licenseText.includes('PolyForm Noncommercial License 1.0.0')) throw new Error('LICENSE still contains the PolyForm text')
 
     const { files, crossImports } = reachableFiles(pkgDir, entries)
     const missing = files.map((file) => tarPath(pkgDir, file)).filter((file) => !packed.has(file))

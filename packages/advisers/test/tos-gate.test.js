@@ -521,7 +521,7 @@ test('TOS-T12: source-modified dev notice is TTY-only, non-blocking and once per
     const text = notice.join('\n')
     assert.match(text, /源码修改版/)
     assert.match(text, /abc1234\+dirty/)
-    assert.match(text, /PolyForm Noncommercial 1\.0\.0/)
+    assert.match(text, /Apache-2\.0/)
     assert.match(text, /policy/)
     assert.match(text, /不阻塞/)
     if (!isWindows) assert.equal(statSync(join(home, 'source-reviewed.json')).mode & 0o777, 0o600)

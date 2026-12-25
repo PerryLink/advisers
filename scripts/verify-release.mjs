@@ -28,7 +28,7 @@
  * Usage:
  *   node scripts/verify-release.mjs [--version 0.3.0] [--tag latest]
  *        [--registry https://registry.npmjs.org/] [--packages a,b]
- *        [--expected-license PolyForm-Noncommercial-1.0.0]
+ *        [--expected-license Apache-2.0]
  *        [--repo PerryLink/advisers] [--expected-commit <sha>]
  *        [--sbom <file>] [--require-sbom]
  *        [--skip-install] [--metadata-only] [--skip-git] [--json]
@@ -83,7 +83,7 @@ function currentVersion() {
 const version = flag('version', currentVersion())
 const tag = flag('tag', 'latest')
 const registry = flag('registry', 'https://registry.npmjs.org/').replace(/\/+$/, '')
-const expectedLicense = flag('expected-license', 'PolyForm-Noncommercial-1.0.0')
+const expectedLicense = flag('expected-license', 'Apache-2.0')
 const expectedRepo = flag('repo', 'PerryLink/advisers')
 const expectedCommitArg = flag('expected-commit', '')
 const sbomPath = flag('sbom', '')

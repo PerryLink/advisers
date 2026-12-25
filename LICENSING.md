@@ -183,7 +183,7 @@ CI verifies this with "node scripts/check-licenses.mjs".
 | --- | --- |
 | LICENSE | 4831374535ae5d4361a13f20bd43dc6300c2aa019fbd676a88d2d25ce9434bbc |
 | NOTICE | 267943162b4dc38851b8a6854b0de1512ac79908bb9afe23032302fd39fe8f9e |
-| LICENSE-DOCS | 8dc114eb5ddb78ad708ea4cd726216822df017e032b141262d5654b312cb0410 |
+| LICENSE-DOCS | f6ee284c50bd1d1b014fd87f8ae23911221ecb1a34cf043079063b7b97e286c5 |
 
 After changing LICENSE, NOTICE or LICENSE-DOCS, regenerate the package copies and update
 this table; the gate compares the recorded hashes with the files on disk.

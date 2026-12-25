@@ -9,7 +9,7 @@ Scope: docs/**, README.md, README-zh.md, CHANGELOG.md, CONTRIBUTING.md, SECURITY
 LICENSING.md, eval/**, examples/**, templates/** and other documentation/data/design
 files in this repository. Software (packages/**, scripts/**, .github/**, package
 manifests and the README/NOTICE/THIRD-PARTY-NOTICES files shipped inside npm packages)
-is licensed separately under PolyForm Noncommercial License 1.0.0; see LICENSE.
+is licensed separately under the Apache License 2.0; see LICENSE.
 
 Attribution (CC BY-NC-SA 4.0 section 3(a)(1)):
 "Advisers documentation (c) 2026 PerryLink contributors, CC BY-NC-SA 4.0,

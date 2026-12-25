@@ -96,7 +96,7 @@ function attestationBundle(predicateTypes, options) {
 }
 
 function metadataFixture(name, version, options = {}) {
-  const { tag = 'next', gitHead = '', integrity = '', attestationUrl = '', attestations, license = 'PolyForm-Noncommercial-1.0.0' } = options
+  const { tag = 'next', gitHead = '', integrity = '', attestationUrl = '', attestations, license = 'Apache-2.0' } = options
   const dist = {
     tarball: 'http://127.0.0.1:1/' + name + '/-/' + name + '-' + version + '.tgz',
     shasum: '0'.repeat(40),

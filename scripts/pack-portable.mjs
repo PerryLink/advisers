@@ -299,9 +299,10 @@ export function assemblePortableBundle({ appSource, asNodeModules = false, bundl
     cpSync(source, join(bundle, file))
   }
   const licenseText = readFileSync(join(bundle, 'LICENSE'), 'utf8')
-  if (!licenseText.includes('PolyForm Noncommercial License 1.0.0')) throw new Error('LICENSE does not contain the PolyForm Noncommercial 1.0.0 text')
-  if (licenseText.includes('Apache License')) throw new Error('LICENSE still contains the Apache License text')
-  if (!readFileSync(join(bundle, 'NOTICE'), 'utf8').includes('Required Notice:')) throw new Error('NOTICE is missing the Required Notice line')
+  if (!licenseText.includes('Apache License') || !licenseText.includes('Version 2.0')) throw new Error('LICENSE does not contain the Apache License 2.0 text')
+  if (licenseText.includes('PolyForm Noncommercial License 1.0.0')) throw new Error('LICENSE still contains the PolyForm text')
+  const noticeText = readFileSync(join(bundle, 'NOTICE'), 'utf8')
+  if (!noticeText.includes('Apache-2.0') || !noticeText.includes('CC BY-NC-SA 4.0')) throw new Error('NOTICE does not name the Apache-2.0 + CC BY-NC-SA 4.0 licenses')
 
   writeFileSync(join(bundle, 'advisers.cmd'), buildLauncher({ version }))
   writeFileSync(join(bundle, 'README.txt'), buildReadme({ version }))
@@ -547,7 +548,7 @@ export function runSelfTest() {
     const assembled = assemblePortableBundle({ appSource: payload.source, asNodeModules: payload.asNodeModules, bundleRoot, version })
     check('bundle contains the advisers entry point', existsSync(join(bundleRoot, ADVISERS_ENTRY)))
     check('bundle contains all required files', BUNDLE_FILES.every((file) => existsSync(join(bundleRoot, file))))
-    check('bundle carries the repository LICENSE', readFileSync(join(bundleRoot, 'LICENSE'), 'utf8').includes('PolyForm Noncommercial License 1.0.0'))
+    check('bundle carries the repository LICENSE', /Apache License[\s\S]*Version 2\.0/.test(readFileSync(join(bundleRoot, 'LICENSE'), 'utf8')))
     check('launcher enforces the Node floor', readFileSync(join(bundleRoot, 'advisers.cmd'), 'utf8').includes(NODE_FLOOR))
     const readme = readFileSync(join(bundleRoot, 'README.txt'), 'utf8')
     check('README names npm as the official channel and the ZIP as the offline channel', /official channel is npm/i.test(readme) && /offline channel/i.test(readme))

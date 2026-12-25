@@ -209,7 +209,7 @@ export function isExemptCommand(command, { isTTY = false } = {}) {
 export function summaryLines({ version = currentTos().version, url = ONLINE_TOS_URL } = {}) {
   return [
     `Advisers · 使用条款摘要（v${version}）`,
-    '1. 许可：PolyForm Noncommercial 1.0.0，仅限个人非商业用途；商业使用需另行书面授权。文档/数据/设计按 CC BY-NC-SA 4.0。',
+    '1. 许可：自 0.8.0 起软件采用 Apache-2.0 开源许可（商业使用无需另行授权）；文档/数据/设计按 CC BY-NC-SA 4.0。',
     '2. 旧版本许可不变：0.2.0-preview.71 及更早版本按其发布时的许可证继续有效。',
     '3. 本地优先助手，不提供法律、医疗、财务、税务、会计等专业意见；AI 输出可能出错，请自行核验并承担对外使用后果。',
     '4. 禁止违法与有害用途：违法内容、诈骗、侵权、危害未成年人、深度伪造或逃避 AI 标识等（详见第 4 条）。',
@@ -236,12 +236,12 @@ export function modificationNotice({ scope = 'config', action = '' } = {}) {
     return [
       '修改确认 · 数据替换（import --replace）',
       '导入会覆盖既有账本（导入前会自动备份 state.db）；请确认导入文件来源可信。',
-      '仅个人非商业用途；本次确认会写入本地审计链（tos.reaccept，scope=import）。',
+      '仅用于合法授权目的；本次确认会写入本地审计链（tos.reaccept，scope=import）。',
     ]
   }
   return [
     '修改确认 · 人格/设定（soul）',
-    '你即将替换 Advisers 的人格/行为设定。许可：PolyForm Noncommercial 1.0.0，仅个人非商业；对外分发或商用需另行授权。',
+    '你即将替换 Advisers 的人格/行为设定。软件按 Apache-2.0 开源许可发布，可修改与商业使用；对外分发修改版须保留许可与声明。',
     '设定导致的输出由你负责，不得写入违法或伤害性指令；本次确认会写入本地审计链（tos.reaccept，scope=config）。',
   ]
 }
@@ -309,7 +309,7 @@ export function shouldNoticeSourceModified({ home = defaultHome(), fingerprint }
 export function sourceModifiedNotice({ fingerprint = 'nogit+dirty' } = {}) {
   return [
     `开发者模式 · 源码修改版（指纹 ${fingerprint}）`,
-    '你在源码 checkout 中运行含本地改动的版本。PolyForm Noncommercial 1.0.0 允许个人非商业修改；对外提供服务或分发修改版需另行授权。',
+    '你在源码 checkout 中运行含本地改动的版本。软件按 Apache-2.0 开源许可发布，可修改与商业使用；对外分发修改版须保留许可与声明。',
     '请勿移除 policy / 审计 / 内容安全钩子。本提示不阻塞运行，指纹变化后首次提示。',
   ]
 }
