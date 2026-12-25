@@ -51,6 +51,22 @@ const WHITELIST = [
     reviewBy: '2027-02-17',
   },
   {
+    advisory: 'GHSA-42h4-gpjh-8xhf',
+    package: 'domutils',
+    severity: 'high',
+    reason:
+      'Transitive via link-email > mailparser > html-to-text > htmlparser2 > domutils@3.2.2. link-email is a private package not published to npm; the parser only sees mail content from the user-configured IMAP account. The fix is domutils >=4.1.0, a major bump that needs an htmlparser2/html-to-text compatibility review and mail regression run, so it is not forced into the 0.8.0 release. Re-check when htmlparser2/html-to-text accepts domutils >=4.1.0.',
+    reviewBy: '2027-02-17',
+  },
+  {
+    advisory: 'GHSA-67qx-9g9r-35qr',
+    package: 'domutils',
+    severity: 'high',
+    reason:
+      'Same domutils@3.2.2 transitive path as GHSA-42h4-gpjh-8xhf (getFeed nested-feed amplification). link-email is private/not published and does not expose a feed reader; the dependency is shared through mailparser > html-to-text > htmlparser2. Tracked with the same major-upgrade compatibility review and review date.',
+    reviewBy: '2027-02-17',
+  },
+  {
     advisory: 'GHSA-w5hq-g745-h8pq',
     package: 'uuid',
     severity: 'moderate',
